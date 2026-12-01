@@ -1,0 +1,88 @@
+import { api, store, can, statusOf, deviceLabel, ago, pct, ms, EVENT_INFO } from '../store.js';
+
+export default {
+  data: () => ({ wol24: { sent: 0, woke: 0 } }),
+  computed: {
+    devices() { return Object.values(store.devices); },
+    online() { return this.devices.filter(d => d.online).length; },
+    unknown() { return this.devices.filter(d => !d.known).length; },
+    monitors() {
+      const order = { 0: 0, 4: 1, 2: 2, 1: 3, 3: 4 };
+      return Object.values(store.monitors).sort((a, b) =>
+        (a.enabled ? order[a.status] ?? 3 : 4) - (b.enabled ? order[b.status] ?? 3 : 4) || a.name.localeCompare(b.name));
+    },
+    up() { return this.monitors.filter(m => m.enabled && m.status === 1).length; },
+    down() { return this.monitors.filter(m => m.enabled && m.status === 0).length; },
+    events() { return store.events.slice(0, 25); },
+    scan() { return store.scan; },
+  },
+  async mounted() {
+    try { this.wol24 = (await api('/dashboard')).wol_24h; } catch (e) { /* ignoré */ }
+  },
+  methods: {
+    statusOf, ago, pct, ms, deviceLabel, can,
+    ev: t => EVENT_INFO[t] || { icon: '•', label: t },
+    async scanNow() { store.scan = await api('/scan', { method: 'POST' }); },
+  },
+  template: `
+  <div>
+    <div class="page-head">
+      <h1>Tableau de bord</h1>
+      <div class="actions">
+        <span v-if="scan" class="muted small" style="align-self:center">
+          <template v-if="scan.scanning">Scan en cours…</template>
+          <template v-else-if="scan.last_scan">Dernier scan {{ ago(scan.last_scan) }}</template>
+        </span>
+        <button v-if="can('operator')" class="btn" @click="scanNow" :disabled="scan && scan.scanning">↻ Scanner le réseau</button>
+      </div>
+    </div>
+    <div v-if="scan && scan.error" class="error-box" style="margin-bottom:16px">{{ scan.error }}</div>
+
+    <div class="grid stats">
+      <router-link to="/devices" class="card stat"><div class="label">Appareils en ligne</div>
+        <div class="value">{{ online }} <small>/ {{ devices.length }}</small></div></router-link>
+      <router-link :to="{ path: '/devices', query: { filter: 'new' } }" class="card stat"><div class="label">Appareils non reconnus</div>
+        <div class="value" :style="unknown ? 'color:var(--info)' : ''">{{ unknown }}</div></router-link>
+      <router-link to="/monitors" class="card stat"><div class="label">Moniteurs</div>
+        <div class="value"><span style="color:var(--up)">{{ up }}</span> <small>en ligne</small>
+          <template v-if="down"> · <span style="color:var(--down)">{{ down }}</span> <small>hors ligne</small></template></div></router-link>
+      <router-link to="/wol" class="card stat"><div class="label">Réveils WoL (24 h)</div>
+        <div class="value">{{ wol24.sent }} <small>envoyés · {{ wol24.woke }} réussis</small></div></router-link>
+    </div>
+
+    <div class="grid two-col">
+      <div class="card">
+        <div class="card-head"><h2>Moniteurs</h2>
+          <div class="actions" v-if="can('operator')"><router-link to="/monitors/new" class="btn sm primary">+ Ajouter</router-link></div></div>
+        <div v-if="!monitors.length" class="empty">Aucun moniteur.<br>
+          Ouvrez un appareil dans <router-link to="/devices" style="color:var(--accent)">Réseau</router-link> pour le surveiller et activer le Wake-on-LAN.</div>
+        <div class="mon-list">
+          <router-link v-for="m in monitors" :key="m.id" :to="'/monitors/' + m.id" class="mon-row">
+            <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'">{{ pct(m.uptime_24h) }}</span>
+            <div class="info">
+              <div class="t">{{ m.name }} <span v-if="m.wol_enabled" class="badge info" title="Watchdog Wake-on-LAN actif">WoL</span></div>
+              <div class="s">{{ statusOf(m).label }} · {{ ms(m.last_latency) }} · {{ m.last_msg || '' }}</div>
+            </div>
+            <beats :beats="m.beats" :max="30"></beats>
+          </router-link>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Activité du réseau</h2><span class="live" :class="{ on: store.wsOnline }"></span></div>
+        <div v-if="!events.length" class="empty">Aucun événement pour l'instant.</div>
+        <ul class="feed">
+          <li v-for="e in events" :key="e.id">
+            <span class="ic" :class="e.type">{{ ev(e.type).icon }}</span>
+            <div class="body">
+              <router-link :to="'/devices/' + e.device_id"><b>{{ e.label }}</b></router-link>
+              <div class="muted small">{{ ev(e.type).label }}<template v-if="e.detail"> · {{ e.detail }}</template></div>
+            </div>
+            <span class="when">{{ ago(e.ts) }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>`,
+  setup() { return { store }; },
+};

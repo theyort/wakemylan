@@ -1,0 +1,827 @@
+# fr	en	de	it	es — une ligne par texte ; \n = retour à la ligne ; lignes # ignorées
+(au lieu d'absent)	(instead of absent)	(statt fehlend)	(invece che assente)	(en lugar de ausente)
+(décochez pour un certificat auto-signé)	(untick for a self-signed certificate)	(für ein selbstsigniertes Zertifikat deaktivieren)	(deseleziona per un certificato autofirmato)	(desmarque para un certificado autofirmado)
+(défaut quand tous sont hors ligne)	(down when all are offline)	(Störung, wenn alle offline sind)	(guasto quando sono tutti offline)	(en fallo cuando todos están desconectados)
+(obligatoires en ligne ; un obligatoire hors ligne = en défaut)	(required members online; a required member offline = down)	(Pflichtmitglieder online; ein Pflichtmitglied offline = Störung)	(obbligatori online; un obbligatorio offline = guasto)	(obligatorios en línea; un obligatorio desconectado = en fallo)
+(ou code de secours)	(or recovery code)	(oder Wiederherstellungscode)	(o codice di recupero)	(o código de recuperación)
+(sinon, à cocher dans chaque moniteur)	(otherwise, tick it in each monitor)	(sonst in jedem Monitor ankreuzen)	(altrimenti, da selezionare in ogni monitor)	(si no, márquelo en cada monitor)
++ Ajouter	+ Add	+ Hinzufügen	+ Aggiungi	+ Añadir
++ Nouveau canal	+ New channel	+ Neuer Kanal	+ Nuovo canale	+ Nuevo canal
++ Nouveau groupe	+ New group	+ Neue Gruppe	+ Nuovo gruppo	+ Nuevo grupo
++ Nouveau moniteur	+ New monitor	+ Neuer Monitor	+ Nuovo monitor	+ Nuevo monitor
++ Nouvel utilisateur	+ New user	+ Neuer Benutzer	+ Nuovo utente	+ Nuevo usuario
++ Nouvelle page	+ New page	+ Neue Seite	+ Nuova pagina	+ Nueva página
++ Planifier une maintenance	+ Schedule a maintenance	+ Wartung planen	+ Pianifica una manutenzione	+ Programar un mantenimiento
++ Surveiller / WoL auto	+ Monitor / auto WoL	+ Überwachen / Auto-WoL	+ Monitora / WoL auto	+ Supervisar / WoL auto
++ {0} autres	+ {0} more	+ {0} weitere	+ altri {0}	+ {0} más
+, via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.	, through a secret link that cannot be guessed. It only shows the name chosen for each monitor, its status and availability: never an IP address or URL.	, über einen geheimen, nicht erratbaren Link. Sie zeigt nur den gewählten Namen jedes Monitors, seinen Status und seine Verfügbarkeit: niemals eine IP-Adresse oder URL.	, tramite un link segreto impossibile da indovinare. Mostra solo il nome scelto per ogni monitor, il suo stato e la sua disponibilità: mai un indirizzo IP né un URL.	, mediante un enlace secreto imposible de adivinar. Solo muestra el nombre elegido para cada monitor, su estado y su disponibilidad: nunca una dirección IP ni una URL.
+0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.	0 = automatic backup disabled. Save with the button at the top.	0 = automatische Sicherung deaktiviert. Mit der Schaltfläche oben speichern.	0 = backup automatico disattivato. Salva con il pulsante in alto.	0 = copia automática desactivada. Guarde con el botón de arriba.
+192.168.1.50 ou serveur.lan	192.168.1.50 or server.lan	192.168.1.50 oder server.lan	192.168.1.50 o server.lan	192.168.1.50 o servidor.lan
+8 caractères minimum	8 characters minimum	Mindestens 8 Zeichen	Minimo 8 caratteri	Mínimo 8 caracteres
+8 caractères minimum.	8 characters minimum.	Mindestens 8 Zeichen.	Minimo 8 caratteri.	Mínimo 8 caracteres.
+Accès restreint attribué à	Restricted access granted to	Eingeschränkter Zugriff gewährt für	Accesso limitato assegnato a	Acceso restringido asignado a
+Accès restreint attribué à {0} utilisateur(s)	Restricted access granted to {0} user(s)	Eingeschränkter Zugriff für {0} Benutzer	Accesso limitato assegnato a {0} utente/i	Acceso restringido asignado a {0} usuario(s)
+Activer	Enable	Aktivieren	Attiva	Activar
+Activez le Wake-on-LAN dans les paramètres du moniteur pour réveiller automatiquement la machine.	Enable Wake-on-LAN in the monitor settings to wake the machine automatically.	Aktivieren Sie Wake-on-LAN in den Monitoreinstellungen, um den Rechner automatisch zu wecken.	Attiva il Wake-on-LAN nelle impostazioni del monitor per risvegliare automaticamente la macchina.	Active Wake-on-LAN en los ajustes del monitor para despertar la máquina automáticamente.
+Activité du réseau	Network activity	Netzwerkaktivität	Attività di rete	Actividad de la red
+Actuel	Current	Aktuell	Attuale	Actual
+Administrateur	Administrator	Administrator	Amministratore	Administrador
+Adresse	Address	Adresse	Indirizzo	Dirección
+Adresse IP	IP address	IP-Adresse	Indirizzo IP	Dirección IP
+Adresse IP (recherche inverse)	IP address (reverse lookup)	IP-Adresse (Rückwärtssuche)	Indirizzo IP (ricerca inversa)	Dirección IP (búsqueda inversa)
+Adresse IP / nom d'hôte	IP address / host name	IP-Adresse / Hostname	Indirizzo IP / nome host	Dirección IP / nombre de host
+Adresse IP, ex. votre AdGuard.	IP address, e.g. your AdGuard.	IP-Adresse, z. B. Ihr AdGuard.	Indirizzo IP, es. il tuo AdGuard.	Dirección IP, p. ej. su AdGuard.
+Adresse MAC	MAC address	MAC-Adresse	Indirizzo MAC	Dirección MAC
+Adresse MAC aléatoire (confidentialité)	Random MAC address (privacy)	Zufällige MAC-Adresse (Datenschutz)	Indirizzo MAC casuale (privacy)	Dirección MAC aleatoria (privacidad)
+Adresse MAC invalide : {0}	Invalid MAC address: {0}	Ungültige MAC-Adresse: {0}	Indirizzo MAC non valido: {0}	Dirección MAC no válida: {0}
+Adresse MAC à réveiller	MAC address to wake	Zu weckende MAC-Adresse	Indirizzo MAC da risvegliare	Dirección MAC a despertar
+Adresse de broadcast (facultatif)	Broadcast address (optional)	Broadcast-Adresse (optional)	Indirizzo di broadcast (facoltativo)	Dirección de broadcast (opcional)
+Adresse publique de l'interface (facultatif)	Public address of the interface (optional)	Öffentliche Adresse der Oberfläche (optional)	Indirizzo pubblico dell'interfaccia (facoltativo)	Dirección pública de la interfaz (opcional)
+Adresses IP	IP addresses	IP-Adressen	Indirizzi IP	Direcciones IP
+Afficher le temps de réponse	Show response time	Antwortzeit anzeigen	Mostra il tempo di risposta	Mostrar el tiempo de respuesta
+Ajouter	Add	Hinzufügen	Aggiungi	Añadir
+Ajouter aux favoris	Add to favourites	Zu Favoriten hinzufügen	Aggiungi ai preferiti	Añadir a favoritos
+Ajouter des moniteurs →	Add monitors →	Monitore hinzufügen →	Aggiungi monitor →	Añadir monitores →
+Ajouter un moniteur	Add a monitor	Monitor hinzufügen	Aggiungi un monitor	Añadir un monitor
+Ajoutez ntfy (gratuit, application mobile) ou Pushover pour être prévenu sur votre téléphone.	Add ntfy (free, mobile app) or Pushover to get alerts on your phone.	Fügen Sie ntfy (kostenlos, Mobil-App) oder Pushover hinzu, um auf dem Telefon benachrichtigt zu werden.	Aggiungi ntfy (gratuito, app mobile) o Pushover per ricevere avvisi sul telefono.	Añada ntfy (gratuito, app móvil) o Pushover para recibir avisos en su teléfono.
+Annuler	Cancel	Abbrechen	Annulla	Cancelar
+Aperçu{0} :	Preview{0}:	Vorschau{0}:	Anteprima{0}:	Vista previa{0}:
+Appareil	Device	Gerät	Dispositivo	Dispositivo
+Appareil (facultatif)	Device (optional)	Gerät (optional)	Dispositivo (facoltativo)	Dispositivo (opcional)
+Appareil connu	Known device	Bekanntes Gerät	Dispositivo noto	Dispositivo conocido
+Appareil connu (ne plus le signaler comme nouveau)	Known device (no longer report it as new)	Bekanntes Gerät (nicht mehr als neu melden)	Dispositivo noto (non segnalarlo più come nuovo)	Dispositivo conocido (no volver a señalarlo como nuevo)
+Appareil du réseau	Network device	Netzwerkgerät	Dispositivo di rete	Dispositivo de la red
+Appareil enregistré	Device saved	Gerät gespeichert	Dispositivo salvato	Dispositivo guardado
+Appareil introuvable	Device not found	Gerät nicht gefunden	Dispositivo non trovato	Dispositivo no encontrado
+Appareil parent introuvable	Parent device not found	Übergeordnetes Gerät nicht gefunden	Dispositivo padre non trovato	Dispositivo padre no encontrado
+Appareils en ligne	Devices online	Geräte online	Dispositivi online	Dispositivos en línea
+Appareils non reconnus	Unrecognised devices	Unbekannte Geräte	Dispositivi non riconosciuti	Dispositivos no reconocidos
+Appareil{0}	Device{0}	Gerät{0}	Dispositivo{0}	Dispositivo{0}
+Après N échecs consécutifs	After N consecutive failures	Nach N aufeinanderfolgenden Fehlern	Dopo N errori consecutivi	Tras N fallos consecutivos
+Attention : vous allez perdre vos droits d'administrateur.	Warning: you are about to lose your administrator rights.	Achtung: Sie verlieren Ihre Administratorrechte.	Attenzione: stai per perdere i tuoi diritti di amministratore.	Atención: va a perder sus derechos de administrador.
+Attribué à aucun utilisateur restreint	Not assigned to any restricted user	Keinem eingeschränkten Benutzer zugewiesen	Non assegnato a nessun utente limitato	No asignado a ningún usuario restringido
+Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.	At least 2 to 3 scan intervals, so that a sleeping phone is not counted as offline.	Mindestens 2 bis 3 Scan-Intervalle, damit ein Telefon im Ruhezustand nicht als offline gilt.	Almeno 2-3 intervalli di scansione, per non considerare offline un telefono in standby.	Al menos 2 a 3 intervalos de escaneo, para no contar como desconectado un teléfono en reposo.
+Aucun appareil.	No devices.	Keine Geräte.	Nessun dispositivo.	Ningún dispositivo.
+Aucun autre moniteur : créez d'abord les moniteurs à regrouper.	No other monitor: first create the monitors to group.	Kein anderer Monitor: Erstellen Sie zuerst die zu gruppierenden Monitore.	Nessun altro monitor: crea prima i monitor da raggruppare.	Ningún otro monitor: cree primero los monitores que agrupar.
+Aucun canal de notification configuré.	No notification channel configured.	Kein Benachrichtigungskanal eingerichtet.	Nessun canale di notifica configurato.	Ningún canal de notificación configurado.
+Aucun canal de notification.	No notification channel.	Kein Benachrichtigungskanal.	Nessun canale di notifica.	Ningún canal de notificación.
+Aucun enregistrement {0} pour {1}	No {0} record for {1}	Kein {0}-Eintrag für {1}	Nessun record {0} per {1}	Ningún registro {0} para {1}
+Aucun groupe n'existe encore.	No group exists yet.	Es gibt noch keine Gruppe.	Non esiste ancora nessun gruppo.	Aún no existe ningún grupo.
+Aucun groupe ne vous est attribué.	No group is assigned to you.	Ihnen ist keine Gruppe zugewiesen.	Nessun gruppo ti è assegnato.	No tiene ningún grupo asignado.
+Aucun groupe pour l'instant.	No groups yet.	Noch keine Gruppen.	Ancora nessun gruppo.	Aún no hay grupos.
+Aucun membre actif dans ce groupe	No active member in this group	Kein aktives Mitglied in dieser Gruppe	Nessun membro attivo in questo gruppo	Ningún miembro activo en este grupo
+Aucun membre.	No members.	Keine Mitglieder.	Nessun membro.	Ningún miembro.
+Aucun moniteur.	No monitors.	Keine Monitore.	Nessun monitor.	Ningún monitor.
+Aucun paquet envoyé pour l'instant.	No packet sent yet.	Noch kein Paket gesendet.	Ancora nessun pacchetto inviato.	Aún no se ha enviado ningún paquete.
+Aucun événement pour l'instant.	No events yet.	Noch keine Ereignisse.	Ancora nessun evento.	Aún no hay eventos.
+Aucune adresse MAC configurée pour ce moniteur	No MAC address configured for this monitor	Für diesen Monitor ist keine MAC-Adresse eingerichtet	Nessun indirizzo MAC configurato per questo monitor	Ninguna dirección MAC configurada para este monitor
+Aucune cible (appareil sans adresse IP)	No target (device without an IP address)	Kein Ziel (Gerät ohne IP-Adresse)	Nessun obiettivo (dispositivo senza indirizzo IP)	Sin destino (dispositivo sin dirección IP)
+Aucune interface réseau active trouvée	No active network interface found	Keine aktive Netzwerkschnittstelle gefunden	Nessuna interfaccia di rete attiva trovata	No se encontró ninguna interfaz de red activa
+Aucune machine	No machines	Keine Rechner	Nessuna macchina	Ninguna máquina
+Aucune machine dans ce groupe.	No machines in this group.	Keine Rechner in dieser Gruppe.	Nessuna macchina in questo gruppo.	Ninguna máquina en este grupo.
+Aucune machine.	No machines.	Keine Rechner.	Nessuna macchina.	Ninguna máquina.
+Aucune maintenance planifiée.	No maintenance scheduled.	Keine Wartung geplant.	Nessuna manutenzione pianificata.	Ningún mantenimiento programado.
+Aucune page de statut.	No status page.	Keine Statusseite.	Nessuna pagina di stato.	Ninguna página de estado.
+Aucune réponse ARP ({0})	No ARP reply ({0})	Keine ARP-Antwort ({0})	Nessuna risposta ARP ({0})	Sin respuesta ARP ({0})
+Aucune topologie pour l'instant : glissez un appareil de la colonne « Non placés » sur un autre pour commencer.	No topology yet: drag a device from the “Unplaced” column onto another one to start.	Noch keine Topologie: Ziehen Sie ein Gerät aus der Spalte „Nicht platziert“ auf ein anderes, um zu beginnen.	Ancora nessuna topologia: trascina un dispositivo dalla colonna «Non collocati» su un altro per iniziare.	Aún no hay topología: arrastre un dispositivo de la columna «Sin ubicar» sobre otro para empezar.
+Authentification requise	Authentication required	Anmeldung erforderlich	Autenticazione richiesta	Autenticación requerida
+Automatique (route par défaut)	Automatic (default route)	Automatisch (Standardroute)	Automatica (route predefinita)	Automática (ruta por defecto)
+Basculer clair / sombre	Toggle light / dark	Hell / dunkel umschalten	Passa chiaro / scuro	Cambiar claro / oscuro
+Base de données	Database	Datenbank	Database	Base de datos
+Box, switch ou borne Wi-Fi : sert à dessiner la	Box, switch or Wi-Fi access point: used to draw the	Router, Switch oder WLAN-Zugangspunkt: dient zum Zeichnen der	Box, switch o access point Wi-Fi: serve a disegnare la	Router, switch o punto de acceso Wi-Fi: sirve para dibujar el
+Brancher les {0} appareils non placés sur {1} ?	Connect the {0} unplaced devices to {1}?	Die {0} nicht platzierten Geräte mit {1} verbinden?	Collegare i {0} dispositivi non collocati a {1}?	¿Conectar los {0} dispositivos sin ubicar a {1}?
+Branché sur	Connected to	Verbunden mit	Collegato a	Conectado a
+Branché sur…	Connected to…	Verbunden mit…	Collegato a…	Conectado a…
+Bucket (ou base de données) non renseigné	Bucket (or database) not set	Bucket (oder Datenbank) nicht angegeben	Bucket (o database) non indicato	Bucket (o base de datos) no indicado
+Canal actif	Active channel	Kanal aktiv	Canale attivo	Canal activo
+Canal de notification enregistré	Notification channel saved	Benachrichtigungskanal gespeichert	Canale di notifica salvato	Canal de notificación guardado
+Canal de notification introuvable	Notification channel not found	Benachrichtigungskanal nicht gefunden	Canale di notifica non trovato	Canal de notificación no encontrado
+Carte du réseau	Network map	Netzwerkkarte	Mappa di rete	Mapa de red
+Ce choix créerait une boucle dans la topologie du réseau	This choice would create a loop in the network topology	Diese Auswahl würde eine Schleife in der Netzwerktopologie erzeugen	Questa scelta creerebbe un ciclo nella topologia di rete	Esta elección crearía un bucle en la topología de red
+Ce fichier n'est pas un JSON valide	This file is not valid JSON	Diese Datei ist kein gültiges JSON	Questo file non è un JSON valido	Este archivo no es un JSON válido
+Ce fichier n'est pas une sauvegarde WakeMyLAN compatible	This file is not a compatible WakeMyLAN backup	Diese Datei ist keine kompatible WakeMyLAN-Sicherung	Questo file non è un backup WakeMyLAN compatibile	Este archivo no es una copia de WakeMyLAN compatible
+Certains jours	Certain days	Bestimmte Tage	Alcuni giorni	Ciertos días
+Certificat TLS invalide	Invalid TLS certificate	Ungültiges TLS-Zertifikat	Certificato TLS non valido	Certificado TLS no válido
+Cet appareil n'est pas surveillé.	This device is not monitored.	Dieses Gerät wird nicht überwacht.	Questo dispositivo non è monitorato.	Este dispositivo no está supervisado.
+Cet identifiant existe déjà	This username already exists	Dieser Benutzername existiert bereits	Questo nome utente esiste già	Este identificador ya existe
+Cette adresse MAC n'appartient pas à une machine de vos groupes	This MAC address does not belong to a machine in your groups	Diese MAC-Adresse gehört zu keinem Rechner Ihrer Gruppen	Questo indirizzo MAC non appartiene a una macchina dei tuoi gruppi	Esta dirección MAC no pertenece a una máquina de sus grupos
+Cette machine répond sur	This machine answers on	Dieser Rechner antwortet auf	Questa macchina risponde su	Esta máquina responde en
+Cette machine répond sur {0} adresses IP	This machine answers on {0} IP addresses	Dieser Rechner antwortet auf {0} IP-Adressen	Questa macchina risponde su {0} indirizzi IP	Esta máquina responde en {0} direcciones IP
+Changement d'adresse IP	IP address change	IP-Adressänderung	Cambio di indirizzo IP	Cambio de dirección IP
+Changer de téléphone	Change phone	Telefon wechseln	Cambia telefono	Cambiar de teléfono
+Changer le branchement	Change connection	Verbindung ändern	Cambia collegamento	Cambiar la conexión
+Changer le mot de passe	Change password	Passwort ändern	Cambia password	Cambiar la contraseña
+Chaque code de secours ne fonctionne qu'une seule fois.	Each recovery code only works once.	Jeder Wiederherstellungscode funktioniert nur einmal.	Ogni codice di recupero funziona una sola volta.	Cada código de recuperación solo funciona una vez.
+Chaque code ne fonctionne qu'une seule fois.\n\n{0}	Each code only works once.\\n\\n{0}	Jeder Code funktioniert nur einmal.\\n\\n{0}	Ogni codice funziona una sola volta.\\n\\n{0}	Cada código solo funciona una vez.\\n\\n{0}
+Chaque jour	Every day	Jeden Tag	Ogni giorno	Cada día
+Choisir un appareil	Choose a device	Gerät auswählen	Scegli un dispositivo	Elija un dispositivo
+Choisissez au moins un groupe, ou donnez accès à toutes les machines	Choose at least one group, or grant access to all machines	Wählen Sie mindestens eine Gruppe oder gewähren Sie Zugriff auf alle Rechner	Scegli almeno un gruppo, o dai accesso a tutte le macchine	Elija al menos un grupo, o dé acceso a todas las máquinas
+Choisissez au moins un jour de la semaine	Choose at least one day of the week	Wählen Sie mindestens einen Wochentag	Scegli almeno un giorno della settimana	Elija al menos un día de la semana
+Choisissez au moins un moniteur (ou « tous les moniteurs »)	Choose at least one monitor (or “all monitors”)	Wählen Sie mindestens einen Monitor (oder „alle Monitore“)	Scegli almeno un monitor (o «tutti i monitor»)	Elija al menos un monitor (o «todos los monitores»)
+Cible	Target	Ziel	Obiettivo	Destino
+Clé :	Key:	Schlüssel:	Chiave:	Clave:
+Clé utilisateur	User key	Benutzerschlüssel	Chiave utente	Clave de usuario
+Code de l'application d'authentification	Authenticator app code	Code der Authenticator-App	Codice dell'app di autenticazione	Código de la aplicación de autenticación
+Code de l'application{0}	App code{0}	App-Code{0}	Codice dell'app{0}	Código de la aplicación{0}
+Code de secours	Recovery code	Wiederherstellungscode	Codice di recupero	Código de recuperación
+Code inattendu : {0} (attendu {1})	Unexpected code: {0} (expected {1})	Unerwarteter Code: {0} (erwartet {1})	Codice inatteso: {0} (atteso {1})	Código inesperado: {0} (esperado {1})
+Code incorrect	Incorrect code	Falscher Code	Codice errato	Código incorrecto
+Code incorrect ({0} essai(s) restant(s))	Incorrect code ({0} attempt(s) left)	Falscher Code (noch {0} Versuch(e))	Codice errato ({0} tentativo/i rimasto/i)	Código incorrecto (queda(n) {0} intento(s))
+Code incorrect : reconnectez-vous	Incorrect code: sign in again	Falscher Code: Bitte erneut anmelden	Codice errato: accedi di nuovo	Código incorrecto: vuelva a iniciar sesión
+Code incorrect : vérifiez l'heure du téléphone et réessayez	Incorrect code: check the time on your phone and try again	Falscher Code: Prüfen Sie die Uhrzeit des Telefons und versuchen Sie es erneut	Codice errato: controlla l'ora del telefono e riprova	Código incorrecto: compruebe la hora del teléfono y vuelva a intentarlo
+Codes HTTP acceptés	Accepted HTTP codes	Akzeptierte HTTP-Codes	Codici HTTP accettati	Códigos HTTP aceptados
+Codes HTTP attendus : ex. 200-299 ou 200,301,302	Expected HTTP codes: e.g. 200-299 or 200,301,302	Erwartete HTTP-Codes: z. B. 200-299 oder 200,301,302	Codici HTTP attesi: es. 200-299 o 200,301,302	Códigos HTTP esperados: p. ej. 200-299 o 200,301,302
+Codes copiés	Codes copied	Codes kopiert	Codici copiati	Códigos copiados
+Commencer	Start	Starten	Inizia	Empezar
+Compté dans les seuils ci-dessous	Counted in the thresholds below	In den Schwellen unten gezählt	Conteggiato nelle soglie qui sotto	Se cuenta en los umbrales de abajo
+Configuration (JSON)	Configuration (JSON)	Konfiguration (JSON)	Configurazione (JSON)	Configuración (JSON)
+Configuration importée	Configuration imported	Konfiguration importiert	Configurazione importata	Configuración importada
+Configuration invalide : {0}	Invalid configuration: {0}	Ungültige Konfiguration: {0}	Configurazione non valida: {0}	Configuración no válida: {0}
+Configurer ntfy ou Pushover →	Set up ntfy or Pushover →	ntfy oder Pushover einrichten →	Configura ntfy o Pushover →	Configurar ntfy o Pushover →
+Configurez d'abord l'authentification à deux facteurs	Set up two-factor authentication first	Richten Sie zuerst die Zwei-Faktor-Authentifizierung ein	Configura prima l'autenticazione a due fattori	Configure primero la autenticación de dos factores
+Confirmation	Confirmation	Bestätigung	Conferma	Confirmación
+Connecté en tant que	Signed in as	Angemeldet als	Connesso come	Conectado como
+Connexion impossible : {0}	Connection failed: {0}	Verbindung fehlgeschlagen: {0}	Connessione impossibile: {0}	Conexión imposible: {0}
+Connexion impossible à {0} : {1}	Cannot connect to {0}: {1}	Verbindung zu {0} fehlgeschlagen: {1}	Connessione impossibile a {0}: {1}	Conexión imposible con {0}: {1}
+Connexion réussie : {0} points écrits en {1} ms.	Connection successful: {0} points written in {1} ms.	Verbindung erfolgreich: {0} Punkte in {1} ms geschrieben.	Connessione riuscita: {0} punti scritti in {1} ms.	Conexión correcta: {0} puntos escritos en {1} ms.
+Conservation des données	Data retention	Datenaufbewahrung	Conservazione dei dati	Conservación de datos
+Conservez ces codes de secours	Keep these recovery codes	Bewahren Sie diese Wiederherstellungscodes auf	Conserva questi codici di recupero	Guarde estos códigos de recuperación
+Consultation seule de son périmètre.	Read-only access to their scope.	Nur Lesezugriff auf den eigenen Bereich.	Sola consultazione del proprio perimetro.	Solo consulta de su ámbito.
+Copie complète (historique et comptes compris), restaurable en remplaçant	Full copy (history and accounts included), restorable by replacing	Vollständige Kopie (inklusive Verlauf und Konten), wiederherstellbar durch Ersetzen von	Copia completa (cronologia e account inclusi), ripristinabile sostituendo	Copia completa (historial y cuentas incluidos), restaurable sustituyendo
+Copie impossible ici : utilisez « Télécharger »	Copy not possible here: use “Download”	Kopieren hier nicht möglich: „Herunterladen“ verwenden	Copia impossibile qui: usa «Scarica»	No se puede copiar aquí: use «Descargar»
+Copier	Copy	Kopieren	Copia	Copiar
+Copies présentes :	Existing copies:	Vorhandene Kopien:	Copie presenti:	Copias existentes:
+Copies quotidiennes conservées	Daily copies kept	Aufbewahrte tägliche Kopien	Copie giornaliere conservate	Copias diarias conservadas
+Couleur	Colour	Farbe	Colore	Color
+Couleur attendue au format #rrggbb	Colour expected as #rrggbb	Farbe im Format #rrggbb erwartet	Colore atteso nel formato #rrggbb	Color esperado en formato #rrggbb
+Créer	Create	Erstellen	Crea	Crear
+Créer le compte	Create account	Konto erstellen	Crea account	Crear la cuenta
+Créer un groupe	Create a group	Gruppe erstellen	Crea un gruppo	Crear un grupo
+Créer un moniteur	Create a monitor	Monitor erstellen	Crea un monitor	Crear un monitor
+Créez d'abord un groupe	Create a group first	Erstellen Sie zuerst eine Gruppe	Crea prima un gruppo	Cree primero un grupo
+Créez une application sur pushover.net/apps/build.	Create an application on pushover.net/apps/build.	Erstellen Sie eine Anwendung unter pushover.net/apps/build.	Crea un'applicazione su pushover.net/apps/build.	Cree una aplicación en pushover.net/apps/build.
+Créé	Created	Erstellt	Creato	Creado
+Côté machine cible, le Wake-on-LAN doit être activé dans le BIOS/UEFI et dans les options de la carte réseau (Windows : « Autoriser ce périphérique à sortir l'ordinateur de la veille », désactiver le « démarrage rapide »). Il fonctionne de façon fiable avec une connexion filaire.	On the target machine, Wake-on-LAN must be enabled in the BIOS/UEFI and in the network card options (Windows: “Allow this device to wake the computer”, disable “fast startup”). It works reliably over a wired connection.	Auf dem Zielrechner muss Wake-on-LAN im BIOS/UEFI und in den Netzwerkkarten-Optionen aktiviert sein (Windows: „Gerät kann den Computer aus dem Ruhezustand aktivieren“, „Schnellstart“ deaktivieren). Es funktioniert zuverlässig mit einer Kabelverbindung.	Sulla macchina di destinazione, il Wake-on-LAN deve essere attivato nel BIOS/UEFI e nelle opzioni della scheda di rete (Windows: «Consenti al dispositivo di riattivare il computer», disattivare l'«avvio rapido»). Funziona in modo affidabile con una connessione cablata.	En la máquina de destino, Wake-on-LAN debe estar activado en la BIOS/UEFI y en las opciones de la tarjeta de red (Windows: «Permitir que este dispositivo reactive el equipo», desactivar el «inicio rápido»). Funciona de forma fiable con una conexión por cable.
+Date	Date	Datum	Data	Fecha
+De	From	Von	Da	De
+Dernier scan	Last scan	Letzter Scan	Ultima scansione	Último escaneo
+Dernier scan {0}	Last scan {0}	Letzter Scan {0}	Ultima scansione {0}	Último escaneo {0}
+Descendre	Move down	Nach unten	Sposta giù	Bajar
+Description (facultatif)	Description (optional)	Beschreibung (optional)	Descrizione (facoltativa)	Descripción (opcional)
+Dim	Sun	So	Dom	Dom
+Disponibilité 24 h	Availability 24 h	Verfügbarkeit 24 h	Disponibilità 24 h	Disponibilidad 24 h
+Disponibilité 30 j	Availability 30 d	Verfügbarkeit 30 T	Disponibilità 30 g	Disponibilidad 30 d
+Disponibilité 7 j	Availability 7 d	Verfügbarkeit 7 T	Disponibilità 7 g	Disponibilidad 7 d
+Droits insuffisants pour cette action	Insufficient rights for this action	Unzureichende Rechte für diese Aktion	Diritti insufficienti per questa azione	Derechos insuficientes para esta acción
+Durée des sessions (jours)	Session length (days)	Sitzungsdauer (Tage)	Durata delle sessioni (giorni)	Duración de las sesiones (días)
+Début	Start	Beginn	Inizio	Inicio
+Déclenchement	Trigger	Auslösung	Attivazione	Activación
+Déclencheur	Trigger	Auslöser	Origine	Origen
+Déconnexion	Sign out	Abmelden	Esci	Cerrar sesión
+Découvert le	Discovered on	Entdeckt am	Scoperto il	Descubierto el
+Découverte du réseau	Network discovery	Netzwerkerkennung	Rilevamento della rete	Detección de la red
+Découvert{0}	Discovered{0}	Entdeckt{0}	Scoperto{0}	Descubierto{0}
+Délai d'attente (s)	Timeout (s)	Zeitlimit (s)	Timeout (s)	Tiempo de espera (s)
+Délai dépassé ({0} s)	Timed out ({0} s)	Zeitüberschreitung ({0} s)	Tempo scaduto ({0} s)	Tiempo agotado ({0} s)
+Délai dépassé en contactant {0}	Timed out while contacting {0}	Zeitüberschreitung beim Kontaktieren von {0}	Tempo scaduto contattando {0}	Tiempo agotado al contactar con {0}
+Délai dépassé ou trop d'essais : reconnectez-vous	Timed out or too many attempts: sign in again	Zeit abgelaufen oder zu viele Versuche: Bitte erneut anmelden	Tempo scaduto o troppi tentativi: accedi di nuovo	Tiempo agotado o demasiados intentos: vuelva a iniciar sesión
+Délai entre deux réveils (s)	Delay between two wake-ups (s)	Abstand zwischen zwei Weckversuchen (s)	Intervallo tra due risvegli (s)	Intervalo entre dos despertares (s)
+Délai entre réveils	Delay between wake-ups	Abstand zwischen Weckversuchen	Intervallo tra i risvegli	Intervalo entre despertares
+Déplier	Expand	Aufklappen	Espandi	Desplegar
+Déposer ici : appareil non branché (racine)	Drop here: unconnected device (root)	Hier ablegen: nicht verbundenes Gerät (Wurzel)	Rilascia qui: dispositivo non collegato (radice)	Suelte aquí: dispositivo sin conexión (raíz)
+Déposer ici pour détacher l'appareil	Drop here to detach the device	Hier ablegen, um das Gerät zu lösen	Rilascia qui per scollegare il dispositivo	Suelte aquí para desconectar el dispositivo
+Désactiver	Disable	Deaktivieren	Disattiva	Desactivar
+Effacer la valeur enregistrée ?	Clear the saved value?	Gespeicherten Wert löschen?	Cancellare il valore salvato?	¿Borrar el valor guardado?
+Effacer le mot de passe enregistré	Clear the saved password	Gespeichertes Passwort löschen	Cancella la password salvata	Borrar la contraseña guardada
+Effacer le token enregistré	Clear the saved token	Gespeichertes Token löschen	Cancella il token salvato	Borrar el token guardado
+En attente	Pending	Ausstehend	In attesa	Pendiente
+En attente / non vérifié	Pending / not verified	Ausstehend / nicht geprüft	In attesa / non verificato	Pendiente / no verificado
+En attente du premier résultat d'un membre	Waiting for a member's first result	Warten auf das erste Ergebnis eines Mitglieds	In attesa del primo risultato di un membro	Esperando el primer resultado de un miembro
+En dessous : partiel.	Below: partial.	Darunter: teilweise.	Sotto: parziale.	Por debajo: parcial.
+En défaut	Down	Störung	Guasto	En fallo
+En défaut si moins de … facultatifs répondent	Down if fewer than … optional members respond	Störung, wenn weniger als … optionale Mitglieder antworten	Guasto se rispondono meno di … facoltativi	En fallo si responden menos de … opcionales
+En ligne	Online	Online	Online	En línea
+En ligne si au moins … facultatifs répondent	Online if at least … optional members respond	Online, wenn mindestens … optionale Mitglieder antworten	Online se rispondono almeno … facoltativi	En línea si responden al menos … opcionales
+En pause	Paused	Pausiert	In pausa	En pausa
+Enregistrer	Save	Speichern	Salva	Guardar
+Envoi…	Sending…	Wird gesendet…	Invio…	Enviando…
+Envoyer le paquet magique	Send the magic packet	Magic Packet senden	Invia il magic packet	Enviar el paquete mágico
+Envoyer les métriques vers InfluxDB	Send metrics to InfluxDB	Metriken an InfluxDB senden	Invia le metriche a InfluxDB	Enviar las métricas a InfluxDB
+Envoyer un Wake-on-LAN	Send a Wake-on-LAN	Wake-on-LAN senden	Invia un Wake-on-LAN	Enviar un Wake-on-LAN
+Envoyer un Wake-on-LAN aux {0} machine(s) hors ligne du groupe « {1} » ?	Send a Wake-on-LAN to the {0} offline machine(s) in group “{1}”?	Wake-on-LAN an die {0} Offline-Rechner der Gruppe „{1}“ senden?	Inviare un Wake-on-LAN alle {0} macchine offline del gruppo «{1}»?	¿Enviar un Wake-on-LAN a las {0} máquina(s) desconectada(s) del grupo «{1}»?
+Envoyer un test	Send a test	Test senden	Invia un test	Enviar una prueba
+Erreur	Error	Fehler	Errore	Error
+Erreur DNS : {0}	DNS error: {0}	DNS-Fehler: {0}	Errore DNS: {0}	Error DNS: {0}
+Erreur HTTP : {0}	HTTP error: {0}	HTTP-Fehler: {0}	Errore HTTP: {0}	Error HTTP: {0}
+Erreur de scan : {0}	Scan error: {0}	Scan-Fehler: {0}	Errore di scansione: {0}	Error de escaneo: {0}
+Erreur interne : {0}	Internal error: {0}	Interner Fehler: {0}	Errore interno: {0}	Error interno: {0}
+Erreur ping : {0}	Ping error: {0}	Ping-Fehler: {0}	Errore ping: {0}	Error de ping: {0}
+Erreur {0}	Error {0}	Fehler {0}	Errore {0}	Error {0}
+Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.	Example: a “every night from 23:00 to 07:00” window for a PC you turn off in the evening.	Beispiel: ein Zeitfenster „jede Nacht von 23:00 bis 07:00“ für einen PC, den Sie abends ausschalten.	Esempio: una fascia «ogni notte dalle 23:00 alle 07:00» per un PC che spegni la sera.	Ejemplo: una franja «cada noche de 23:00 a 07:00» para un PC que apaga por la noche.
+Export InfluxDB	InfluxDB export	InfluxDB-Export	Esportazione InfluxDB	Exportación InfluxDB
+Fabricant	Vendor	Hersteller	Produttore	Fabricante
+Fabricant{0}	Vendor{0}	Hersteller{0}	Produttore{0}	Fabricante{0}
+Facultatif	Optional	Optional	Facoltativo	Opcional
+Facultatif pour InfluxDB 3.	Optional for InfluxDB 3.	Optional für InfluxDB 3.	Facoltativo per InfluxDB 3.	Opcional para InfluxDB 3.
+Fait partie du groupe (facultatif)	Part of group (optional)	Teil der Gruppe (optional)	Fa parte del gruppo (facoltativo)	Forma parte del grupo (opcional)
+Favori	Favourite	Favorit	Preferito	Favorito
+Favoris	Favourites	Favoriten	Preferiti	Favoritos
+Fin	End	Ende	Fine	Fin
+Fin prévue : {0}	Expected end: {0}	Voraussichtliches Ende: {0}	Fine prevista: {0}	Fin prevista: {0}
+Fréquence	Frequency	Häufigkeit	Frequenza	Frecuencia
+Glisser pour brancher ailleurs	Drag to connect elsewhere	Ziehen, um anderswo zu verbinden	Trascina per collegare altrove	Arrastre para conectar en otro lugar
+Glisser sur l'appareil auquel il est branché	Drag onto the device it is connected to	Auf das Gerät ziehen, mit dem es verbunden ist	Trascina sul dispositivo a cui è collegato	Arrastre sobre el dispositivo al que está conectado
+Glissez un appareil (poignée ⠿) sur celui auquel il est branché : box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.	Drag a device (handle ⠿) onto the one it is connected to: box, switch or Wi-Fi access point. Drop it in “Unplaced” to detach it. With a keyboard or on a tablet: ✎ button.	Ziehen Sie ein Gerät (Griff ⠿) auf das Gerät, mit dem es verbunden ist: Router, Switch oder WLAN-Zugangspunkt. Legen Sie es in „Nicht platziert“ ab, um es zu lösen. Mit Tastatur oder Tablet: Schaltfläche ✎.	Trascina un dispositivo (maniglia ⠿) su quello a cui è collegato: box, switch o access point Wi-Fi. Rilascialo in «Non collocati» per scollegarlo. Da tastiera o tablet: pulsante ✎.	Arrastre un dispositivo (asa ⠿) sobre aquel al que está conectado: router, switch o punto de acceso Wi-Fi. Suéltelo en «Sin ubicar» para desconectarlo. Con teclado o tableta: botón ✎.
+Groupe	Group	Gruppe	Gruppo	Grupo
+Groupe (service)	Group (service)	Gruppe (Dienst)	Gruppo (servizio)	Grupo (servicio)
+Groupe enregistré	Group saved	Gruppe gespeichert	Gruppo salvato	Grupo guardado
+Groupe introuvable	Group not found	Gruppe nicht gefunden	Gruppo non trovato	Grupo no encontrado
+Groupe parent (facultatif)	Parent group (optional)	Übergeordnete Gruppe (optional)	Gruppo padre (facoltativo)	Grupo padre (opcional)
+Groupe vide : ajoutez des moniteurs	Empty group: add monitors	Leere Gruppe: Monitore hinzufügen	Gruppo vuoto: aggiungi dei monitor	Grupo vacío: añada monitores
+Groupes	Groups	Gruppen	Gruppi	Grupos
+Groupes de machines	Machine groups	Rechnergruppen	Gruppi di macchine	Grupos de máquinas
+Générer	Generate	Erzeugen	Genera	Generar
+Générer un nouveau lien ? L'ancien lien cessera immédiatement de fonctionner.	Generate a new link? The old link will stop working immediately.	Neuen Link erzeugen? Der alte Link funktioniert sofort nicht mehr.	Generare un nuovo link? Il vecchio link smetterà subito di funzionare.	¿Generar un nuevo enlace? El enlace anterior dejará de funcionar de inmediato.
+Heure attendue au format HH:MM	Time expected as HH:MM	Uhrzeit im Format HH:MM erwartet	Ora attesa nel formato HH:MM	Hora esperada en formato HH:MM
+Heures de début et de fin attendues au format HH:MM	Start and end times expected as HH:MM	Start- und Endzeit im Format HH:MM erwartet	Ore di inizio e fine attese nel formato HH:MM	Horas de inicio y fin esperadas en formato HH:MM
+Historique	History	Verlauf	Cronologia	Historial
+Historique des moniteurs (jours)	Monitor history (days)	Monitorverlauf (Tage)	Cronologia dei monitor (giorni)	Historial de monitores (días)
+Hors ligne	Offline	Offline	Offline	Desconectado
+Hors ligne = groupe en défaut	Offline = group down	Offline = Gruppe gestört	Offline = gruppo in guasto	Desconectado = grupo en fallo
+Hors ligne après (s)	Offline after (s)	Offline nach (s)	Offline dopo (s)	Desconectado tras (s)
+Hors ligne si aucune réponse ne contient ce texte.	Offline if no answer contains this text.	Offline, wenn keine Antwort diesen Text enthält.	Offline se nessuna risposta contiene questo testo.	Desconectado si ninguna respuesta contiene este texto.
+Hors ligne si le mot-clé est	Offline if the keyword is	Offline, wenn das Schlüsselwort	Offline se la parola chiave è	Desconectado si la palabra clave está
+IP{0}	IP{0}	IP{0}	IP{0}	IP{0}
+Identifiant	Username	Benutzername	Nome utente	Usuario
+Identifiant et mot de passe obligatoires	Username and password required	Benutzername und Passwort erforderlich	Nome utente e password obbligatori	Usuario y contraseña obligatorios
+Identifiant ou mot de passe incorrect	Incorrect username or password	Benutzername oder Passwort falsch	Nome utente o password errati	Usuario o contraseña incorrectos
+Il vous reste peu de codes de secours : générez-en de nouveaux.	You have few recovery codes left: generate new ones.	Sie haben nur noch wenige Wiederherstellungscodes: Erzeugen Sie neue.	Ti restano pochi codici di recupero: generane di nuovi.	Le quedan pocos códigos de recuperación: genere otros nuevos.
+Import terminé :	Import complete:	Import abgeschlossen:	Importazione completata:	Importación terminada:
+Importance dans ce groupe	Importance in this group	Bedeutung in dieser Gruppe	Importanza in questo gruppo	Importancia en este grupo
+Importer « {0} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.	Import “{0}”? Existing items (same name / same MAC) will be updated, nothing will be deleted.	„{0}“ importieren? Vorhandene Elemente (gleicher Name / gleiche MAC) werden aktualisiert, nichts wird gelöscht.	Importare «{0}»? Gli elementi esistenti (stesso nome / stesso MAC) saranno aggiornati, nulla sarà eliminato.	¿Importar «{0}»? Los elementos existentes (mismo nombre / misma MAC) se actualizarán, no se borrará nada.
+Importé sans son jeton : ressaisissez-le puis réactivez le canal	Imported without its token: enter it again, then re-enable the channel	Ohne Token importiert: Geben Sie es erneut ein und aktivieren Sie den Kanal wieder	Importato senza token: reinseriscilo e riattiva il canale	Importado sin su token: vuelva a introducirlo y reactive el canal
+Impossible de retirer le rôle du dernier administrateur	Cannot remove the role of the last administrator	Die Rolle des letzten Administrators kann nicht entfernt werden	Impossibile rimuovere il ruolo dell'ultimo amministratore	No se puede quitar el rol del último administrador
+Impossible de scanner ? Saisir la clé à la main	Cannot scan? Enter the key manually	Scannen nicht möglich? Schlüssel manuell eingeben	Impossibile scansionare? Inserisci la chiave a mano	¿No puede escanear? Introduzca la clave a mano
+Impossible de supprimer le dernier administrateur	Cannot delete the last administrator	Der letzte Administrator kann nicht gelöscht werden	Impossibile eliminare l'ultimo amministratore	No se puede eliminar al último administrador
+Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)	Include secrets (tokens, InfluxDB / ntfy / Pushover passwords)	Geheimnisse einschließen (Tokens, Passwörter für InfluxDB / ntfy / Pushover)	Includi i segreti (token, password InfluxDB / ntfy / Pushover)	Incluir los secretos (tokens, contraseñas de InfluxDB / ntfy / Pushover)
+Inconnu	Unknown	Unbekannt	Sconosciuto	Desconocido
+Indiquez un début et une fin (la fin après le début)	Enter a start and an end (end after start)	Geben Sie Beginn und Ende an (Ende nach dem Beginn)	Indica un inizio e una fine (la fine dopo l'inizio)	Indique un inicio y un fin (el fin después del inicio)
+Indiquez un sujet (topic) ntfy, sans « / »	Enter an ntfy topic, without “/”	Geben Sie ein ntfy-Thema ohne „/“ an	Indica un topic ntfy, senza «/»	Indique un tema (topic) de ntfy, sin «/»
+Indiquez une cible (IP / nom d'hôte) ou un appareil	Enter a target (IP / host name) or a device	Geben Sie ein Ziel (IP / Hostname) oder ein Gerät an	Indica un obiettivo (IP / nome host) o un dispositivo	Indique un destino (IP / nombre de host) o un dispositivo
+Interface	Interface	Oberfläche	Interfaccia	Interfaz
+Interface réseau	Network interface	Netzwerkschnittstelle	Interfaccia di rete	Interfaz de red
+Interface surveillée	Monitored interface	Überwachte Schnittstelle	Interfaccia monitorata	Interfaz supervisada
+Intervalle (s)	Interval (s)	Intervall (s)	Intervallo (s)	Intervalo (s)
+Intervalle des instantanés (s)	Snapshot interval (s)	Snapshot-Intervall (s)	Intervallo delle istantanee (s)	Intervalo de instantáneas (s)
+Intervalle entre deux scans (s)	Interval between two scans (s)	Intervall zwischen zwei Scans (s)	Intervallo tra due scansioni (s)	Intervalo entre dos escaneos (s)
+J'ai conservé mes codes	I have saved my codes	Ich habe meine Codes gesichert	Ho conservato i miei codici	He guardado mis códigos
+Jeton d'accès (facultatif)	Access token (optional)	Zugriffstoken (optional)	Token di accesso (facoltativo)	Token de acceso (opcional)
+Jeton d'application	Application token	Anwendungstoken	Token dell'applicazione	Token de aplicación
+Jeu	Thu	Do	Gio	Jue
+Journal des réveils	Wake-up log	Weckprotokoll	Registro dei risvegli	Registro de despertares
+L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.	The device's current IP is used: the monitor follows DHCP address changes.	Die aktuelle IP des Geräts wird verwendet: Der Monitor folgt DHCP-Adressänderungen.	Viene usato l'IP attuale del dispositivo: il monitor segue i cambi di indirizzo DHCP.	Se usa la IP actual del dispositivo: el monitor sigue los cambios de dirección DHCP.
+L'URL InfluxDB doit commencer par http:// ou https://	The InfluxDB URL must start with http:// or https://	Die InfluxDB-URL muss mit http:// oder https:// beginnen	L'URL di InfluxDB deve iniziare con http:// o https://	La URL de InfluxDB debe empezar por http:// o https://
+L'URL doit commencer par http:// ou https://	The URL must start with http:// or https://	Die URL muss mit http:// oder https:// beginnen	L'URL deve iniziare con http:// o https://	La URL debe empezar por http:// o https://
+L'administrateur l'impose pour votre rôle : configurez-la pour continuer.	The administrator requires it for your role: set it up to continue.	Der Administrator schreibt sie für Ihre Rolle vor: Richten Sie sie ein, um fortzufahren.	L'amministratore la impone per il tuo ruolo: configurala per continuare.	El administrador la exige para su rol: configúrela para continuar.
+L'adresse du serveur ntfy doit commencer par http:// ou https://	The ntfy server address must start with http:// or https://	Die Adresse des ntfy-Servers muss mit http:// oder https:// beginnen	L'indirizzo del server ntfy deve iniziare con http:// o https://	La dirección del servidor ntfy debe empezar por http:// o https://
+L'adresse publique doit commencer par http:// ou https://	The public address must start with http:// or https://	Die öffentliche Adresse muss mit http:// oder https:// beginnen	L'indirizzo pubblico deve iniziare con http:// o https://	La dirección pública debe empezar por http:// o https://
+L'interface {0} n'a pas d'adresse IPv4	Interface {0} has no IPv4 address	Die Schnittstelle {0} hat keine IPv4-Adresse	L'interfaccia {0} non ha un indirizzo IPv4	La interfaz {0} no tiene dirección IPv4
+L'intervalle d'export InfluxDB doit être d'au moins 10 s	The InfluxDB export interval must be at least 10 s	Das InfluxDB-Exportintervall muss mindestens 10 s betragen	L'intervallo di esportazione InfluxDB deve essere di almeno 10 s	El intervalo de exportación a InfluxDB debe ser de al menos 10 s
+L'intervalle de scan doit être d'au moins 30 s	The scan interval must be at least 30 s	Das Scan-Intervall muss mindestens 30 s betragen	L'intervallo di scansione deve essere di almeno 30 s	El intervalo de escaneo debe ser de al menos 30 s
+L'utilisateur ne verra ni ne pourra réveiller que les machines de ces groupes.	The user will only see and wake the machines of these groups.	Der Benutzer sieht und weckt nur die Rechner dieser Gruppen.	L'utente vedrà e potrà risvegliare solo le macchine di questi gruppi.	El usuario solo verá y podrá despertar las máquinas de estos grupos.
+La MFA est obligatoire pour votre rôle : un administrateur peut la réinitialiser	MFA is required for your role: an administrator can reset it	MFA ist für Ihre Rolle vorgeschrieben: Ein Administrator kann sie zurücksetzen	La MFA è obbligatoria per il tuo ruolo: un amministratore può reimpostarla	La MFA es obligatoria para su rol: un administrador puede restablecerla
+La MFA n'est pas activée	MFA is not enabled	MFA ist nicht aktiviert	La MFA non è attiva	La MFA no está activada
+La clé utilisateur et le jeton d'application Pushover font 30 caractères	The Pushover user key and application token are 30 characters long	Pushover-Benutzerschlüssel und Anwendungstoken sind 30 Zeichen lang	La chiave utente e il token dell'applicazione Pushover sono di 30 caratteri	La clave de usuario y el token de aplicación de Pushover tienen 30 caracteres
+La plage horaire WoL doit avoir un début et une fin	The WoL time window needs a start and an end	Das WoL-Zeitfenster braucht einen Beginn und ein Ende	La fascia oraria WoL deve avere un inizio e una fine	La franja horaria WoL debe tener un inicio y un fin
+La vérification en deux étapes demande, en plus du mot de passe, un code à 6 chiffres généré par une application sur votre téléphone : Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…	Two-step verification asks, in addition to the password, for a 6-digit code generated by an app on your phone: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…	Die Zwei-Schritt-Verifizierung verlangt zusätzlich zum Passwort einen 6-stelligen Code, den eine App auf Ihrem Telefon erzeugt: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…	La verifica in due passaggi richiede, oltre alla password, un codice di 6 cifre generato da un'app sul tuo telefono: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…	La verificación en dos pasos pide, además de la contraseña, un código de 6 cifras generado por una aplicación de su teléfono: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…
+Laisser le temps à la machine de démarrer.	Give the machine time to boot.	Geben Sie dem Rechner Zeit zum Hochfahren.	Lascia alla macchina il tempo di avviarsi.	Deje tiempo a la máquina para arrancar.
+Laisser vide pour ne pas changer	Leave empty to keep unchanged	Leer lassen, um nichts zu ändern	Lascia vuoto per non modificare	Dejar vacío para no cambiar
+Langue	Language	Sprache	Lingua	Idioma
+Langue de l'interface	Interface language	Sprache der Oberfläche	Lingua dell'interfaccia	Idioma de la interfaz
+Langue des notifications (ntfy, Pushover)	Notification language (ntfy, Pushover)	Sprache der Benachrichtigungen (ntfy, Pushover)	Lingua delle notifiche (ntfy, Pushover)	Idioma de las notificaciones (ntfy, Pushover)
+Langue non prise en charge	Language not supported	Sprache nicht unterstützt	Lingua non supportata	Idioma no admitido
+Latence (ms)	Latency (ms)	Latenz (ms)	Latenza (ms)	Latencia (ms)
+Le canal « {0} » fonctionne.	The “{0}” channel works.	Der Kanal „{0}“ funktioniert.	Il canale «{0}» funziona.	El canal «{0}» funciona.
+Le changer déconnecte l'utilisateur.	Changing it signs the user out.	Eine Änderung meldet den Benutzer ab.	Cambiarlo disconnette l'utente.	Cambiarlo cierra la sesión del usuario.
+Le compte administrateur existe déjà	The administrator account already exists	Das Administratorkonto existiert bereits	L'account amministratore esiste già	La cuenta de administrador ya existe
+Le délai hors ligne doit être d'au moins 60 s	The offline delay must be at least 60 s	Die Offline-Verzögerung muss mindestens 60 s betragen	Il ritardo offline deve essere di almeno 60 s	El retraso de desconexión debe ser de al menos 60 s
+Le moniteur parent doit être un groupe	The parent monitor must be a group	Der übergeordnete Monitor muss eine Gruppe sein	Il monitor padre deve essere un gruppo	El monitor padre debe ser un grupo
+Le mot de passe doit faire au moins 8 caractères	The password must be at least 8 characters long	Das Passwort muss mindestens 8 Zeichen lang sein	La password deve contenere almeno 8 caratteri	La contraseña debe tener al menos 8 caracteres
+Le nom du groupe est obligatoire	The group name is required	Der Gruppenname ist erforderlich	Il nome del gruppo è obbligatorio	El nombre del grupo es obligatorio
+Le nombre de sauvegardes conservées doit être entre 0 et 365	The number of backups kept must be between 0 and 365	Die Anzahl aufbewahrter Sicherungen muss zwischen 0 und 365 liegen	Il numero di backup conservati deve essere tra 0 e 365	El número de copias conservadas debe estar entre 0 y 365
+Le paquet part toujours vers le broadcast du réseau local et 255.255.255.255, ainsi qu'en trame Ethernet brute.	The packet is always sent to the local network broadcast and 255.255.255.255, as well as a raw Ethernet frame.	Das Paket geht immer an den Broadcast des lokalen Netzes und an 255.255.255.255 sowie als rohes Ethernet-Frame.	Il pacchetto viene sempre inviato al broadcast della rete locale e a 255.255.255.255, oltre che come frame Ethernet grezzo.	El paquete se envía siempre al broadcast de la red local y a 255.255.255.255, además de como trama Ethernet sin procesar.
+Le port TCP doit être entre 1 et 65535	The TCP port must be between 1 and 65535	Der TCP-Port muss zwischen 1 und 65535 liegen	La porta TCP deve essere tra 1 e 65535	El puerto TCP debe estar entre 1 y 65535
+Le serveur DNS doit être une adresse IP	The DNS server must be an IP address	Der DNS-Server muss eine IP-Adresse sein	Il server DNS deve essere un indirizzo IP	El servidor DNS debe ser una dirección IP
+Le serveur DNS ne répond pas ({0})	The DNS server does not respond ({0})	Der DNS-Server antwortet nicht ({0})	Il server DNS non risponde ({0})	El servidor DNS no responde ({0})
+Le seuil « en défaut » ne peut pas dépasser le seuil « en ligne »	The “down” threshold cannot exceed the “online” threshold	Die Schwelle „Störung“ darf die Schwelle „online“ nicht überschreiten	La soglia «guasto» non può superare la soglia «online»	El umbral «en fallo» no puede superar el umbral «en línea»
+Lecteur	Viewer	Betrachter	Lettore	Lector
+Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.	The affected accounts will have to set it up at their next sign-in. Save with the button at the bottom.	Die betroffenen Konten müssen sie bei der nächsten Anmeldung einrichten. Mit der Schaltfläche unten speichern.	Gli account interessati dovranno configurarla al prossimo accesso. Salva con il pulsante in basso.	Las cuentas afectadas deberán configurarla en su próximo inicio de sesión. Guarde con el botón de abajo.
+Les groupes servent à classer les machines (bureau, serveurs, salle informatique…), à les réveiller toutes d'un coup et à limiter ce que chaque utilisateur voit.	Groups are used to sort machines (office, servers, server room…), wake them all at once and limit what each user sees.	Gruppen dienen dazu, Rechner zu ordnen (Büro, Server, Serverraum…), alle auf einmal zu wecken und einzuschränken, was jeder Benutzer sieht.	I gruppi servono a classificare le macchine (ufficio, server, sala server…), a risvegliarle tutte insieme e a limitare ciò che vede ogni utente.	Los grupos sirven para clasificar las máquinas (oficina, servidores, sala de servidores…), despertarlas todas a la vez y limitar lo que ve cada usuario.
+Les mots de passe ne correspondent pas	Passwords do not match	Die Passwörter stimmen nicht überein	Le password non corrispondono	Las contraseñas no coinciden
+Les seuils de membres doivent être entre 0 et 1000	Member thresholds must be between 0 and 1000	Die Mitgliederschwellen müssen zwischen 0 und 1000 liegen	Le soglie dei membri devono essere tra 0 e 1000	Los umbrales de miembros deben estar entre 0 y 1000
+Les voir	View them	Anzeigen	Vedili	Verlos
+Lien copié	Link copied	Link kopiert	Link copiato	Enlace copiado
+Lien sélectionné : Ctrl+C pour le copier	Link selected: Ctrl+C to copy it	Link markiert: Strg+C zum Kopieren	Link selezionato: Ctrl+C per copiarlo	Enlace seleccionado: Ctrl+C para copiarlo
+Limiter à une plage horaire	Limit to a time window	Auf ein Zeitfenster beschränken	Limita a una fascia oraria	Limitar a una franja horaria
+Lun	Mon	Mo	Lun	Lun
+MAC aléatoire	Random MAC	Zufällige MAC	MAC casuale	MAC aleatoria
+MAC{0}	MAC{0}	MAC{0}	MAC{0}	MAC{0}
+MFA réinitialisée	MFA reset	MFA zurückgesetzt	MFA reimpostata	MFA restablecida
+Machine	Machine	Rechner	Macchina	Máquina
+Machines ({0})	Machines ({0})	Rechner ({0})	Macchine ({0})	Máquinas ({0})
+Machines accessibles	Accessible machines	Zugängliche Rechner	Macchine accessibili	Máquinas accesibles
+Maintenance	Maintenance	Wartung	Manutenzione	Mantenimiento
+Maintenance : {0}	Maintenance: {0}	Wartung: {0}	Manutenzione: {0}	Mantenimiento: {0}
+Maintenance active	Maintenance active	Wartung aktiv	Manutenzione attiva	Mantenimiento activo
+Maintenance enregistrée	Maintenance saved	Wartung gespeichert	Manutenzione salvata	Mantenimiento guardado
+Maintenance introuvable	Maintenance not found	Wartung nicht gefunden	Manutenzione non trovata	Mantenimiento no encontrado
+Maintenances	Maintenances	Wartungen	Manutenzioni	Mantenimientos
+Mar	Tue	Di	Mar	Mar
+Marquer les {0} appareils non reconnus comme connus ?	Mark the {0} unrecognised devices as known?	Die {0} unbekannten Geräte als bekannt markieren?	Contrassegnare i {0} dispositivi non riconosciuti come noti?	¿Marcar los {0} dispositivos no reconocidos como conocidos?
+Masqué (MAC aléatoire)	Hidden (random MAC)	Verborgen (zufällige MAC)	Nascosto (MAC casuale)	Oculto (MAC aleatoria)
+Membres ({0}) — importance dans le groupe	Members ({0}) — importance in the group	Mitglieder ({0}) — Bedeutung in der Gruppe	Membri ({0}) — importanza nel gruppo	Miembros ({0}) — importancia en el grupo
+Membres du groupe	Group members	Gruppenmitglieder	Membri del gruppo	Miembros del grupo
+Membres en maintenance ou en pause : ignorés. Un membre « partiel » compte comme en ligne.	Members in maintenance or paused: ignored. A “partial” member counts as online.	Mitglieder in Wartung oder pausiert: ignoriert. Ein „teilweises“ Mitglied zählt als online.	Membri in manutenzione o in pausa: ignorati. Un membro «parziale» conta come online.	Miembros en mantenimiento o en pausa: ignorados. Un miembro «parcial» cuenta como en línea.
+Mer	Wed	Mi	Mer	Mié
+Mo	MB	MB	MB	MB
+Modifier	Edit	Bearbeiten	Modifica	Editar
+Modifier la maintenance	Edit maintenance	Wartung bearbeiten	Modifica la manutenzione	Editar el mantenimiento
+Modifier la page	Edit page	Seite bearbeiten	Modifica la pagina	Editar la página
+Modifier le canal	Edit channel	Kanal bearbeiten	Modifica il canale	Editar el canal
+Modifier le groupe	Edit group	Gruppe bearbeiten	Modifica il gruppo	Editar el grupo
+Modifier le moniteur	Edit monitor	Monitor bearbeiten	Modifica il monitor	Editar el monitor
+Modifier {0}	Edit {0}	{0} bearbeiten	Modifica {0}	Editar {0}
+Mon compte	My account	Mein Konto	Il mio account	Mi cuenta
+Moniteur actif	Monitor active	Monitor aktiv	Monitor attivo	Monitor activo
+Moniteur enregistré	Monitor saved	Monitor gespeichert	Monitor salvato	Monitor guardado
+Moniteur hors ligne / de nouveau en ligne	Monitor offline / back online	Monitor offline / wieder online	Monitor offline / di nuovo online	Monitor desconectado / de nuevo en línea
+Moniteur introuvable	Monitor not found	Monitor nicht gefunden	Monitor non trovato	Monitor no encontrado
+Moniteurs	Monitors	Monitore	Monitor	Monitores
+Moniteurs affichés	Displayed monitors	Angezeigte Monitore	Monitor visualizzati	Monitores mostrados
+Moniteurs concernés	Affected monitors	Betroffene Monitore	Monitor interessati	Monitores afectados
+Monter	Move up	Nach oben	Sposta su	Subir
+Mot de passe	Password	Passwort	Password	Contraseña
+Mot de passe ({0})	Password ({0})	Passwort ({0})	Password ({0})	Contraseña ({0})
+Mot de passe actuel incorrect	Current password incorrect	Aktuelles Passwort falsch	Password attuale errata	Contraseña actual incorrecta
+Mot de passe incorrect	Incorrect password	Falsches Passwort	Password errata	Contraseña incorrecta
+Mot de passe modifié	Password changed	Passwort geändert	Password modificata	Contraseña cambiada
+Mot-clé (facultatif)	Keyword (optional)	Schlüsselwort (optional)	Parola chiave (facoltativa)	Palabra clave (opcional)
+Moteur ARP inactif	ARP engine inactive	ARP-Modul inaktiv	Motore ARP inattivo	Motor ARP inactivo
+Moyenne (24 h)	Average (24 h)	Durchschnitt (24 h)	Media (24 h)	Media (24 h)
+Méthode	Method	Methode	Metodo	Método
+Méthode HTTP non prise en charge	HTTP method not supported	HTTP-Methode nicht unterstützt	Metodo HTTP non supportato	Método HTTP no admitido
+Nom	Name	Name	Nome	Nombre
+Nom d'hôte	Host name	Hostname	Nome host	Nombre de host
+Nom public (par défaut :	Public name (default:	Öffentlicher Name (Standard:	Nome pubblico (predefinito:	Nombre público (por defecto:
+Nom à résoudre	Name to resolve	Aufzulösender Name	Nome da risolvere	Nombre a resolver
+Non placés	Unplaced	Nicht platziert	Non collocati	Sin ubicar
+Non reconnus	Unrecognised	Unbekannt	Non riconosciuti	No reconocidos
+Non vérifié	Not verified	Nicht geprüft	Non verificato	No verificado
+Notes	Notes	Notizen	Note	Notas
+Notification de test envoyée	Test notification sent	Testbenachrichtigung gesendet	Notifica di test inviata	Notificación de prueba enviada
+Notifications	Notifications	Benachrichtigungen	Notifiche	Notificaciones
+Nouveau	New	Neu	Nuovo	Nuevo
+Nouveau canal	New channel	Neuer Kanal	Nuovo canale	Nuevo canal
+Nouveau groupe	New group	Neue Gruppe	Nuovo gruppo	Nuevo grupo
+Nouveau lien généré	New link generated	Neuer Link erzeugt	Nuovo link generato	Nuevo enlace generado
+Nouveau moniteur	New monitor	Neuer Monitor	Nuovo monitor	Nuevo monitor
+Nouveau mot de passe	New password	Neues Passwort	Nuova password	Nueva contraseña
+Nouveaux codes de secours	New recovery codes	Neue Wiederherstellungscodes	Nuovi codici di recupero	Nuevos códigos de recuperación
+Nouveaux codes de secours (les anciens ne fonctionnent plus). Conservez-les en lieu sûr :	New recovery codes (the old ones no longer work). Keep them somewhere safe:	Neue Wiederherstellungscodes (die alten funktionieren nicht mehr). Bewahren Sie sie sicher auf:	Nuovi codici di recupero (i vecchi non funzionano più). Conservali in un luogo sicuro:	Nuevos códigos de recuperación (los anteriores ya no funcionan). Guárdelos en un lugar seguro:
+Nouveaux essais avant « hors ligne »	Retries before “offline”	Wiederholungen vor „offline“	Tentativi prima di «offline»	Reintentos antes de «desconectado»
+Nouvel appareil : {0}	New device: {0}	Neues Gerät: {0}	Nuovo dispositivo: {0}	Nuevo dispositivo: {0}
+Nouvel appareil détecté	New device detected	Neues Gerät erkannt	Nuovo dispositivo rilevato	Nuevo dispositivo detectado
+Nouvel appareil détecté sur le réseau	New device detected on the network	Neues Gerät im Netzwerk erkannt	Nuovo dispositivo rilevato sulla rete	Nuevo dispositivo detectado en la red
+Nouvel utilisateur	New user	Neuer Benutzer	Nuovo utente	Nuevo usuario
+Nouvelle adresse IP (en plus de la principale)	New IP address (in addition to the main one)	Neue IP-Adresse (zusätzlich zur Hauptadresse)	Nuovo indirizzo IP (oltre a quello principale)	Nueva dirección IP (además de la principal)
+Nouvelle maintenance	New maintenance	Neue Wartung	Nuova manutenzione	Nuevo mantenimiento
+Nouvelle page de statut	New status page	Neue Statusseite	Nuova pagina di stato	Nueva página de estado
+Obligatoire	Required	Pflicht	Obbligatorio	Obligatorio
+Obligatoire : s'il est hors ligne, le groupe est en défaut. Facultatif : compté dans les seuils ci-dessous. Un moniteur n'appartient qu'à un seul groupe.	Required: if it is offline, the group is down. Optional: counted in the thresholds below. A monitor belongs to only one group.	Pflicht: Ist es offline, ist die Gruppe gestört. Optional: wird in den Schwellen unten gezählt. Ein Monitor gehört nur zu einer Gruppe.	Obbligatorio: se è offline, il gruppo è in guasto. Facoltativo: conteggiato nelle soglie qui sotto. Un monitor appartiene a un solo gruppo.	Obligatorio: si está desconectado, el grupo está en fallo. Opcional: se cuenta en los umbrales de abajo. Un monitor pertenece a un solo grupo.
+Opérateur	Operator	Operator	Operatore	Operador
+Organisation	Organisation	Organisation	Organizzazione	Organización
+Ouvrez un appareil dans	Open a device in	Öffnen Sie ein Gerät unter	Apri un dispositivo in	Abra un dispositivo en
+Ouvrir WakeMyLAN	Open WakeMyLAN	WakeMyLAN öffnen	Apri WakeMyLAN	Abrir WakeMyLAN
+Ouvrir ↗	Open ↗	Öffnen ↗	Apri ↗	Abrir ↗
+Page accessible	Page accessible	Seite erreichbar	Pagina accessibile	Página accesible
+Page de statut enregistrée	Status page saved	Statusseite gespeichert	Pagina di stato salvata	Página de estado guardada
+Page de statut introuvable	Status page not found	Statusseite nicht gefunden	Pagina di stato non trovata	Página de estado no encontrada
+Pages de statut	Status pages	Statusseiten	Pagine di stato	Páginas de estado
+Paquet magique envoyé à {0}	Magic packet sent to {0}	Magic Packet an {0} gesendet	Magic packet inviato a {0}	Paquete mágico enviado a {0}
+Par groupe	By group	Nach Gruppe	Per gruppo	Por grupo
+Paramètres	Settings	Einstellungen	Impostazioni	Ajustes
+Paramètres enregistrés	Settings saved	Einstellungen gespeichert	Impostazioni salvate	Ajustes guardados
+Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.	Settings, named devices and topology, groups, monitors, notification channels, maintenances and status pages. User accounts are not included.	Einstellungen, benannte Geräte und Topologie, Gruppen, Monitore, Benachrichtigungskanäle, Wartungen und Statusseiten. Benutzerkonten sind nicht enthalten.	Impostazioni, dispositivi con nome e topologia, gruppi, monitor, canali di notifica, manutenzioni e pagine di stato. Gli account utente non sono inclusi.	Ajustes, dispositivos con nombre y topología, grupos, monitores, canales de notificación, mantenimientos y páginas de estado. Las cuentas de usuario no se incluyen.
+Partiel	Partial	Teilweise	Parziale	Parcial
+Pas de réponse au ping ({0})	No ping reply ({0})	Keine Ping-Antwort ({0})	Nessuna risposta al ping ({0})	Sin respuesta al ping ({0})
+Passerelle	Gateway	Gateway	Gateway	Puerta de enlace
+Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.	During a maintenance, the affected monitors are not checked, send no alert and the watchdog does not wake the machine. These periods do not count towards availability.	Während einer Wartung werden die betroffenen Monitore nicht geprüft, senden keine Warnung und der Watchdog weckt den Rechner nicht. Diese Zeiträume zählen nicht zur Verfügbarkeit.	Durante una manutenzione, i monitor interessati non vengono verificati, non inviano avvisi e il watchdog non risveglia la macchina. Questi periodi non contano nella disponibilità.	Durante un mantenimiento, los monitores afectados no se comprueban, no envían alertas y el watchdog no despierta la máquina. Estos periodos no cuentan en la disponibilidad.
+Permission refusée pour la socket ARP brute : le service doit avoir la capacité CAP_NET_RAW	Permission denied for the raw ARP socket: the service needs the CAP_NET_RAW capability	Zugriff auf den rohen ARP-Socket verweigert: Der Dienst benötigt die Berechtigung CAP_NET_RAW	Permesso negato per il socket ARP grezzo: il servizio deve avere la capability CAP_NET_RAW	Permiso denegado para el socket ARP sin procesar: el servicio necesita la capacidad CAP_NET_RAW
+Personnaliser	Customise	Anpassen	Personalizza	Personalizar
+Peut passer minuit (23:00 → 07:00 : le jour coché est celui du début). Même heure de début et de fin = toute la journée.	Can span midnight (23:00 → 07:00: the ticked day is the start day). Same start and end time = whole day.	Kann über Mitternacht gehen (23:00 → 07:00: der angekreuzte Tag ist der Starttag). Gleiche Start- und Endzeit = ganzer Tag.	Può superare la mezzanotte (23:00 → 07:00: il giorno selezionato è quello di inizio). Stessa ora di inizio e fine = tutto il giorno.	Puede pasar la medianoche (23:00 → 07:00: el día marcado es el de inicio). Misma hora de inicio y fin = todo el día.
+Peut passer minuit (ex. 22:00 → 06:00).	Can span midnight (e.g. 22:00 → 06:00).	Kann über Mitternacht gehen (z. B. 22:00 → 06:00).	Può superare la mezzanotte (es. 22:00 → 06:00).	Puede pasar la medianoche (p. ej. 22:00 → 06:00).
+Plage horaire	Time window	Zeitfenster	Fascia oraria	Franja horaria
+Plages ou liste : 200-299, 301, 401…	Ranges or list: 200-299, 301, 401…	Bereiche oder Liste: 200-299, 301, 401…	Intervalli o elenco: 200-299, 301, 401…	Rangos o lista: 200-299, 301, 401…
+Ponctuelle	One-off	Einmalig	Una tantum	Puntual
+Port	Port	Port	Porta	Puerto
+Port / SSID (facultatif)	Port / SSID (optional)	Port / SSID (optional)	Porta / SSID (facoltativo)	Puerto / SSID (opcional)
+Port TCP	TCP port	TCP-Port	Porta TCP	Puerto TCP
+Port TCP invalide	Invalid TCP port	Ungültiger TCP-Port	Porta TCP non valida	Puerto TCP no válido
+Port {0} : délai dépassé	Port {0}: timed out	Port {0}: Zeitüberschreitung	Porta {0}: tempo scaduto	Puerto {0}: tiempo agotado
+Port {0} fermé ({1})	Port {0} closed ({1})	Port {0} geschlossen ({1})	Porta {0} chiusa ({1})	Puerto {0} cerrado ({1})
+Port {0} ouvert	Port {0} open	Port {0} offen	Porta {0} aperta	Puerto {0} abierto
+Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.	For machines that block ping (Windows firewall). Local network only.	Für Rechner, die Ping blockieren (Windows-Firewall). Nur lokales Netz.	Per le macchine che bloccano il ping (firewall di Windows). Solo rete locale.	Para máquinas que bloquean el ping (cortafuegos de Windows). Solo red local.
+Pour tous les moniteurs	For all monitors	Für alle Monitore	Per tutti i monitor	Para todos los monitores
+Première utilisation : créez le compte administrateur.	First use: create the administrator account.	Erste Verwendung: Erstellen Sie das Administratorkonto.	Primo utilizzo: crea l'account amministratore.	Primer uso: cree la cuenta de administrador.
+Prochaine : {0}	Next: {0}	Nächste: {0}	Prossima: {0}	Próximo: {0}
+Préfixe InfluxDB : lettres, chiffres et _ uniquement (32 max.)	InfluxDB prefix: letters, digits and _ only (32 max.)	InfluxDB-Präfix: nur Buchstaben, Ziffern und _ (max. 32)	Prefisso InfluxDB: solo lettere, cifre e _ (max 32)	Prefijo de InfluxDB: solo letras, cifras y _ (máx. 32)
+Préfixe des mesures	Measurement prefix	Präfix der Messungen	Prefisso delle misure	Prefijo de las medidas
+Présence ARP	ARP presence	ARP-Präsenz	Presenza ARP	Presencia ARP
+Présence ARP (fonctionne même si le ping est bloqué)	ARP presence (works even if ping is blocked)	ARP-Präsenz (funktioniert auch bei blockiertem Ping)	Presenza ARP (funziona anche se il ping è bloccato)	Presencia ARP (funciona aunque el ping esté bloqueado)
+Présent sur le réseau ({0})	Present on the network ({0})	Im Netzwerk vorhanden ({0})	Presente sulla rete ({0})	Presente en la red ({0})
+Rechercher (nom, IP, MAC, fabricant…)	Search (name, IP, MAC, vendor…)	Suchen (Name, IP, MAC, Hersteller…)	Cerca (nome, IP, MAC, produttore…)	Buscar (nombre, IP, MAC, fabricante…)
+Rechercher…	Search…	Suchen…	Cerca…	Buscar…
+Recommencez la configuration (aucun secret en attente)	Start the setup again (no pending secret)	Starten Sie die Einrichtung neu (kein ausstehendes Geheimnis)	Ricomincia la configurazione (nessun segreto in attesa)	Vuelva a empezar la configuración (ningún secreto pendiente)
+Reconnectez-vous	Sign in again	Bitte erneut anmelden	Accedi di nuovo	Vuelva a iniciar sesión
+Reconnexion…	Reconnecting…	Verbindung wird wiederhergestellt…	Riconnessione…	Reconectando…
+Relancer la résolution des noms	Restart host name resolution	Namensauflösung neu starten	Rilancia la risoluzione dei nomi	Relanzar la resolución de nombres
+Renseignez l'URL d'InfluxDB	Enter the InfluxDB URL	Geben Sie die InfluxDB-URL an	Indica l'URL di InfluxDB	Indique la URL de InfluxDB
+Replier	Collapse	Einklappen	Comprimi	Plegar
+Retirer	Remove	Entfernen	Rimuovi	Quitar
+Retirer des favoris	Remove from favourites	Aus Favoriten entfernen	Rimuovi dai preferiti	Quitar de favoritos
+Réinitialiser	Reset	Zurücksetzen	Reimposta	Restablecer
+Réinitialiser la vérification en deux étapes de « {0} » ? Ses sessions seront fermées ; il pourra se reconnecter avec son seul mot de passe (et devra reconfigurer la MFA si elle est obligatoire).	Reset two-step verification for “{0}”? Their sessions will be closed; they will be able to sign in with their password only (and must set MFA up again if it is required).	Zwei-Schritt-Verifizierung von „{0}“ zurücksetzen? Die Sitzungen werden geschlossen; der Benutzer kann sich nur mit dem Passwort anmelden (und muss MFA neu einrichten, falls vorgeschrieben).	Reimpostare la verifica in due passaggi di «{0}»? Le sue sessioni saranno chiuse; potrà accedere con la sola password (e dovrà riconfigurare la MFA se è obbligatoria).	¿Restablecer la verificación en dos pasos de «{0}»? Se cerrarán sus sesiones; podrá conectarse solo con su contraseña (y deberá volver a configurar la MFA si es obligatoria).
+Répond au ping ({0})	Answers ping ({0})	Antwortet auf Ping ({0})	Risponde al ping ({0})	Responde al ping ({0})
+Réponse actuelle	Current response	Aktuelle Antwort	Risposta attuale	Respuesta actual
+Réponse attendue (facultatif)	Expected answer (optional)	Erwartete Antwort (optional)	Risposta attesa (facoltativa)	Respuesta esperada (opcional)
+Réseau	Network	Netzwerk	Rete	Red
+Résolution DNS	DNS resolution	DNS-Auflösung	Risoluzione DNS	Resolución DNS
+Résolution des noms relancée	Host name resolution restarted	Namensauflösung neu gestartet	Risoluzione dei nomi rilanciata	Resolución de nombres relanzada
+Résoudre les noms d'hôtes (DNS inverse)	Resolve host names (reverse DNS)	Hostnamen auflösen (Reverse-DNS)	Risolvi i nomi host (DNS inverso)	Resolver los nombres de host (DNS inverso)
+Résultat	Result	Ergebnis	Risultato	Resultado
+Réveil Wake-on-LAN par le watchdog (et échec du réveil)	Wake-on-LAN wake-up by the watchdog (and wake-up failure)	Wake-on-LAN-Weckruf durch den Watchdog (und fehlgeschlagenes Wecken)	Risveglio Wake-on-LAN da parte del watchdog (e risveglio fallito)	Despertar Wake-on-LAN por el watchdog (y fallo del despertar)
+Réveil manuel	Manual wake-up	Manuelles Wecken	Risveglio manuale	Despertar manual
+Réveil réussi	Wake-up successful	Wecken erfolgreich	Risveglio riuscito	Despertar correcto
+Réveiller	Wake up	Wecken	Risveglia	Despertar
+Réveiller ({0})	Wake up ({0})	Wecken ({0})	Risveglia ({0})	Despertar ({0})
+Réveiller automatiquement la machine quand elle ne répond plus	Automatically wake the machine when it stops responding	Rechner automatisch wecken, wenn er nicht mehr antwortet	Risveglia automaticamente la macchina quando non risponde più	Despertar automáticamente la máquina cuando deje de responder
+Réveiller le groupe ({0})	Wake the group ({0})	Gruppe wecken ({0})	Risveglia il gruppo ({0})	Despertar el grupo ({0})
+Réveiller les machines, gérer appareils et moniteurs de son périmètre.	Wake machines, manage devices and monitors within their scope.	Rechner wecken, Geräte und Monitore im eigenen Bereich verwalten.	Risvegliare le macchine, gestire dispositivi e monitor del proprio perimetro.	Despertar máquinas, gestionar dispositivos y monitores de su ámbito.
+Réveillé	Woken up	Geweckt	Risvegliato	Despertado
+Réveils WoL	WoL wake-ups	WoL-Weckrufe	Risvegli WoL	Despertares WoL
+Réveils WoL (24 h)	WoL wake-ups (24 h)	WoL-Weckrufe (24 h)	Risvegli WoL (24 h)	Despertares WoL (24 h)
+Rôle	Role	Rolle	Ruolo	Rol
+Rôle inconnu	Unknown role	Unbekannte Rolle	Ruolo sconosciuto	Rol desconocido
+Rôle inconnu dans la MFA obligatoire	Unknown role in required MFA	Unbekannte Rolle bei der vorgeschriebenen MFA	Ruolo sconosciuto nella MFA obbligatoria	Rol desconocido en la MFA obligatoria
+S'applique à votre compte, sur tous vos appareils.	Applies to your account, on all your devices.	Gilt für Ihr Konto, auf allen Ihren Geräten.	Si applica al tuo account, su tutti i tuoi dispositivi.	Se aplica a su cuenta, en todos sus dispositivos.
+Saisie manuelle	Manual entry	Manuelle Eingabe	Inserimento manuale	Introducción manual
+Saisissez le code affiché par l'application	Enter the code shown by the app	Geben Sie den in der App angezeigten Code ein	Inserisci il codice mostrato dall'app	Introduzca el código que muestra la aplicación
+Sam	Sat	Sa	Sab	Sáb
+Sans effet	No effect	Ohne Wirkung	Senza effetto	Sin efecto
+Sans groupe	No group	Ohne Gruppe	Senza gruppo	Sin grupo
+Sauvegarde	Backup	Sicherung	Backup	Copia de seguridad
+Scan ARP actif de tout le sous-réseau.	Active ARP scan of the whole subnet.	Aktiver ARP-Scan des gesamten Subnetzes.	Scansione ARP attiva di tutta la sottorete.	Escaneo ARP activo de toda la subred.
+Scan en cours…	Scanning…	Scan läuft…	Scansione in corso…	Escaneando…
+Scannez ce QR code avec l'application.	Scan this QR code with the app.	Scannen Sie diesen QR-Code mit der App.	Scansiona questo codice QR con l'app.	Escanee este código QR con la aplicación.
+Se connecter	Sign in	Anmelden	Accedi	Iniciar sesión
+Se déconnecter	Sign out	Abmelden	Esci	Cerrar sesión
+Sert à mettre un lien cliquable dans les notifications ntfy et Pushover.	Used to put a clickable link in ntfy and Pushover notifications.	Dient dazu, einen anklickbaren Link in ntfy- und Pushover-Benachrichtigungen einzufügen.	Serve a inserire un link cliccabile nelle notifiche ntfy e Pushover.	Sirve para poner un enlace en las notificaciones de ntfy y Pushover.
+Serveur	Server	Server	Server	Servidor
+Serveur DNS (facultatif)	DNS server (optional)	DNS-Server (optional)	Server DNS (facoltativo)	Servidor DNS (opcional)
+Service	Service	Dienst	Servizio	Servicio
+Service démarré depuis	Service running for	Dienst läuft seit	Servizio attivo da	Servicio activo desde
+Session expirée	Session expired	Sitzung abgelaufen	Sessione scaduta	Sesión caducada
+Seuil de membres invalide	Invalid member threshold	Ungültige Mitgliederschwelle	Soglia dei membri non valida	Umbral de miembros no válido
+Seul un administrateur peut changer les groupes d'une machine	Only an administrator can change a machine's groups	Nur ein Administrator kann die Gruppen eines Rechners ändern	Solo un amministratore può cambiare i gruppi di una macchina	Solo un administrador puede cambiar los grupos de una máquina
+Seul un compte sans restriction peut viser tous les moniteurs	Only an unrestricted account can target all monitors	Nur ein uneingeschränktes Konto kann alle Monitore auswählen	Solo un account senza restrizioni può indicare tutti i monitor	Solo una cuenta sin restricciones puede abarcar todos los monitores
+Seulement les machines de certains groupes	Only the machines of certain groups	Nur die Rechner bestimmter Gruppen	Solo le macchine di alcuni gruppi	Solo las máquinas de ciertos grupos
+Seulement les machines du groupe	Only the machines of the group	Nur die Rechner der Gruppe	Solo le macchine del gruppo	Solo las máquinas del grupo
+Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».	If the machine blocks ping (Windows by default), choose “ARP presence”.	Wenn der Rechner Ping blockiert (Windows standardmäßig), wählen Sie „ARP-Präsenz“.	Se la macchina blocca il ping (Windows per impostazione predefinita), scegli «Presenza ARP».	Si la máquina bloquea el ping (Windows por defecto), elija «Presencia ARP».
+Socket ARP impossible sur {0} : {1}	ARP socket unavailable on {0}: {1}	ARP-Socket auf {0} nicht möglich: {1}	Socket ARP impossibile su {0}: {1}	Socket ARP imposible en {0}: {1}
+Son (facultatif)	Sound (optional)	Ton (optional)	Suono (facoltativo)	Sonido (opcional)
+Suivre les redirections	Follow redirects	Weiterleitungen folgen	Segui i reindirizzamenti	Seguir las redirecciones
+Sujet (topic)	Topic	Thema (Topic)	Topic	Tema (topic)
+Supprimer	Delete	Löschen	Elimina	Eliminar
+Supprimer cet appareil ? Il réapparaîtra comme nouveau s'il est de nouveau détecté.	Delete this device? It will reappear as new if it is detected again.	Dieses Gerät löschen? Es erscheint wieder als neu, wenn es erneut erkannt wird.	Eliminare questo dispositivo? Ricomparirà come nuovo se verrà rilevato di nuovo.	¿Eliminar este dispositivo? Volverá a aparecer como nuevo si se detecta de nuevo.
+Supprimer l'utilisateur « {0} » ? Ses sessions ouvertes seront fermées.	Delete user “{0}”? Their open sessions will be closed.	Benutzer „{0}“ löschen? Die offenen Sitzungen werden geschlossen.	Eliminare l'utente «{0}»? Le sue sessioni aperte saranno chiuse.	¿Eliminar al usuario «{0}»? Se cerrarán sus sesiones abiertas.
+Supprimer la maintenance « {0} » ?	Delete maintenance “{0}”?	Wartung „{0}“ löschen?	Eliminare la manutenzione «{0}»?	¿Eliminar el mantenimiento «{0}»?
+Supprimer la page « {0} » ?	Delete page “{0}”?	Seite „{0}“ löschen?	Eliminare la pagina «{0}»?	¿Eliminar la página «{0}»?
+Supprimer le canal « {0} » ?	Delete channel “{0}”?	Kanal „{0}“ löschen?	Eliminare il canale «{0}»?	¿Eliminar el canal «{0}»?
+Supprimer le groupe	Delete group	Gruppe löschen	Elimina il gruppo	Eliminar el grupo
+Supprimer le groupe « {0} » ? Les machines ne sont pas supprimées, et les utilisateurs limités à ce groupe n'y auront plus accès.	Delete group “{0}”? The machines are not deleted, and users restricted to this group will lose access to it.	Gruppe „{0}“ löschen? Die Rechner werden nicht gelöscht, und auf diese Gruppe beschränkte Benutzer verlieren den Zugriff.	Eliminare il gruppo «{0}»? Le macchine non vengono eliminate e gli utenti limitati a questo gruppo non vi avranno più accesso.	¿Eliminar el grupo «{0}»? Las máquinas no se eliminan, y los usuarios limitados a este grupo perderán el acceso.
+Supprimer le moniteur « {0} » et son historique ?	Delete monitor “{0}” and its history?	Monitor „{0}“ und seinen Verlauf löschen?	Eliminare il monitor «{0}» e la sua cronologia?	¿Eliminar el monitor «{0}» y su historial?
+Sur ntfy.sh, choisissez un nom difficile à deviner : le sujet sert de mot de passe.	On ntfy.sh, choose a name that is hard to guess: the topic acts as a password.	Wählen Sie auf ntfy.sh einen schwer zu erratenden Namen: Das Thema dient als Passwort.	Su ntfy.sh, scegli un nome difficile da indovinare: il topic fa da password.	En ntfy.sh, elija un nombre difícil de adivinar: el tema hace de contraseña.
+Système	System	System	Sistema	Sistema
+Sécurité	Security	Sicherheit	Sicurezza	Seguridad
+Tableau de bord	Dashboard	Übersicht	Dashboard	Panel
+Temps de réponse	Response time	Antwortzeit	Tempo di risposta	Tiempo de respuesta
+Temps réel connecté	Real-time connected	Echtzeit verbunden	Tempo reale connesso	Tiempo real conectado
+Tentatives max.	Max. attempts	Max. Versuche	Tentativi max.	Intentos máx.
+Tentatives maximum	Maximum attempts	Maximale Versuche	Tentativi massimi	Intentos máximos
+Test en cours…	Testing…	Test läuft…	Test in corso…	Probando…
+Tester la connexion	Test the connection	Verbindung testen	Prova la connessione	Probar la conexión
+Titre	Title	Titel	Titolo	Título
+Token avec droit d'écriture	Token with write permission	Token mit Schreibrecht	Token con diritto di scrittura	Token con permiso de escritura
+Token d'API	API token	API-Token	Token API	Token de API
+Topologie	Topology	Topologie	Topologia	Topología
+Tous	All	Alle	Tutti	Todos
+Tous les appareils sont placés. 🎉	All devices are placed. 🎉	Alle Geräte sind platziert. 🎉	Tutti i dispositivi sono collocati. 🎉	Todos los dispositivos están ubicados. 🎉
+Tous les droits : utilisateurs, groupes, paramètres, toutes les machines.	Full rights: users, groups, settings, all machines.	Alle Rechte: Benutzer, Gruppen, Einstellungen, alle Rechner.	Tutti i diritti: utenti, gruppi, impostazioni, tutte le macchine.	Todos los derechos: usuarios, grupos, ajustes, todas las máquinas.
+Tous les groupes	All groups	Alle Gruppen	Tutti i gruppi	Todos los grupos
+Tous les membres actifs sont en maintenance ({0})	All active members are in maintenance ({0})	Alle aktiven Mitglieder sind in Wartung ({0})	Tutti i membri attivi sono in manutenzione ({0})	Todos los miembros activos están en mantenimiento ({0})
+Tous les membres sont obligatoires : le groupe est en défaut dès qu'un seul est hors ligne.	All members are required: the group is down as soon as one of them is offline.	Alle Mitglieder sind Pflicht: Die Gruppe ist gestört, sobald eines offline ist.	Tutti i membri sono obbligatori: il gruppo è in guasto non appena uno è offline.	Todos los miembros son obligatorios: el grupo está en fallo en cuanto uno se desconecta.
+Tous les moniteurs	All monitors	Alle Monitore	Tutti i monitor	Todos los monitores
+Tout brancher sur la box	Connect everything to the box	Alles mit dem Router verbinden	Collega tutto alla box	Conectar todo al router
+Tout cocher	Select all	Alle auswählen	Seleziona tutto	Marcar todo
+Tout décocher	Deselect all	Alle abwählen	Deseleziona tutto	Desmarcar todo
+Toutes les machines	All machines	Alle Rechner	Tutte le macchine	Todas las máquinas
+Toutes les machines du réseau	All machines on the network	Alle Rechner im Netzwerk	Tutte le macchine della rete	Todas las máquinas de la red
+Toutes les machines sont en ligne	All machines are online	Alle Rechner sind online	Tutte le macchine sono online	Todas las máquinas están en línea
+Type d'enregistrement	Record type	Eintragstyp	Tipo di record	Tipo de registro
+Type d'enregistrement DNS non pris en charge	DNS record type not supported	DNS-Eintragstyp nicht unterstützt	Tipo di record DNS non supportato	Tipo de registro DNS no admitido
+Type de maintenance inconnu	Unknown maintenance type	Unbekannter Wartungstyp	Tipo di manutenzione sconosciuto	Tipo de mantenimiento desconocido
+Type de moniteur inconnu	Unknown monitor type	Unbekannter Monitortyp	Tipo di monitor sconosciuto	Tipo de monitor desconocido
+Type de moniteur inconnu : {0}	Unknown monitor type: {0}	Unbekannter Monitortyp: {0}	Tipo di monitor sconosciuto: {0}	Tipo de monitor desconocido: {0}
+Type de notification inconnu	Unknown notification type	Unbekannter Benachrichtigungstyp	Tipo di notifica sconosciuto	Tipo de notificación desconocido
+Type de vérification	Check type	Prüfart	Tipo di verifica	Tipo de comprobación
+Téléchargement impossible :	Download failed:	Herunterladen fehlgeschlagen:	Download impossibile:	Descarga imposible:
+Téléphone perdu : désactive la MFA et ferme les sessions	Lost phone: disables MFA and closes the sessions	Telefon verloren: deaktiviert MFA und schließt die Sitzungen	Telefono perso: disattiva la MFA e chiude le sessioni	Teléfono perdido: desactiva la MFA y cierra las sesiones
+Un groupe ne peut pas contenir l'un de ses groupes parents	A group cannot contain one of its parent groups	Eine Gruppe kann keine ihrer übergeordneten Gruppen enthalten	Un gruppo non può contenere uno dei suoi gruppi padre	Un grupo no puede contener uno de sus grupos padre
+Un groupe ne peut pas faire partie de lui-même	A group cannot be part of itself	Eine Gruppe kann nicht Teil von sich selbst sein	Un gruppo non può far parte di se stesso	Un grupo no puede formar parte de sí mismo
+Un groupe porte déjà ce nom	A group with this name already exists	Eine Gruppe mit diesem Namen existiert bereits	Esiste già un gruppo con questo nome	Ya existe un grupo con este nombre
+Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.	A service provided by several monitors: each member is required or optional; the group is online, partial or down.	Ein von mehreren Monitoren erbrachter Dienst: Jedes Mitglied ist Pflicht oder optional; die Gruppe ist online, teilweise oder gestört.	Un servizio fornito da più monitor: ogni membro è obbligatorio o facoltativo; il gruppo è online, parziale o in guasto.	Un servicio prestado por varios monitores: cada miembro es obligatorio u opcional; el grupo está en línea, parcial o en fallo.
+Une adresse MAC est nécessaire pour le Wake-on-LAN	A MAC address is required for Wake-on-LAN	Für Wake-on-LAN ist eine MAC-Adresse erforderlich	Per il Wake-on-LAN è necessario un indirizzo MAC	Se necesita una dirección MAC para Wake-on-LAN
+Une machine peut appartenir à plusieurs groupes.	A machine can belong to several groups.	Ein Rechner kann mehreren Gruppen angehören.	Una macchina può appartenere a più gruppi.	Una máquina puede pertenecer a varios grupos.
+Une page de statut se consulte	A status page can be viewed	Eine Statusseite ist einsehbar	Una pagina di stato si consulta	Una página de estado se consulta
+Utilisateur	User	Benutzer	Utente	Usuario
+Utilisateur (facultatif)	User (optional)	Benutzer (optional)	Utente (facoltativo)	Usuario (opcional)
+Utilisateur enregistré	User saved	Benutzer gespeichert	Utente salvato	Usuario guardado
+Utilisateur introuvable	User not found	Benutzer nicht gefunden	Utente non trovato	Usuario no encontrado
+Utilisateur {0} créé	User {0} created	Benutzer {0} erstellt	Utente {0} creato	Usuario {0} creado
+Utilisateurs	Users	Benutzer	Utenti	Usuarios
+Utiliser le code de l'application	Use the app code	App-Code verwenden	Usa il codice dell'app	Usar el código de la aplicación
+Utiliser un code de secours	Use a recovery code	Wiederherstellungscode verwenden	Usa un codice di recupero	Usar un código de recuperación
+Valeur invalide pour {0}	Invalid value for {0}	Ungültiger Wert für {0}	Valore non valido per {0}	Valor no válido para {0}
+Valider	Confirm	Bestätigen	Conferma	Validar
+Ven	Fri	Fr	Ven	Vie
+Voir les machines	View machines	Rechner anzeigen	Vedi le macchine	Ver las máquinas
+Vous ne pouvez pas supprimer votre propre compte	You cannot delete your own account	Sie können Ihr eigenes Konto nicht löschen	Non puoi eliminare il tuo account	No puede eliminar su propia cuenta
+Vous ne pouvez planifier que des maintenances sur vos moniteurs	You can only schedule maintenances on your monitors	Sie können nur Wartungen für Ihre Monitore planen	Puoi pianificare manutenzioni solo sui tuoi monitor	Solo puede programar mantenimientos en sus monitores
+Vous ne pouvez surveiller que les machines de vos groupes	You can only monitor the machines of your groups	Sie können nur die Rechner Ihrer Gruppen überwachen	Puoi monitorare solo le macchine dei tuoi gruppi	Solo puede supervisar las máquinas de sus grupos
+Vu{0}	Seen{0}	Gesehen{0}	Visto{0}	Visto{0}
+Vérification en deux étapes	Two-step verification	Zwei-Schritt-Verifizierung	Verifica in due passaggi	Verificación en dos pasos
+Vérification en deux étapes (MFA)	Two-step verification (MFA)	Zwei-Schritt-Verifizierung (MFA)	Verifica in due passaggi (MFA)	Verificación en dos pasos (MFA)
+Vérification en deux étapes activée	Two-step verification enabled	Zwei-Schritt-Verifizierung aktiviert	Verifica in due passaggi attivata	Verificación en dos pasos activada
+Vérification en deux étapes désactivée	Two-step verification disabled	Zwei-Schritt-Verifizierung deaktiviert	Verifica in due passaggi disattivata	Verificación en dos pasos desactivada
+Vérification en deux étapes obligatoire	Two-step verification required	Zwei-Schritt-Verifizierung erforderlich	Verifica in due passaggi obbligatoria	Verificación en dos pasos obligatoria
+Vérification en deux étapes obligatoire pour	Two-step verification required for	Zwei-Schritt-Verifizierung erforderlich für	Verifica in due passaggi obbligatoria per	Verificación en dos pasos obligatoria para
+Vérifie qu'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).	Checks that a name resolves, on the system resolver or a specific DNS server (e.g. AdGuard).	Prüft, ob ein Name aufgelöst wird, über den System-Resolver oder einen bestimmten DNS-Server (z. B. AdGuard).	Verifica che un nome venga risolto, dal resolver di sistema o da un server DNS preciso (es. AdGuard).	Comprueba que un nombre se resuelve, con el resolvedor del sistema o un servidor DNS concreto (p. ej. AdGuard).
+Vérifie qu'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).	Checks that a service listens on a port (SSH 22, RDP 3389, SMB 445…).	Prüft, ob ein Dienst auf einem Port lauscht (SSH 22, RDP 3389, SMB 445…).	Verifica che un servizio sia in ascolto su una porta (SSH 22, RDP 3389, SMB 445…).	Comprueba que un servicio escucha en un puerto (SSH 22, RDP 3389, SMB 445…).
+Vérifie qu'une page web répond avec le bon code, et éventuellement contient un mot-clé.	Checks that a web page answers with the right code, and optionally contains a keyword.	Prüft, ob eine Webseite mit dem richtigen Code antwortet und ggf. ein Schlüsselwort enthält.	Verifica che una pagina web risponda con il codice giusto ed eventualmente contenga una parola chiave.	Comprueba que una página web responde con el código correcto y, opcionalmente, contiene una palabra clave.
+Vérifier le certificat TLS	Verify the TLS certificate	TLS-Zertifikat prüfen	Verifica il certificato TLS	Verificar el certificado TLS
+Wake-on-LAN envoyé à {0} (tentative {1}/{2}).	Wake-on-LAN sent to {0} (attempt {1}/{2}).	Wake-on-LAN an {0} gesendet (Versuch {1}/{2}).	Wake-on-LAN inviato a {0} (tentativo {1}/{2}).	Wake-on-LAN enviado a {0} (intento {1}/{2}).
+Wake-on-LAN envoyé à {0} ({1})	Wake-on-LAN sent to {0} ({1})	Wake-on-LAN an {0} gesendet ({1})	Wake-on-LAN inviato a {0} ({1})	Wake-on-LAN enviado a {0} ({1})
+Watchdog Wake-on-LAN actif	Wake-on-LAN watchdog active	Wake-on-LAN-Watchdog aktiv	Watchdog Wake-on-LAN attivo	Watchdog Wake-on-LAN activo
+WakeMyLAN — codes de secours ({0})	WakeMyLAN — recovery codes ({0})	WakeMyLAN — Wiederherstellungscodes ({0})	WakeMyLAN — codici di recupero ({0})	WakeMyLAN — códigos de recuperación ({0})
+WoL envoyé (tentative {0}/{1})	WoL sent (attempt {0}/{1})	WoL gesendet (Versuch {0}/{1})	WoL inviato (tentativo {0}/{1})	WoL enviado (intento {0}/{1})
+WoL envoyé il y a {0} s, attente	WoL sent {0} s ago, waiting	WoL vor {0} s gesendet, warte	WoL inviato {0} s fa, in attesa	WoL enviado hace {0} s, esperando
+WoL hors plage horaire	WoL outside the time window	WoL außerhalb des Zeitfensters	WoL fuori dalla fascia oraria	WoL fuera de la franja horaria
+activée	enabled	aktiviert	attivata	activada
+adresses IP	IP addresses	IP-Adressen	indirizzi IP	direcciones IP
+affichée sur la page de statut	shown on the status page	auf der Statusseite angezeigt	mostrata sulla pagina di stato	mostrada en la página de estado
+alertes de moniteur désactivées sur ce canal	monitor alerts disabled on this channel	Monitorwarnungen auf diesem Kanal deaktiviert	avvisi dei monitor disattivati su questo canale	alertas de monitor desactivadas en este canal
+aléatoire	random	zufällig	casuale	aleatoria
+appareil inconnu	unknown device	unbekanntes Gerät	dispositivo sconosciuto	dispositivo desconocido
+après {0} d'interruption	after {0} of downtime	nach {0} Unterbrechung	dopo {0} di interruzione	tras {0} de interrupción
+après {0} échec(s) consécutif(s)	after {0} consecutive failure(s)	nach {0} aufeinanderfolgenden Fehlern	dopo {0} errore/i consecutivo/i	tras {0} fallo(s) consecutivo(s)
+au moins {0} facultatif(s)	at least {0} optional member(s)	mindestens {0} optionale(s) Mitglied(er)	almeno {0} facoltativo/i	al menos {0} opcional(es)
+aucun membre	no members	keine Mitglieder	nessun membro	ningún miembro
+aucun événement	no events	keine Ereignisse	nessun evento	ningún evento
+aucune session ouverte	no open session	keine offene Sitzung	nessuna sessione aperta	ninguna sesión abierta
+authentification refusée (token / identifiants)	authentication refused (token / credentials)	Authentifizierung abgelehnt (Token / Zugangsdaten)	autenticazione rifiutata (token / credenziali)	autenticación rechazada (token / credenciales)
+bucket, base ou organisation introuvable (ou mauvaise version d'InfluxDB)	bucket, database or organisation not found (or wrong InfluxDB version)	Bucket, Datenbank oder Organisation nicht gefunden (oder falsche InfluxDB-Version)	bucket, database o organizzazione non trovati (o versione di InfluxDB errata)	bucket, base de datos u organización no encontrados (o versión de InfluxDB incorrecta)
+canaux de notification	notification channels	Benachrichtigungskanäle	canali di notifica	canales de notificación
+carte du réseau	network map	Netzwerkkarte	mappa di rete	mapa de red
+ce Pi	this Pi	dieser Pi	questo Pi	este Pi
+chaque jour, {0}	every day, {0}	jeden Tag, {0}	ogni giorno, {0}	cada día, {0}
+chaque {0}, {1}	every {0}, {1}	jeden {0}, {1}	ogni {0}, {1}	cada {0}, {1}
+connexion refusée	connection refused	Verbindung abgelehnt	connessione rifiutata	conexión rechazada
+créés	created	erstellt	creati	creados
+dans « {0} »	in “{0}”	in „{0}“	in «{0}»	en «{0}»
+de nouveau en ligne	back online	wieder online	di nuovo online	de nuevo en línea
+de {0} à {1}	from {0} to {1}	von {0} bis {1}	dalle {0} alle {1}	de {0} a {1}
+dernier envoi {0}	last sent {0}	zuletzt gesendet {0}	ultimo invio {0}	último envío {0}
+dimanche	Sunday	Sonntag	domenica	domingo
+droits insuffisants pour écrire dans ce bucket	insufficient rights to write to this bucket	unzureichende Rechte zum Schreiben in diesen Bucket	diritti insufficienti per scrivere in questo bucket	derechos insuficientes para escribir en este bucket
+du {0} au {1}	from {0} to {1}	vom {0} bis {1}	dal {0} al {1}	del {0} al {1}
+dégradé	degraded	beeinträchtigt	degradato	degradado
+désactivé	disabled	deaktiviert	disattivato	desactivado
+désactivée	disabled	deaktiviert	disattivata	desactivada
+détacher (non placé)	detach (unplaced)	lösen (nicht platziert)	scollega (non collocato)	desconectar (sin ubicar)
+en attente du premier envoi	waiting for the first send	warte auf die erste Übertragung	in attesa del primo invio	esperando el primer envío
+en cours	in progress	läuft	in corso	en curso
+en défaut sous {0} facultatif(s)	down below {0} optional member(s)	gestört unter {0} optionalen Mitgliedern	in guasto sotto {0} facoltativo/i	en fallo por debajo de {0} opcional(es)
+en erreur	in error	fehlerhaft	in errore	con error
+en lieu sûr : ils permettent de vous connecter si vous perdez votre téléphone. Chacun ne fonctionne qu'une fois. Ils ne seront plus affichés.	somewhere safe: they let you sign in if you lose your phone. Each one works only once. They will not be shown again.	sicher auf: Damit können Sie sich anmelden, wenn Sie Ihr Telefon verlieren. Jeder funktioniert nur einmal. Sie werden nicht erneut angezeigt.	in un luogo sicuro: ti permettono di accedere se perdi il telefono. Ognuno funziona una sola volta. Non saranno più mostrati.	en un lugar seguro: le permiten conectarse si pierde el teléfono. Cada uno funciona una sola vez. No se volverán a mostrar.
+en ligne	online	online	online	en línea
+en ligne si {0} répondent	online if {0} respond	online, wenn {0} antworten	online se rispondono {0}	en línea si responden {0}
+en ligne sur	online out of	online von	online su	en línea de
+en pause	paused	pausiert	in pausa	en pausa
+en {0}	in {0}	in {0}	in {0}	en {0}
+enregistré — laisser vide pour conserver	saved — leave empty to keep	gespeichert — leer lassen, um es zu behalten	salvato — lascia vuoto per conservarlo	guardado — dejar vacío para conservarlo
+envoyé pour tous les moniteurs	sent for all monitors	für alle Monitore gesendet	inviato per tutti i monitor	enviado para todos los monitores
+envoyés · {0} réussis	sent · {0} successful	gesendet · {0} erfolgreich	inviati · {0} riusciti	enviados · {0} correctos
+ex. 192.168.1.50	e.g. 192.168.1.50	z. B. 192.168.1.50	es. 192.168.1.50	p. ej. 192.168.1.50
+ex. PC du bureau	e.g. office PC	z. B. Büro-PC	es. PC dell'ufficio	p. ej. PC de la oficina
+ex. PC éteint la nuit	e.g. PC off at night	z. B. PC nachts aus	es. PC spento la notte	p. ej. PC apagado por la noche
+ex. Salle informatique	e.g. Server room	z. B. Serverraum	es. Sala server	p. ej. Sala de servidores
+ex. Services de la maison	e.g. Home services	z. B. Dienste zu Hause	es. Servizi di casa	p. ej. Servicios de casa
+ex. Téléphone	e.g. Phone	z. B. Telefon	es. Telefono	p. ej. Teléfono
+ex. maison	e.g. home	z. B. zuhause	es. casa	p. ej. casa
+ex. port 4, Wi-Fi 5 GHz	e.g. port 4, Wi-Fi 5 GHz	z. B. Port 4, WLAN 5 GHz	es. porta 4, Wi-Fi 5 GHz	p. ej. puerto 4, Wi-Fi 5 GHz
+ex. wakemylan	e.g. wakemylan	z. B. wakemylan	es. wakemylan	p. ej. wakemylan
+fabricant inconnu	unknown vendor	unbekannter Hersteller	produttore sconosciuto	fabricante desconocido
+facultatifs {0}/{1}	optional {0}/{1}	optional {0}/{1}	facoltativi {0}/{1}	opcionales {0}/{1}
+facultatifs {0}/{1} en ligne	optional {0}/{1} online	optional {0}/{1} online	facoltativi {0}/{1} online	opcionales {0}/{1} en línea
+fonctionne partiellement	partially working	funktioniert teilweise	funziona parzialmente	funciona parcialmente
+groupe {0} ({1})	group {0} ({1})	Gruppe {0} ({1})	gruppo {0} ({1})	grupo {0} ({1})
+hors ligne	offline	offline	offline	desconectado
+hors ligne : {0}	offline: {0}	offline: {0}	offline: {0}	desconectado: {0}
+il y a {0} h	{0} h ago	vor {0} h	{0} h fa	hace {0} h
+il y a {0} j	{0} d ago	vor {0} T	{0} g fa	hace {0} d
+il y a {0} min	{0} min ago	vor {0} Min.	{0} min fa	hace {0} min
+jamais (les facultatifs seuls ne mettent pas en défaut)	never (optional members alone never cause “down”)	nie (optionale Mitglieder allein verursachen keine Störung)	mai (i facoltativi da soli non causano guasto)	nunca (los opcionales por sí solos no causan fallo)
+jamais en défaut à cause des facultatifs	never down because of optional members	nie gestört wegen optionaler Mitglieder	mai in guasto a causa dei facoltativi	nunca en fallo por los opcionales
+jeudi	Thursday	Donnerstag	giovedì	jueves
+lundi	Monday	Montag	lunedì	lunes
+machines de vos groupes uniquement	machines of your groups only	nur Rechner Ihrer Gruppen	solo le macchine dei tuoi gruppi	solo las máquinas de sus grupos
+manuel ({0})	manual ({0})	manuell ({0})	manuale ({0})	manual ({0})
+mardi	Tuesday	Dienstag	martedì	martes
+mercredi	Wednesday	Mittwoch	mercoledì	miércoles
+mis à jour	updated	aktualisiert	aggiornati	actualizados
+moniteur #{0}	monitor #{0}	Monitor #{0}	monitor #{0}	monitor #{0}
+moniteur : {0}	monitor: {0}	Monitor: {0}	monitor: {0}	monitor: {0}
+moniteur(s)	monitor(s)	Monitor(e)	monitor	monitor(es)
+non précisé	not specified	nicht angegeben	non specificato	no especificado
+non reconnu	unrecognised	unbekannt	non riconosciuto	no reconocido
+nouveaux appareils	new devices	neue Geräte	nuovi dispositivi	nuevos dispositivos
+obligatoire pour votre rôle	required for your role	für Ihre Rolle vorgeschrieben	obbligatoria per il tuo ruolo	obligatoria para su rol
+obligatoires {0}/{1}	required {0}/{1}	Pflicht {0}/{1}	obbligatori {0}/{1}	obligatorios {0}/{1}
+obligatoires {0}/{1} en ligne	required {0}/{1} online	Pflicht {0}/{1} online	obbligatori {0}/{1} online	obligatorios {0}/{1} en línea
+pages de statut	status pages	Statusseiten	pagine di stato	páginas de estado
+pas d'adresse	no address	keine Adresse	nessun indirizzo	sin dirección
+planifiée	scheduled	geplant	pianificata	programado
+pour le surveiller et activer le Wake-on-LAN.	to monitor it and enable Wake-on-LAN.	um es zu überwachen und Wake-on-LAN zu aktivieren.	per monitorarlo e attivare il Wake-on-LAN.	para supervisarlo y activar Wake-on-LAN.
+présent	present	vorhanden ist	presente	presente
+pushover, siren…	pushover, siren…	pushover, siren…	pushover, siren…	pushover, siren…
+résolveur système	system resolver	System-Resolver	resolver di sistema	resolvedor del sistema
+réveillé par WoL	woken up by WoL	durch WoL geweckt	risvegliato dal WoL	despertado por WoL
+rôle	role	Rolle	ruolo	rol
+samedi	Saturday	Samstag	sabato	sábado
+sans compte	without an account	ohne Konto	senza account	sin cuenta
+service arrêté. Une copie est faite automatiquement chaque jour dans	with the service stopped. A copy is made automatically every day in	bei gestopptem Dienst. Eine Kopie wird automatisch jeden Tag erstellt in	a servizio fermo. Una copia viene fatta automaticamente ogni giorno in	con el servicio detenido. Se hace una copia automáticamente cada día en
+session(s) ouverte(s)	open session(s)	offene Sitzung(en)	sessione/i aperta/e	sesión(es) abierta(s)
+tentatives WoL épuisées	WoL attempts exhausted	WoL-Versuche erschöpft	tentativi WoL esauriti	intentos WoL agotados
+terminée	finished	beendet	terminata	terminado
+texte attendu dans la page	text expected in the page	auf der Seite erwarteter Text	testo atteso nella pagina	texto esperado en la página
+tous ({0})	all ({0})	alle ({0})	tutti ({0})	todos ({0})
+tous les appareils	all devices	alle Geräte	tutti i dispositivi	todos los dispositivos
+tous les moniteurs	all monitors	alle Monitore	tutti i monitor	todos los monitores
+toute la journée	all day	ganztägig	tutto il giorno	todo el día
+toutes les machines	all machines	alle Rechner	tutte le macchine	todas las máquinas
+toutes les {0}	every {0}	alle {0}	ogni {0}	cada {0}
+type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes	“time-based” type (TOTP), 6 digits, 30 seconds	Typ „zeitbasiert“ (TOTP), 6 Ziffern, 30 Sekunden	tipo «basato sul tempo» (TOTP), 6 cifre, 30 secondi	tipo «basado en el tiempo» (TOTP), 6 cifras, 30 segundos
+utilisateur(s)	user(s)	Benutzer	utente/i	usuario(s)
+vendredi	Friday	Freitag	venerdì	viernes
+watchdog (tentative {0}/{1})	watchdog (attempt {0}/{1})	Watchdog (Versuch {0}/{1})	watchdog (tentativo {0}/{1})	watchdog (intento {0}/{1})
+{0} (avant de renoncer jusqu'au prochain retour en ligne)	{0} (before giving up until the next time it comes back online)	{0} (bevor bis zur nächsten Rückkehr aufgegeben wird)	{0} (prima di rinunciare fino al prossimo ritorno online)	{0} (antes de rendirse hasta la próxima vuelta en línea)
+{0} : tentatives WoL épuisées, la machine ne se réveille pas	{0}: WoL attempts exhausted, the machine does not wake up	{0}: WoL-Versuche erschöpft, der Rechner wacht nicht auf	{0}: tentativi WoL esauriti, la macchina non si risveglia	{0}: intentos WoL agotados, la máquina no despierta
+{0} branché sur {1}	{0} connected to {1}	{0} mit {1} verbunden	{0} collegato a {1}	{0} conectado a {1}
+{0} code(s) de secours restant(s)	{0} recovery code(s) left	{0} Wiederherstellungscode(s) übrig	{0} codice/i di recupero rimasto/i	queda(n) {0} código(s) de recuperación
+{0} détaché	{0} detached	{0} gelöst	{0} scollegato	{0} desconectado
+{0} en ligne sur {1}	{0} online out of {1}	{0} von {1} online	{0} online su {1}	{0} en línea de {1}
+{0} machine(s) ne sont dans aucun groupe.	{0} machine(s) are not in any group.	{0} Rechner sind in keiner Gruppe.	{0} macchina/e non è/sono in nessun gruppo.	{0} máquina(s) no están en ningún grupo.
+{0} membre(s) · {1}	{0} member(s) · {1}	{0} Mitglied(er) · {1}	{0} membro/i · {1}	{0} miembro(s) · {1}
+{0} moniteur(s)	{0} monitor(s)	{0} Monitor(e)	{0} monitor	{0} monitor(es)
+{0} n'existe pas ({1})	{0} does not exist ({1})	{0} existiert nicht ({1})	{0} non esiste ({1})	{0} no existe ({1})
+{0} obligatoire(s)	{0} required	{0} Pflicht	{0} obbligatorio/i	{0} obligatorio(s)
+{0} paquet(s) Wake-on-LAN envoyé(s) à {1} sans réponse.	{0} Wake-on-LAN packet(s) sent to {1} with no response.	{0} Wake-on-LAN-Paket(e) an {1} ohne Antwort gesendet.	{0} pacchetto/i Wake-on-LAN inviato/i a {1} senza risposta.	{0} paquete(s) Wake-on-LAN enviado(s) a {1} sin respuesta.
+{0} paquet(s) magique(s) envoyé(s) au groupe {1}	{0} magic packet(s) sent to group {1}	{0} Magic Packet(s) an Gruppe {1} gesendet	{0} magic packet inviato/i al gruppo {1}	{0} paquete(s) mágico(s) enviado(s) al grupo {1}
+{0} points envoyés · {1} en attente	{0} points sent · {1} pending	{0} Punkte gesendet · {1} ausstehend	{0} punti inviati · {1} in attesa	{0} puntos enviados · {1} pendientes
+{0} · {1} paquets reçus	{0} · {1} packets received	{0} · {1} Pakete empfangen	{0} · {1} pacchetti ricevuti	{0} · {1} paquetes recibidos
+{0} échec(s) consécutif(s) · {1} tentative(s) en cours	{0} consecutive failure(s) · {1} attempt(s) in progress	{0} aufeinanderfolgende Fehler · {1} Versuch(e) laufend	{0} errore/i consecutivo/i · {1} tentativo/i in corso	{0} fallo(s) consecutivo(s) · {1} intento(s) en curso
+{0} — le mot-clé « {1} » est présent	{0} — the keyword “{1}” is present	{0} — das Schlüsselwort „{1}“ ist vorhanden	{0} — la parola chiave «{1}» è presente	{0} — la palabra clave «{1}» está presente
+{0} — mot-clé « {1} » introuvable	{0} — keyword “{1}” not found	{0} — Schlüsselwort „{1}“ nicht gefunden	{0} — parola chiave «{1}» non trovata	{0} — palabra clave «{1}» no encontrada
+Échec de l'envoi : {0}	Sending failed: {0}	Senden fehlgeschlagen: {0}	Invio non riuscito: {0}	Error de envío: {0}
+Écoute ARP	ARP listening	ARP-Abhören	Ascolto ARP	Escucha ARP
+Écoute passive du trafic ARP (détection instantanée entre deux scans)	Passive listening to ARP traffic (instant detection between two scans)	Passives Abhören des ARP-Verkehrs (sofortige Erkennung zwischen zwei Scans)	Ascolto passivo del traffico ARP (rilevamento immediato tra due scansioni)	Escucha pasiva del tráfico ARP (detección inmediata entre dos escaneos)
+État	Status	Status	Stato	Estado
+État :	Status:	Status:	Stato:	Estado:
+État actuel	Current state	Aktueller Zustand	Stato attuale	Estado actual
+État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.	Status of each machine, groups and the network. Monitors and WoL wake-ups are sent continuously.	Status jedes Rechners, der Gruppen und des Netzwerks. Monitore und WoL-Weckrufe werden laufend gesendet.	Stato di ogni macchina, dei gruppi e della rete. I monitor e i risvegli WoL vengono inviati di continuo.	Estado de cada máquina, de los grupos y de la red. Los monitores y los despertares WoL se envían continuamente.
+État de l'export :	Export status:	Exportstatus:	Stato dell'esportazione:	Estado de la exportación:
+Événements	Events	Ereignisse	Eventi	Eventos
+Événements réseau et WoL (jours)	Network and WoL events (days)	Netzwerk- und WoL-Ereignisse (Tage)	Eventi di rete e WoL (giorni)	Eventos de red y WoL (días)
+à l'instant	just now	gerade eben	adesso	ahora mismo
+à toute heure	at any time	jederzeit	a qualsiasi ora	a cualquier hora
+•••••••• (enregistré)	•••••••• (saved)	•••••••• (gespeichert)	•••••••• (salvato)	•••••••• (guardado)
+•••••••• (enregistré, laisser vide pour le garder)	•••••••• (saved, leave empty to keep it)	•••••••• (gespeichert, leer lassen zum Behalten)	•••••••• (salvato, lascia vuoto per conservarlo)	•••••••• (guardado, dejar vacío para conservarlo)
+← Retour	← Back	← Zurück	← Indietro	← Volver
+↻ Nouveau lien	↻ New link	↻ Neuer Link	↻ Nuovo link	↻ Nuevo enlace
+↻ Scanner le réseau	↻ Scan the network	↻ Netzwerk scannen	↻ Scansiona la rete	↻ Escanear la red
+↻ Scanner maintenant	↻ Scan now	↻ Jetzt scannen	↻ Scansiona ora	↻ Escanear ahora
+⇧ Importer une configuration…	⇧ Import a configuration…	⇧ Konfiguration importieren…	⇧ Importa una configurazione…	⇧ Importar una configuración…
+⇩ Exporter la configuration	⇩ Export the configuration	⇩ Konfiguration exportieren	⇩ Esporta la configurazione	⇩ Exportar la configuración
+⇩ Télécharger	⇩ Download	⇩ Herunterladen	⇩ Scarica	⇩ Descargar
+⇩ Télécharger la base maintenant	⇩ Download the database now	⇩ Datenbank jetzt herunterladen	⇩ Scarica il database ora	⇩ Descargar la base de datos ahora
+⌘ Réseau	⌘ Network	⌘ Netzwerk	⌘ Rete	⌘ Red
+⏸ Pause	⏸ Pause	⏸ Pause	⏸ Pausa	⏸ Pausa
+▣ Carte du réseau	▣ Network map	▣ Netzwerkkarte	▣ Mappa di rete	▣ Mapa de red
+▤ Groupes	▤ Groups	▤ Gruppen	▤ Gruppi	▤ Grupos
+▦ Tableau de bord	▦ Dashboard	▦ Übersicht	▦ Dashboard	▦ Panel
+▶ Reprendre	▶ Resume	▶ Fortsetzen	▶ Riprendi	▶ Reanudar
+◉ Pages de statut	◉ Status pages	◉ Statusseiten	◉ Pagine di stato	◉ Páginas de estado
+◐ Thème	◐ Theme	◐ Design	◐ Tema	◐ Tema
+☺ Utilisateurs	☺ Users	☺ Benutzer	☺ Utenti	☺ Usuarios
+♥ Moniteurs	♥ Monitors	♥ Monitore	♥ Monitor	♥ Monitores
+⚒ Maintenances	⚒ Maintenances	⚒ Wartungen	⚒ Manutenzioni	⚒ Mantenimientos
+⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée. Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.	⚠ Wake-on-LAN wakes a machine that is off or asleep. It cannot help a crashed machine. If you turn this machine off on purpose, use the time window or pause the monitor.	⚠ Wake-on-LAN weckt einen ausgeschalteten oder schlafenden Rechner. Gegen einen abgestürzten Rechner hilft es nicht. Wenn Sie diesen Rechner absichtlich ausschalten, nutzen Sie das Zeitfenster oder pausieren Sie den Monitor.	⚠ Il Wake-on-LAN risveglia una macchina spenta o in standby. Non può nulla contro una macchina bloccata. Se spegni volontariamente questa macchina, usa la fascia oraria o metti in pausa il monitor.	⚠ Wake-on-LAN despierta una máquina apagada o en reposo. No sirve para una máquina colgada. Si apaga esta máquina a propósito, use la franja horaria o ponga el monitor en pausa.
+⚠ Le fichier contiendra des secrets en clair : conservez-le en lieu sûr.	⚠ The file will contain secrets in plain text: keep it somewhere safe.	⚠ Die Datei enthält Geheimnisse im Klartext: Bewahren Sie sie sicher auf.	⚠ Il file conterrà segreti in chiaro: conservalo in un luogo sicuro.	⚠ El archivo contendrá secretos en claro: guárdelo en un lugar seguro.
+⚠ {0} ne se réveille pas	⚠ {0} does not wake up	⚠ {0} wacht nicht auf	⚠ {0} non si risveglia	⚠ {0} no despierta
+⚡ Réveil de {0}	⚡ Waking {0}	⚡ {0} wird geweckt	⚡ Risveglio di {0}	⚡ Despertando {0}
+✅ Test WakeMyLAN	✅ WakeMyLAN test	✅ WakeMyLAN-Test	✅ Test WakeMyLAN	✅ Prueba de WakeMyLAN
+✅ Vérification en deux étapes activée.	✅ Two-step verification enabled.	✅ Zwei-Schritt-Verifizierung aktiviert.	✅ Verifica in due passaggi attivata.	✅ Verificación en dos pasos activada.
+✎ Modifier	✎ Edit	✎ Bearbeiten	✎ Modifica	✎ Editar
+✓ Tout marquer connu	✓ Mark all as known	✓ Alle als bekannt markieren	✓ Segna tutti come noti	✓ Marcar todo como conocido
+🆕 Nouvel appareil sur le réseau	🆕 New device on the network	🆕 Neues Gerät im Netzwerk	🆕 Nuovo dispositivo sulla rete	🆕 Nuevo dispositivo en la red
+🆕 {0} nouveaux appareils sur le réseau	🆕 {0} new devices on the network	🆕 {0} neue Geräte im Netzwerk	🆕 {0} nuovi dispositivi sulla rete	🆕 {0} nuevos dispositivos en la red
+🔴 {0} est hors ligne	🔴 {0} is offline	🔴 {0} ist offline	🔴 {0} è offline	🔴 {0} está desconectado
+🟠 {0} est partiellement rétabli	🟠 {0} is partially restored	🟠 {0} ist teilweise wiederhergestellt	🟠 {0} è parzialmente ripristinato	🟠 {0} está parcialmente restablecido
+🟠 {0} ne fonctionne que partiellement	🟠 {0} is only partially working	🟠 {0} funktioniert nur teilweise	🟠 {0} funziona solo parzialmente	🟠 {0} solo funciona parcialmente
+🟢 {0} est de nouveau en ligne	🟢 {0} is back online	🟢 {0} ist wieder online	🟢 {0} è di nuovo online	🟢 {0} vuelve a estar en línea
+🟢 {0} est rétabli	🟢 {0} is restored	🟢 {0} ist wiederhergestellt	🟢 {0} è ripristinato	🟢 {0} está restablecido
+(maintenance)	(maintenance)	(Wartung)	(manutenzione)	(mantenimiento)
+Aucun service sur cette page.	No service on this page.	Kein Dienst auf dieser Seite.	Nessun servizio in questa pagina.	Ningún servicio en esta página.
+Cette page de statut n'existe pas ou n'est plus accessible.	This status page does not exist or is no longer available.	Diese Statusseite existiert nicht oder ist nicht mehr erreichbar.	Questa pagina di stato non esiste o non è più accessibile.	Esta página de estado no existe o ya no está accesible.
+Dernières données affichées ci-dessous.	Latest data shown below.	Die letzten Daten werden unten angezeigt.	Ultimi dati mostrati qui sotto.	Últimos datos mostrados a continuación.
+Hors service	Out of service	Außer Betrieb	Fuori servizio	Fuera de servicio
+Impossible de charger la page (erreur {0}).	Unable to load the page (error {0}).	Seite kann nicht geladen werden (Fehler {0}).	Impossibile caricare la pagina (errore {0}).	No se puede cargar la página (error {0}).
+Maintenance en cours	Maintenance in progress	Wartung läuft	Manutenzione in corso	Mantenimiento en curso
+Mis à jour le {0}	Updated on {0}	Aktualisiert am {0}	Aggiornato il {0}	Actualizado el {0}
+Opérationnel	Operational	Betriebsbereit	Operativo	Operativo
+Panne générale	Major outage	Totalausfall	Guasto generale	Caída general
+Perturbations sur certains services	Some services are disrupted	Störungen bei einigen Diensten	Disservizi su alcuni servizi	Incidencias en algunos servicios
+Perturbé	Disrupted	Gestört	Disturbato	Con incidencias
+Tous les services fonctionnent	All services are operational	Alle Dienste funktionieren	Tutti i servizi funzionano	Todos los servicios funcionan
+Version d'InfluxDB invalide	Invalid InfluxDB version	Ungültige InfluxDB-Version	Versione di InfluxDB non valida	Versión de InfluxDB no válida
+Vérification en cours	Checking	Prüfung läuft	Verifica in corso	Comprobación en curso
+actualisation automatique chaque minute	refreshed automatically every minute	automatische Aktualisierung jede Minute	aggiornamento automatico ogni minuto	actualización automática cada minuto
+aujourd'hui	today	heute	oggi	hoy
+il y a 30 jours	30 days ago	vor 30 Tagen	30 giorni fa	hace 30 días
+il y a 90 jours	90 days ago	vor 90 Tagen	90 giorni fa	hace 90 días
+jusqu'au {0}	until {0}	bis {0}	fino al {0}	hasta el {0}
+pas de données	no data	keine Daten	nessun dato	sin datos
+{0} — état des services	{0} — service status	{0} — Dienststatus	{0} — stato dei servizi	{0} — estado de los servicios
+État inconnu	Unknown status	Status unbekannt	Stato sconosciuto	Estado desconocido
+24 h : {0} · 30 j : {1} · 90 j : {2}	24 h: {0} · 30 d: {1} · 90 d: {2}	24 h: {0} · 30 T: {1} · 90 T: {2}	24 h: {0} · 30 g: {1} · 90 g: {2}	24 h: {0} · 30 d: {1} · 90 d: {2}
+moniteurs	monitors	Monitore	monitor	monitores
+{0} / {1} en ligne	{0} / {1} online	{0} / {1} online	{0} / {1} online	{0} / {1} en línea
+{0}/{1} en ligne	{0}/{1} online	{0}/{1} online	{0}/{1} online	{0}/{1} en línea
+chaque jour	every day	jeden Tag	ogni giorno	cada día
+chaque {0}	every {0}	jeden {0}	ogni {0}	cada {0}
+{0} (MAC aléatoire)	{0} (random MAC)	{0} (zufällige MAC)	{0} (MAC casuale)	{0} (MAC aleatoria)
+{0} (fabricant inconnu)	{0} (unknown vendor)	{0} (unbekannter Hersteller)	{0} (produttore sconosciuto)	{0} (fabricante desconocido)
+{0} ({1})	{0} ({1})	{0} ({1})	{0} ({1})	{0} ({1})
+1883 (8883 avec TLS).	1883 (8883 with TLS).	1883 (8883 mit TLS).	1883 (8883 con TLS).	1883 (8883 con TLS).
+Accepter un certificat auto-signé	Accept a self-signed certificate	Selbstsigniertes Zertifikat akzeptieren	Accetta un certificato autofirmato	Aceptar un certificado autofirmado
+Appareils connus	Known devices	Bekannte Geräte	Dispositivi noti	Dispositivos conocidos
+Aucune	None	Keine	Nessuna	Ninguna
+Broker MQTT	MQTT broker	MQTT-Broker	Broker MQTT	Broker MQTT
+Connexion MQTT impossible : {0}	MQTT connection failed: {0}	MQTT-Verbindung fehlgeschlagen: {0}	Connessione MQTT impossibile: {0}	Conexión MQTT imposible: {0}
+Connexion chiffrée (TLS)	Encrypted connection (TLS)	Verschlüsselte Verbindung (TLS)	Connessione cifrata (TLS)	Conexión cifrada (TLS)
+Connexion réussie en {0} ms.	Connected successfully in {0} ms.	Verbindung erfolgreich in {0} ms.	Connessione riuscita in {0} ms.	Conexión correcta en {0} ms.
+Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker : les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.	In Home Assistant, the MQTT integration must be set up with the same broker: the entities then appear automatically (“WakeMyLAN” device). They are named in the notification language.	In Home Assistant muss die MQTT-Integration mit demselben Broker eingerichtet sein: Die Entitäten erscheinen dann automatisch (Gerät „WakeMyLAN“). Sie werden in der Sprache der Benachrichtigungen benannt.	In Home Assistant l'integrazione MQTT deve essere configurata con lo stesso broker: le entità compaiono allora automaticamente (dispositivo «WakeMyLAN»). Sono nominate nella lingua delle notifiche.	En Home Assistant, la integración MQTT debe estar configurada con el mismo broker: las entidades aparecen entonces automáticamente (dispositivo «WakeMyLAN»). Se nombran en el idioma de las notificaciones.
+Favoris uniquement	Favourites only	Nur Favoriten	Solo preferiti	Solo favoritos
+Home Assistant (MQTT)	Home Assistant (MQTT)	Home Assistant (MQTT)	Home Assistant (MQTT)	Home Assistant (MQTT)
+Identifiant SQL refusé : {0}	SQL identifier refused: {0}	SQL-Bezeichner abgelehnt: {0}	Identificatore SQL rifiutato: {0}	Identificador SQL rechazado: {0}
+Le port MQTT doit être entre 1 et 65535	The MQTT port must be between 1 and 65535	Der MQTT-Port muss zwischen 1 und 65535 liegen	La porta MQTT deve essere tra 1 e 65535	El puerto MQTT debe estar entre 1 y 65535
+Machines du réseau exposées	Exposed network machines	Freigegebene Netzwerkrechner	Macchine di rete esposte	Máquinas de la red expuestas
+Moniteur	Monitor	Monitor	Monitor	Monitor
+Moniteurs hors ligne	Monitors offline	Monitore offline	Monitor offline	Monitores desconectados
+Origine de la requête refusée	Request origin refused	Herkunft der Anfrage abgelehnt	Origine della richiesta rifiutata	Origen de la solicitud rechazado
+Préfixe de découverte	Discovery prefix	Discovery-Präfix	Prefisso di discovery	Prefijo de descubrimiento
+Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.	Presence and a “Wake up” button for each machine. Monitors are always exposed.	Anwesenheit und Schaltfläche „Wecken“ für jeden Rechner. Monitore werden immer freigegeben.	Presenza e pulsante «Risveglia» per ogni macchina. I monitor sono sempre esposti.	Presencia y botón «Despertar» para cada máquina. Los monitores siempre se exponen.
+Publier vers Home Assistant par MQTT (auto-découverte)	Publish to Home Assistant over MQTT (auto-discovery)	Per MQTT an Home Assistant veröffentlichen (Auto-Discovery)	Pubblica verso Home Assistant tramite MQTT (rilevamento automatico)	Publicar en Home Assistant por MQTT (descubrimiento automático)
+Renseignez l'adresse du broker MQTT	Enter the MQTT broker address	Geben Sie die Adresse des MQTT-Brokers an	Indica l'indirizzo del broker MQTT	Indique la dirección del broker MQTT
+Scanner le réseau	Scan the network	Netzwerk scannen	Scansiona la rete	Escanear la red
+Sujet MQTT invalide : lettres, chiffres, - _ et / uniquement	Invalid MQTT topic: letters, digits, - _ and / only	Ungültiges MQTT-Thema: nur Buchstaben, Ziffern, - _ und /	Topic MQTT non valido: solo lettere, cifre, - _ e /	Tema MQTT no válido: solo letras, cifras, - _ y /
+Sujet de base	Base topic	Basis-Thema	Topic di base	Tema base
+Surveillance réseau et Wake-on-LAN	Network monitoring and Wake-on-LAN	Netzwerküberwachung und Wake-on-LAN	Monitoraggio di rete e Wake-on-LAN	Supervisión de red y Wake-on-LAN
+Tous les appareils	All devices	Alle Geräte	Tutti i dispositivi	Todos los dispositivos
+Trop de tentatives : réessayez dans {0} s	Too many attempts: try again in {0} s	Zu viele Versuche: erneut in {0} s	Troppi tentativi: riprova tra {0} s	Demasiados intentos: vuelva a intentarlo en {0} s
+Valeur invalide pour mqtt_devices	Invalid value for mqtt_devices	Ungültiger Wert für mqtt_devices	Valore non valido per mqtt_devices	Valor no válido para mqtt_devices
+connecté	connected	verbunden	connesso	conectado
+déconnecté	disconnected	getrennt	disconnesso	desconectado
+ex. 192.168.1.10	e.g. 192.168.1.10	z. B. 192.168.1.10	es. 192.168.1.10	p. ej. 192.168.1.10
+{0} entités publiées · {1} commande(s) reçue(s)	{0} entities published · {1} command(s) received	{0} Entitäten veröffentlicht · {1} Befehl(e) empfangen	{0} entità pubblicate · {1} comando/i ricevuto/i	{0} entidades publicadas · {1} comando(s) recibido(s)
+« homeassistant » sauf réglage particulier de Home Assistant.	“homeassistant” unless Home Assistant is configured otherwise.	„homeassistant“, sofern Home Assistant nicht anders eingestellt ist.	«homeassistant» salvo configurazione particolare di Home Assistant.	«homeassistant» salvo configuración particular de Home Assistant.

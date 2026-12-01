@@ -1,0 +1,43 @@
+[Unit]
+Description=WakeMyLAN - surveillance réseau et Wake-on-LAN
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@DIR@
+Environment=WAKEMYLAN_DATA_DIR=@DIR@/data
+Environment=WAKEMYLAN_PORT=8088
+ExecStart=@DIR@/.venv/bin/python -m app.main
+Restart=on-failure
+RestartSec=5
+
+# Sockets ARP brutes (scan / écoute / trame WoL) sans tourner en root
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@DIR@/data
+ProtectHome=read-only
+PrivateTmp=yes
+# durcissement : fichiers créés privés (la base contient des secrets), noyau et matériel inaccessibles
+UMask=0077
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+# IPv4/IPv6 (moniteurs, WoL), netlink (commande ip), AF_PACKET (ARP brut), UNIX (journal)
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+
+[Install]
+WantedBy=multi-user.target

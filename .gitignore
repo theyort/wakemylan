@@ -1,0 +1,12 @@
+# Données de l'installation : base (mots de passe hachés, secrets MFA, jetons), sauvegardes
+data/
+*.db
+*.db-wal
+*.db-shm
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+# Divers
+.DS_Store
+*.swp

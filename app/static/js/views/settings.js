@@ -1,0 +1,384 @@
+import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
+import { LANGS, currentLang, rememberLang } from '../i18n.js';
+
+export default {
+  data: () => ({ s: null, interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+                 mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
+                 backups: [], withSecrets: false, importResult: null, importError: '', importing: false }),
+  async created() {
+    this.loadMfa();
+    if (!can('admin')) return;
+    await this.load();
+    this.timer = setInterval(async () => {
+      this.influx = await api('/settings/influx/status').catch(() => this.influx);
+      this.mqtt = await api('/settings/mqtt/status').catch(() => this.mqtt);
+    }, 10000);
+  },
+  beforeUnmount() { clearInterval(this.timer); },
+  methods: {
+    duration, ago, can,
+    async load() {
+      const r = await api('/settings');
+      this.s = r.values; this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt;
+      this.sys = await api('/system');
+      this.backups = (await api('/backup/list')).backups;
+    },
+    // téléchargement d'un fichier servi par l'API (la session est dans le cookie)
+    async download(path) {
+      try {
+        const res = await fetch('/api' + path, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const name = (res.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'sauvegarde';
+        const url = URL.createObjectURL(await res.blob());
+        const a = Object.assign(document.createElement('a'), { href: url, download: name });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) { toast('Téléchargement impossible : ' + e.message, 'down'); }
+    },
+    async importFile(ev) {
+      const file = ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      this.importError = ''; this.importResult = null;
+      let data;
+      try { data = JSON.parse(await file.text()); } catch (e) { this.importError = "Ce fichier n'est pas un JSON valide"; return; }
+      if (!confirm(`Importer « ${file.name} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.`)) return;
+      this.importing = true;
+      try {
+        const r = await api('/backup/import', { method: 'POST', body: data });
+        this.importResult = r.stats;
+        toast('Configuration importée', 'up');
+        await this.load();
+      } catch (e) { this.importError = e.message; }
+      this.importing = false;
+    },
+    size(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + ' Mo' : Math.round(n / 1e3) + ' ko'; },
+    async save() {
+      this.error = '';
+      try {
+        await api('/settings', { method: 'PUT', body: this.s });
+        await this.load();
+        toast('Paramètres enregistrés', 'up');
+      } catch (e) { this.error = e.message; }
+    },
+    async testInflux() {
+      this.testing = true; this.testResult = null;
+      try {
+        const r = await api('/settings/influx/test', { method: 'POST', body: this.s });
+        this.testResult = { ok: true, text: `Connexion réussie : ${r.points} points écrits en ${r.ms} ms.` };
+      } catch (e) { this.testResult = { ok: false, text: e.message }; }
+      this.testing = false;
+    },
+    async testMqtt() {
+      this.mqttTesting = true; this.mqttResult = null;
+      try {
+        const r = await api('/settings/mqtt/test', { method: 'POST', body: this.s });
+        this.mqttResult = { ok: true, text: `Connexion réussie en ${r.ms} ms.` };
+      } catch (e) { this.mqttResult = { ok: false, text: e.message }; }
+      this.mqttTesting = false;
+    },
+    async clearSecret(k) {
+      if (!confirm('Effacer la valeur enregistrée ?')) return;
+      await api('/settings', { method: 'PUT', body: { [k]: null } });
+      await this.load();
+    },
+    async changeLang(l) {
+      try {
+        await api('/auth/lang', { method: 'PUT', body: { lang: l } });
+        rememberLang(l); location.reload();
+      } catch (e) { toast(e.message, 'down'); }
+    },
+    async loadMfa() { this.mfa = await api('/auth/mfa').catch(() => null); },
+    mfaRoles() { return (this.s?.mfa_required_roles || '').split(',').filter(Boolean); },
+    toggleMfaRole(r) {
+      const set = new Set(this.mfaRoles());
+      set.has(r) ? set.delete(r) : set.add(r);
+      this.s.mfa_required_roles = Object.keys(ROLES).filter(x => set.has(x)).join(',');
+    },
+    async mfaSubmit() {
+      this.mfaError = '';
+      try {
+        if (this.mfaAction === 'disable') {
+          await api('/auth/mfa/disable', { method: 'POST', body: this.mfaForm });
+          toast('Vérification en deux étapes désactivée', 'up');
+        } else {
+          this.newCodes = (await api('/auth/mfa/recovery', { method: 'POST', body: { code: this.mfaForm.code } })).recovery_codes;
+        }
+        this.mfaAction = this.mfaAction === 'recovery' ? 'shown' : null;
+        this.mfaForm = { password: '', code: '' };
+        await this.loadMfa();
+      } catch (e) { this.mfaError = e.message; }
+    },
+    async mfaDone() { this.mfaWizard = false; await this.loadMfa(); toast('Vérification en deux étapes activée', 'up'); },
+    async resolve() { await api('/devices/resolve', { method: 'POST' }); toast('Résolution des noms relancée'); },
+    async changePw() {
+      this.pwError = '';
+      if (this.pw.new !== this.pw.confirm) { this.pwError = 'Les mots de passe ne correspondent pas'; return; }
+      try {
+        await api('/auth/password', { method: 'POST', body: { current: this.pw.current, new: this.pw.new } });
+        this.pw = { current: '', new: '', confirm: '' };
+        toast('Mot de passe modifié', 'up');
+      } catch (e) { this.pwError = e.message; }
+    },
+  },
+  template: `
+  <div style="max-width:900px" class="form">
+    <div class="page-head"><h1>{{ can('admin') ? 'Paramètres' : 'Mon compte' }}</h1></div>
+
+    <p v-if="!can('admin')" class="note">Connecté en tant que <b>{{ store.user?.username }}</b> ·
+      rôle <b>{{ ROLES[store.user?.role]?.label }}</b> · {{ store.user?.all_devices ? 'toutes les machines' : 'machines de vos groupes uniquement' }}.</p>
+
+    <form v-if="s" class="form" @submit.prevent="save">
+      <fieldset>
+        <legend>Découverte du réseau</legend>
+        <div class="form-grid">
+          <label class="field"><span>Interface réseau</span>
+            <select v-model="s.interface">
+              <option value="">Automatique (route par défaut)</option>
+              <option v-for="i in interfaces" :key="i.name" :value="i.name" :disabled="!i.up">{{ i.name }} — {{ i.ip || 'pas d\\'adresse' }}</option>
+            </select></label>
+          <label class="field"><span>Intervalle entre deux scans (s)</span>
+            <input type="number" v-model.number="s.scan_interval" min="30" required>
+            <span class="hint">Scan ARP actif de tout le sous-réseau.</span></label>
+          <label class="field"><span>Hors ligne après (s)</span>
+            <input type="number" v-model.number="s.offline_after" min="60" required>
+            <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.</span></label>
+        </div>
+        <div class="form" style="margin-top:14px">
+          <label class="check"><input type="checkbox" v-model="s.passive_listen"> Écoute passive du trafic ARP (détection instantanée entre deux scans)</label>
+          <label class="check"><input type="checkbox" v-model="s.resolve_hostnames"> Résoudre les noms d'hôtes (DNS inverse)</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Conservation des données</legend>
+        <div class="form-grid">
+          <label class="field"><span>Historique des moniteurs (jours)</span><input type="number" v-model.number="s.heartbeat_retention_days" min="1" required></label>
+          <label class="field"><span>Événements réseau et WoL (jours)</span><input type="number" v-model.number="s.event_retention_days" min="1" required></label>
+          <label class="field"><span>Durée des sessions (jours)</span><input type="number" v-model.number="s.session_days" min="1" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Sécurité</legend>
+        <div class="field"><span>Vérification en deux étapes obligatoire pour</span>
+          <div class="chips">
+            <button v-for="(r, k) in ROLES" :key="k" type="button" class="chip" :class="{ active: mfaRoles().includes(k) }"
+                    @click="toggleMfaRole(k)">{{ r.label }}</button>
+          </div>
+          <span class="hint">Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.</span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Interface</legend>
+        <label class="field"><span>Adresse publique de l'interface (facultatif)</span>
+          <input type="text" class="mono" v-model="s.public_url" :placeholder="'http://' + (sys?.scan?.interface?.ip || '192.168.1.10') + ':8088'">
+          <span class="hint">Sert à mettre un lien cliquable dans les notifications ntfy et Pushover.</span></label>
+        <label class="field" style="margin-top:12px"><span>Langue des notifications (ntfy, Pushover)</span>
+          <select v-model="s.notify_lang"><option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Home Assistant (MQTT)</legend>
+        <div class="form">
+          <label class="check"><input type="checkbox" v-model="s.mqtt_enabled"> Publier vers Home Assistant par MQTT (auto-découverte)</label>
+          <template v-if="s.mqtt_enabled">
+            <div class="form-grid">
+              <label class="field"><span>Broker MQTT</span>
+                <input type="text" v-model.trim="s.mqtt_host" placeholder="ex. 192.168.1.10" required></label>
+              <label class="field"><span>Port</span><input type="number" v-model.number="s.mqtt_port" min="1" max="65535" required>
+                <span class="hint">1883 (8883 avec TLS).</span></label>
+              <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.mqtt_username" autocomplete="off" placeholder="facultatif"></label>
+              <label class="field"><span>Mot de passe</span>
+                <input type="password" v-model="s.mqtt_password" autocomplete="new-password"
+                  :placeholder="secrets.mqtt_password ? '•••••••• (enregistré, laisser vide pour le garder)' : 'facultatif'">
+                <span class="hint" v-if="secrets.mqtt_password"><a href="#" @click.prevent="clearSecret('mqtt_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
+              <label class="field"><span>Machines du réseau exposées</span>
+                <select v-model="s.mqtt_devices">
+                  <option value="favorites">Favoris uniquement</option>
+                  <option value="known">Appareils connus</option>
+                  <option value="all">Tous les appareils</option>
+                  <option value="none">Aucune</option>
+                </select>
+                <span class="hint">Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.</span></label>
+              <label class="field"><span>Sujet de base</span><input type="text" class="mono" v-model.trim="s.mqtt_base_topic" required></label>
+              <label class="field"><span>Préfixe de découverte</span><input type="text" class="mono" v-model.trim="s.mqtt_discovery_prefix" required>
+                <span class="hint">« homeassistant » sauf réglage particulier de Home Assistant.</span></label>
+            </div>
+            <label class="check"><input type="checkbox" v-model="s.mqtt_tls"> Connexion chiffrée (TLS)</label>
+            <label class="check" v-if="s.mqtt_tls"><input type="checkbox" v-model="s.mqtt_tls_insecure"> Accepter un certificat auto-signé</label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn" @click="testMqtt" :disabled="mqttTesting || !s.mqtt_host">{{ mqttTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
+              <span v-if="mqttResult" :style="{ color: mqttResult.ok ? 'var(--up)' : 'var(--down)' }">{{ mqttResult.text }}</span>
+            </div>
+            <div v-if="mqtt && mqtt.enabled" class="note">
+              <b>État :</b>
+              <template v-if="mqtt.connected"><span style="color:var(--up)"> connecté</span> · {{ mqtt.entities }} entités publiées · {{ mqtt.commands }} commande(s) reçue(s)</template>
+              <template v-else><span style="color:var(--down)"> déconnecté</span><template v-if="mqtt.last_error"> — {{ mqtt.last_error }}</template></template>
+            </div>
+            <p class="muted small" style="margin:0">Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker :
+              les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.</p>
+          </template>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Export InfluxDB</legend>
+        <div class="form">
+          <label class="check"><input type="checkbox" v-model="s.influx_enabled"> Envoyer les métriques vers InfluxDB</label>
+          <template v-if="s.influx_enabled">
+            <div class="chips">
+              <button type="button" class="chip" :class="{ active: s.influx_version === '2' }" @click="s.influx_version = '2'">InfluxDB 2.x / 3.x</button>
+              <button type="button" class="chip" :class="{ active: s.influx_version === '1' }" @click="s.influx_version = '1'">InfluxDB 1.x</button>
+            </div>
+            <div class="form-grid">
+              <label class="field"><span>URL</span>
+                <input type="text" v-model.trim="s.influx_url" placeholder="http://192.168.1.10:8086" required></label>
+              <template v-if="s.influx_version === '2'">
+                <label class="field"><span>Organisation</span><input type="text" v-model.trim="s.influx_org" placeholder="ex. maison">
+                  <span class="hint">Facultatif pour InfluxDB 3.</span></label>
+                <label class="field"><span>Bucket</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
+                <label class="field"><span>Token d'API</span>
+                  <input type="password" v-model="s.influx_token" autocomplete="off"
+                    :placeholder="secrets.influx_token ? '•••••••• (enregistré, laisser vide pour le garder)' : 'Token avec droit d\\'écriture'">
+                  <span class="hint" v-if="secrets.influx_token"><a href="#" @click.prevent="clearSecret('influx_token')" style="color:var(--down)">Effacer le token enregistré</a></span></label>
+              </template>
+              <template v-else>
+                <label class="field"><span>Base de données</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
+                <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.influx_username" autocomplete="off" placeholder="facultatif"></label>
+                <label class="field"><span>Mot de passe</span>
+                  <input type="password" v-model="s.influx_password" autocomplete="new-password"
+                    :placeholder="secrets.influx_password ? '•••••••• (enregistré)' : 'facultatif'">
+                  <span class="hint" v-if="secrets.influx_password"><a href="#" @click.prevent="clearSecret('influx_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
+              </template>
+              <label class="field"><span>Intervalle des instantanés (s)</span>
+                <input type="number" v-model.number="s.influx_interval" min="10" required>
+                <span class="hint">État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.</span></label>
+              <label class="field"><span>Préfixe des mesures</span>
+                <input type="text" v-model.trim="s.influx_prefix" pattern="[A-Za-z0-9_]{1,32}" required>
+                <span class="hint">{{ s.influx_prefix }}_monitor, {{ s.influx_prefix }}_device, {{ s.influx_prefix }}_group, {{ s.influx_prefix }}_network, {{ s.influx_prefix }}_wol</span></label>
+            </div>
+            <label class="check" v-if="s.influx_url.startsWith('https')"><input type="checkbox" v-model="s.influx_verify_tls"> Vérifier le certificat TLS</label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn" @click="testInflux" :disabled="testing || !s.influx_url">{{ testing ? 'Test en cours…' : 'Tester la connexion' }}</button>
+              <span v-if="testResult" :style="{ color: testResult.ok ? 'var(--up)' : 'var(--down)' }">{{ testResult.text }}</span>
+            </div>
+            <div v-if="influx && influx.enabled" class="note">
+              <b>État de l'export :</b>
+              <template v-if="influx.last_error"><span style="color:var(--down)"> en erreur</span> — {{ influx.last_error }}
+                <span class="muted">({{ ago(influx.last_error_at) }})</span></template>
+              <template v-else-if="influx.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(influx.last_ok) }}</template>
+              <template v-else> en attente du premier envoi</template>
+              · {{ influx.sent }} points envoyés · {{ influx.queued }} en attente<template v-if="influx.dropped"> · {{ influx.dropped }} perdus</template>
+            </div>
+          </template>
+        </div>
+      </fieldset>
+      <div v-if="error" class="error-box">{{ error }}</div>
+      <div class="form-foot">
+        <button type="button" class="btn" @click="resolve">Relancer la résolution des noms</button>
+        <button class="btn primary">Enregistrer</button>
+      </div>
+    </form>
+
+    <fieldset>
+      <legend>Langue</legend>
+      <label class="field" style="max-width:320px"><span>Langue de l'interface</span>
+        <select :value="lang" @change="changeLang($event.target.value)">
+          <option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select>
+        <span class="hint">S'applique à votre compte, sur tous vos appareils.</span></label>
+    </fieldset>
+
+    <fieldset v-if="mfa">
+      <legend>Vérification en deux étapes (MFA)</legend>
+      <div v-if="mfaWizard"><mfa-wizard @done="mfaDone" @cancel="mfaWizard = false"></mfa-wizard></div>
+      <div v-else class="form">
+        <p style="margin:0">État :
+          <span class="badge" :class="mfa.enabled ? 'up' : ''">{{ mfa.enabled ? 'activée' : 'désactivée' }}</span>
+          <span v-if="mfa.required" class="badge info">obligatoire pour votre rôle</span>
+          <span v-if="mfa.enabled" class="muted small"> · {{ mfa.recovery_remaining }} code(s) de secours restant(s)</span></p>
+        <p v-if="mfa.enabled && mfa.recovery_remaining <= 3" class="note">Il vous reste peu de codes de secours : générez-en de nouveaux.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button v-if="!mfa.enabled" type="button" class="btn primary" @click="mfaWizard = true">Activer</button>
+          <template v-else>
+            <button type="button" class="btn" @click="mfaAction = 'recovery'; mfaError = ''">Nouveaux codes de secours</button>
+            <button type="button" class="btn" @click="mfaWizard = true">Changer de téléphone</button>
+            <button v-if="!mfa.required" type="button" class="btn danger" @click="mfaAction = 'disable'; mfaError = ''">Désactiver</button>
+          </template>
+        </div>
+        <form v-if="mfaAction === 'disable' || mfaAction === 'recovery'" class="form-grid" @submit.prevent="mfaSubmit">
+          <label v-if="mfaAction === 'disable'" class="field"><span>Mot de passe</span>
+            <input type="password" v-model="mfaForm.password" autocomplete="current-password" required></label>
+          <label class="field"><span>Code de l'application{{ mfaAction === 'disable' ? ' (ou code de secours)' : '' }}</span>
+            <input type="text" class="otp-input" v-model="mfaForm.code" inputmode="numeric" autocomplete="one-time-code" required></label>
+          <div class="field" style="justify-content:flex-end"><span>&nbsp;</span>
+            <div style="display:flex;gap:8px"><button type="button" class="btn" @click="mfaAction = null">Annuler</button>
+              <button class="btn" :class="mfaAction === 'disable' ? 'danger' : 'primary'">{{ mfaAction === 'disable' ? 'Désactiver' : 'Générer' }}</button></div></div>
+        </form>
+        <div v-if="mfaError" class="error-box">{{ mfaError }}</div>
+        <div v-if="mfaAction === 'shown'">
+          <p>Nouveaux codes de secours (les anciens ne fonctionnent plus). Conservez-les en lieu sûr :</p>
+          <div class="recovery-codes mono"><span v-for="c in newCodes" :key="c">{{ c }}</span></div>
+          <div class="form-foot"><button type="button" class="btn" @click="mfaAction = null; newCodes = []">J'ai conservé mes codes</button></div>
+        </div>
+      </div>
+    </fieldset>
+
+    <form class="form" @submit.prevent="changePw">
+      <fieldset>
+        <legend>Mot de passe ({{ store.user?.username }})</legend>
+        <div class="form-grid">
+          <label class="field"><span>Actuel</span><input type="password" v-model="pw.current" autocomplete="current-password" required></label>
+          <label class="field"><span>Nouveau</span><input type="password" v-model="pw.new" autocomplete="new-password" minlength="8" required></label>
+          <label class="field"><span>Confirmation</span><input type="password" v-model="pw.confirm" autocomplete="new-password" required></label>
+        </div>
+        <div v-if="pwError" class="error-box" style="margin-top:12px">{{ pwError }}</div>
+        <div class="form-foot" style="margin-top:12px"><button class="btn">Changer le mot de passe</button></div>
+      </fieldset>
+    </form>
+
+    <fieldset v-if="can('admin') && s">
+      <legend>Sauvegarde</legend>
+      <div class="form">
+        <div>
+          <h3>Configuration (JSON)</h3>
+          <p class="muted small" style="margin:4px 0 10px">Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification,
+            maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.</p>
+          <label class="check"><input type="checkbox" v-model="withSecrets"> Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)</label>
+          <p v-if="withSecrets" class="note" style="margin-top:8px">⚠ Le fichier contiendra des secrets en clair : conservez-le en lieu sûr.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn" @click="download('/backup/export?with_secrets=' + withSecrets)">⇩ Exporter la configuration</button>
+            <label class="btn" :class="{ disabled: importing }">⇧ Importer une configuration…
+              <input type="file" accept=".json,application/json" @change="importFile" hidden :disabled="importing"></label>
+          </div>
+          <div v-if="importError" class="error-box" style="margin-top:10px">{{ importError }}</div>
+          <div v-if="importResult" class="note" style="margin-top:10px">Import terminé :
+            <span v-for="(v, k) in importResult" :key="k"> {{ k }} ({{ Object.entries(v).map(([a, b]) => b + ' ' + a).join(', ') }}) ·</span></div>
+        </div>
+        <div>
+          <h3>Base de données</h3>
+          <p class="muted small" style="margin:4px 0 10px">Copie complète (historique et comptes compris), restaurable en remplaçant
+            <code>data/wakemylan.db</code> service arrêté. Une copie est faite automatiquement chaque jour dans <code>data/backups/</code>.</p>
+          <div class="form-grid">
+            <label class="field"><span>Copies quotidiennes conservées</span>
+              <input type="number" v-model.number="s.backup_keep" min="0" max="365">
+              <span class="hint">0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.</span></label>
+          </div>
+          <div style="margin-top:10px"><button type="button" class="btn" @click="download('/backup/database')">⇩ Télécharger la base maintenant</button></div>
+          <div v-if="backups.length" class="muted small" style="margin-top:10px">Copies présentes :
+            <span v-for="b in backups" :key="b.name" class="mono"> {{ b.name }} ({{ size(b.size) }}) ·</span></div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset v-if="sys">
+      <legend>Système</legend>
+      <dl class="kv">
+        <dt>Version</dt><dd>{{ sys.version }}</dd>
+        <dt>Service démarré depuis</dt><dd>{{ duration(sys.uptime) }}</dd>
+        <dt>Interface surveillée</dt><dd>{{ sys.scan.interface ? sys.scan.interface.name + ' · ' + sys.scan.interface.ip + ' · ' + sys.scan.interface.network : '—' }}</dd>
+        <dt>Passerelle</dt><dd>{{ sys.scan.interface?.gateway || '—' }}</dd>
+        <dt>Écoute ARP</dt><dd>{{ sys.scan.listening ? 'active' : 'inactive' }} · {{ sys.scan.arp_packets }} paquets reçus</dd>
+        <dt>Dernier scan</dt><dd>{{ ago(sys.scan.last_scan) }}</dd>
+        <dt v-if="sys.scan.error">Erreur</dt><dd v-if="sys.scan.error" style="color:var(--down)">{{ sys.scan.error }}</dd>
+      </dl>
+    </fieldset>
+  </div>`,
+  setup() { return { store, ROLES, LANGS, lang: currentLang() }; },
+};

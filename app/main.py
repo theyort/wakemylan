@@ -1,0 +1,143 @@
+"""Point d'entrée : application FastAPI, tâches de fond, WebSocket et fichiers statiques."""
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+import uvicorn
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__, backup
+from .api import api, public
+from .auth import COOKIE, user_from_token
+from .config import HOST, PORT, STATIC_DIR
+from .db import db
+from .discovery import discovery
+from .events import hub
+from .influx import influx
+from .monitors import runner
+from .mqtt import mqtt
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("wakemylan")
+
+
+async def housekeeping():
+    while True:
+        try:
+            await db.purge_old()
+            await backup.daily_backup()
+        except Exception:
+            log.exception("Purge impossible")
+        await asyncio.sleep(3600)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await db.connect()
+    await discovery.start()
+    await runner.start()
+    await influx.start()
+    await mqtt.start()
+    hk = asyncio.create_task(housekeeping())
+    log.info("WakeMyLAN %s démarré sur http://%s:%s", __version__, HOST, PORT)
+    yield
+    hk.cancel()
+    await mqtt.stop()
+    await runner.stop()
+    await influx.stop()
+    await discovery.stop()
+    await db.close()
+
+
+app = FastAPI(title="WakeMyLAN", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
+              openapi_url=None)
+
+# Vue compile les modèles dans le navigateur : 'unsafe-eval' est nécessaire ; tout le reste est servi
+# par l'application elle-même (aucune ressource externe).
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; "
+       "frame-ancestors 'none'; form-action 'self'")
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def same_origin(origin: str | None, *hosts: str | None) -> bool:
+    """Requête émise par une page de l'application elle-même (et non par un autre site).
+    hosts : en-tête Host, et X-Forwarded-Host derrière un reverse proxy."""
+    if not origin:
+        return True                      # outils en ligne de commande, anciens navigateurs
+    netloc = urlsplit(origin).netloc.lower()
+    return any(h and netloc == h.split(",")[0].strip().lower() for h in hosts)
+
+
+@app.middleware("http")
+async def security(request: Request, call_next):
+    # anti-CSRF : une écriture sur l'API doit venir d'une page servie par l'application
+    if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/") \
+            and not same_origin(request.headers.get("origin"), request.headers.get("host"),
+                                request.headers.get("x-forwarded-host")):
+        return JSONResponse({"detail": "Origine de la requête refusée"}, status_code=403)
+    resp = await call_next(request)
+    h = resp.headers
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "no-referrer"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    h.setdefault("Content-Security-Policy", CSP)
+    path = request.url.path
+    if path.startswith("/api/"):
+        h.setdefault("Cache-Control", "no-store")
+    elif path.startswith("/static/vendor/"):
+        h["Cache-Control"] = "public, max-age=604800"       # bibliothèques tierces : cache long
+    elif path.startswith("/static/"):
+        h["Cache-Control"] = "no-cache"                     # notre code : toujours revalidé
+    return resp
+
+
+app.include_router(public)
+app.include_router(api)
+
+
+@app.websocket("/ws")
+async def websocket(ws: WebSocket):
+    # une page d'un autre site ne doit pas pouvoir ouvrir le flux temps réel avec le cookie de l'utilisateur
+    if not same_origin(ws.headers.get("origin"), ws.headers.get("host"), ws.headers.get("x-forwarded-host")):
+        await ws.close(code=4403)
+        return
+    user = await user_from_token(ws.cookies.get(COOKIE))
+    if not user or user["mfa_setup"]:
+        await ws.close(code=4401)
+        return
+    await ws.accept()
+    hub.add(ws, user["id"])
+    try:
+        while True:
+            await ws.receive_text()          # on ignore les messages entrants (keepalive)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        hub.remove(ws)
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/status/{token}")
+async def status_page(token: str):
+    return FileResponse(STATIC_DIR / "status.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/")
+async def index():
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+def run():
+    uvicorn.run(app, host=HOST, port=PORT, log_level="info", proxy_headers=True)
+
+
+if __name__ == "__main__":
+    run()

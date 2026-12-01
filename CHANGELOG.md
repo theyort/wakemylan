@@ -1,0 +1,165 @@
+# WakeMyLAN — journal des versions
+
+Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape du projet
+incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
+La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
+
+## 0.10.0 — 2 décembre 2026
+- **Home Assistant** par MQTT avec auto-découverte (Paramètres → Home Assistant) : appareil
+  « WakeMyLAN » (appareils en ligne, non reconnus, moniteurs hors ligne, bouton « Scanner le
+  réseau ») ; un appareil par moniteur (connectivité, état en ligne / partiel / en défaut, temps de
+  réponse, bouton « Réveiller ») ; machines exposées au choix (favoris, connues, toutes) avec
+  présence et bouton « Réveiller », rattachées par leur MAC. Disponibilité (entités indisponibles
+  si WakeMyLAN s'arrête), reconnexion automatique, entités retirées quand elles disparaissent ou
+  quand l'intégration est désactivée ; TLS facultatif ; test de connexion.
+- **Docker** : `Dockerfile`, `docker-compose.yml` (réseau hôte, seule capacité NET_RAW, système de
+  fichiers en lecture seule), image amd64 + arm64 construite et publiée sur ghcr.io par
+  GitHub Actions (`.github/workflows/docker.yml`) ; base des fabricants livrée dans l'image.
+- Dépôt : `README.md`, `.gitignore` (les données — base, secrets, sauvegardes — ne sont jamais
+  versionnées) ; exemples de saisie neutres (plus d'adresses ni de noms du réseau local).
+
+## 0.9.0 — 1er décembre 2026 (relecture sécurité et fiabilité)
+Sécurité
+- Anti force brute : 5 échecs de connexion (ou de code MFA) en 15 min pour une même adresse IP
+  ou un même identifiant → blocage 5 min (HTTP 429).
+- Temps de réponse identique pour un identifiant existant ou non (pas de découverte de comptes).
+- Protection CSRF : toute écriture sur l'API doit venir d'une page de l'application (en-tête Origin,
+  compatible reverse proxy via X-Forwarded-Host) ; même contrôle pour le flux temps réel (WebSocket).
+- En-têtes de sécurité : Content-Security-Policy, X-Frame-Options (anti-clickjacking),
+  X-Content-Type-Options, Referrer-Policy, Permissions-Policy ; réponses de l'API non mises en cache.
+- Changer son mot de passe ferme ses autres sessions ; 8 caractères minimum aussi pour les comptes
+  créés par un administrateur.
+- Création du premier compte protégée contre deux demandes simultanées.
+- Page de statut publique : lien régénéré invalide immédiatement, jetons anormaux rejetés.
+- Événements temps réel des groupes filtrés selon le périmètre de l'utilisateur.
+- Garde-fou sur les noms de tables / colonnes dans les requêtes SQL construites par le code.
+- Dossier `data/` en 700 et bases en 600 ; service systemd durci (exposition 6,1 → 3,5 selon
+  `systemd-analyze security`), avec retour automatique à la configuration précédente si le service
+  ne démarre pas.
+Fiabilité et performances
+- Hachage des mots de passe (scrypt) hors de la boucle principale : une connexion ne fige plus les
+  moniteurs ni le temps réel.
+- Diffusion temps réel en parallèle : un navigateur lent ne retarde plus les autres ni les moniteurs.
+- Moniteurs HTTP : au plus 1 Mo lu pour chercher le mot-clé (une très grosse page ne peut plus
+  saturer la mémoire).
+- Graphique d'un moniteur sur une longue période : agrégé côté serveur (≤ 1 500 points au lieu de
+  ~43 000 sur 30 jours), les pannes restent visibles.
+- Page de statut publique mise en cache 30 s ; index pour accélérer la purge de l'historique.
+
+## 0.8.2 — 1er décembre 2026
+- Identifiants techniques renommés : service systemd `wakemylan`, dossier `~/wakemylan`,
+  base `data/wakemylan.db` (renommée automatiquement au premier démarrage, avec ses fichiers
+  WAL/SHM), variables d'environnement `WAKEMYLAN_*` (les anciennes `WOLW_*` restent acceptées).
+- `deploy/install.sh` installe le service `wakemylan` et ne retire l'ancien service `wol-watchdog`
+  qu'une fois le nouveau démarré.
+- Migration : `bash tools/migrate-to-wakemylan.sh --dry-run` (simulation) puis sans option.
+  Un lien `~/wol-watchdog` est laissé vers le nouveau dossier ; en cas d'échec, l'ancien service
+  est relancé automatiquement.
+- Inchangés (pour ne pas déconnecter les utilisateurs ni couper les séries InfluxDB) :
+  cookie de session et préfixe InfluxDB `wolw`.
+
+## 0.8.1 — 1er décembre 2026
+- Nom définitif : **WakeMyLAN** (remplace NEXORA) partout où le nom est visible ; exports
+  `wakemylan-config-*.json` et `wakemylan-*.db`, User-Agent `WakeMyLAN/1.0`.
+- Les sauvegardes faites sous les noms NEXORA et WoL Watchdog restent importables ; les anciennes
+  copies quotidiennes sont prises en compte dans la rotation.
+
+## 0.8.0 — 1er décembre 2026
+- L'application s'appelle désormais **NEXORA** : interface, titres, notifications, libellé dans
+  l'application d'authentification (nouvelles inscriptions MFA), exports (`nexora-config-*.json`,
+  `nexora-*.db`), User-Agent des moniteurs HTTP et journaux.
+- Inchangé pour ne rien casser : service systemd `wol-watchdog`, dossier d'installation, fichier
+  `data/wol-watchdog.db`, cookie de session, préfixe InfluxDB `wolw`. Les sauvegardes faites avant
+  le changement de nom restent importables, et les anciennes copies quotidiennes sont toujours
+  prises en compte dans la rotation.
+
+## 0.7.0 — 1er décembre 2026
+- Interface disponible en **français, anglais, allemand, italien et espagnol**. Langue choisie par
+  utilisateur (Paramètres → Langue, sélecteur sur l'écran de connexion) ; par défaut, celle du
+  navigateur. Dates et heures au format de la langue.
+- Tout est traduit : interface, messages des moniteurs (« Port 22 ouvert »…), erreurs du serveur,
+  événements, maintenances, page de statut publique (dans la langue du visiteur) et notifications
+  ntfy / Pushover (langue réglable dans Paramètres → Interface).
+- Fonctionnement : le français reste la langue source ; `tools/i18n/translations.tsv` contient
+  les traductions (une ligne par texte, {0}, {1}… pour les parties variables).
+  Après avoir ajouté ou modifié un texte : `python tools/i18n_extract.py && python tools/i18n_build.py -v`
+  liste les textes sans traduction.
+
+## 0.6.0 — 1er décembre 2026
+- Vérification en deux étapes (MFA) par code TOTP (RFC 6238) : Google Authenticator, Aegis,
+  2FAS, FreeOTP, Bitwarden… Activation par QR code (ou clé à saisir), 10 codes de secours à usage
+  unique (téléchargeables), régénération, changement de téléphone, désactivation (mot de passe + code).
+- Connexion en deux temps : mot de passe puis code (5 essais, 5 minutes) ; code de secours accepté ;
+  un code déjà utilisé est refusé (anti-rejeu).
+- MFA obligatoire par rôle (Paramètres → Sécurité) : les comptes concernés doivent la configurer à
+  leur connexion avant d'accéder à quoi que ce soit.
+- Administration : colonne MFA dans Utilisateurs et réinitialisation pour un téléphone perdu
+  (ferme aussi les sessions du compte).
+
+## 0.5.0 — 1er décembre 2026
+- Groupes : importance de chaque membre — **obligatoire** (hors ligne = groupe en défaut)
+  ou **facultatif** (compté dans des seuils).
+- Seuils sur les membres facultatifs en ligne : « en ligne si au moins N répondent » et
+  « en défaut si moins de M répondent » (ou jamais) ; entre les deux, le groupe est **partiel**.
+  Exemples : un serveur obligatoire + 5 capteurs facultatifs ; 5 sites web facultatifs pour
+  surveiller l'accès Internet (en ligne si au moins 3, en défaut si aucun).
+- Nouveau statut « Partiel » (jaune) : compté comme disponible, notifications dédiées
+  (« ne fonctionne que partiellement », « partiellement rétabli », « rétabli »),
+  affiché sur la page de statut publique et exporté vers InfluxDB (`monitors_partial`).
+- Formulaire de groupe : importance par membre et aperçu de l'état du groupe pour chaque
+  nombre de facultatifs en ligne. Remplace la règle « tous / au moins N » de la 0.4.0
+  (convertie automatiquement).
+
+## 0.4.0 — 1er décembre 2026
+- Groupes de moniteurs (services) : nouveau type « Groupe (service) » dont l'état dépend de ses
+  membres selon une règle — « tous les membres en ligne » ou « au moins N membres en ligne »
+  (serveurs redondants). Règle respectée avec un membre tombé : en ligne, mention « dégradé ».
+  Membres en maintenance ou en pause ignorés ; groupe entièrement en maintenance = maintenance.
+- État du groupe recalculé dès qu'un membre change d'état ; historique, disponibilité,
+  notifications, maintenances, page de statut et InfluxDB comme pour tout moniteur.
+- Groupes imbriqués possibles (sans boucle) ; liste des moniteurs affichée en arbre repliable ;
+  fiche d'un groupe avec l'état de ses membres ; export / import de l'appartenance aux groupes.
+
+## 0.3.1 — 1er décembre 2026
+- Carte du réseau : un appareil déjà placé peut être rebranché ailleurs ou détaché (bouton ✎).
+- Glisser-déposer à la souris : déplacer un appareil (et ses descendants) dans l'arbre, depuis
+  « Non placés » vers l'appareil auquel il est relié, ou vers « Non placés » pour le détacher.
+  Les dépôts impossibles (sur lui-même ou un descendant) ne sont pas proposés.
+
+## 0.3.0 — 1er décembre 2026 (étape 3)
+- Maintenances planifiées (ponctuelles, chaque jour, certains jours ; peuvent passer minuit) :
+  pas de vérification, d'alerte ni de réveil WoL pendant la fenêtre. Nouveau statut « maintenance »
+  (bleu), exclu du calcul de disponibilité.
+- Pages de statut publiques accessibles sans compte par lien secret (régénérable) : état global,
+  maintenances en cours / à venir, historique de disponibilité sur 90 jours (agrégats journaliers
+  conservés au-delà de la rétention des pulsations). Aucune IP ni URL exposée.
+- Sauvegarde : export / import de la configuration en JSON (secrets en option, import par fusion
+  sans suppression), téléchargement de la base complète, copie quotidienne automatique
+  (`data/backups/`, nombre de copies réglable).
+- Carte du réseau : topologie « branché sur » (box, switch, borne Wi-Fi) avec port / SSID,
+  placement rapide des appareils non placés, vue par groupe.
+- Versionnement : `CHANGELOG.md`, version affichée dans l'interface ; les fichiers JS/CSS sont
+  revalidés par le navigateur à chaque chargement (pas de vieux code après une mise à jour).
+
+## 0.2.0 — 1er décembre 2026 (étape 2)
+- Moniteurs HTTP(S) (codes attendus, mot-clé présent/absent, TLS auto-signé, redirections),
+  port TCP et DNS (A, AAAA, CNAME, MX, TXT, NS, PTR, SRV, SOA ; serveur au choix ; réponse attendue).
+- Notifications ntfy et Pushover : chute / retour d'un moniteur (avec durée d'interruption),
+  réveil WoL du watchdog et échec du réveil, nouveaux appareils (regroupés) ; bouton de test ;
+  secrets jamais renvoyés au navigateur ; lien cliquable via « Adresse publique de l'interface ».
+- Appareils à plusieurs IP pour une même MAC : historique des IP, IP principale stable,
+  fin des faux « changements d'adresse IP ».
+- Rôles (administrateur, opérateur, lecteur) et périmètre par groupes de machines.
+- Groupes de machines, réveil d'un groupe entier.
+- Export des métriques vers InfluxDB 1.x / 2.x / 3.x.
+- Correctifs : pré-remplissage du formulaire de moniteur depuis un appareil,
+  icônes SVG (⏻ et 🔔 absents de certaines polices).
+
+## 0.1.0 — 1er décembre 2026 (étape 1)
+- Découverte du réseau en temps réel : scan ARP actif + écoute passive, fabricant (OUI IEEE),
+  nom d'hôte (DNS inverse), MAC aléatoires, historique des événements.
+- Moniteurs ping et présence ARP, disponibilité 24 h / 7 j / 30 j, graphique de latence.
+- Watchdog Wake-on-LAN : réveil après N échecs, délai entre réveils, tentatives max,
+  plage horaire, vérification du réveil. Réveil manuel et journal.
+- Interface web Vue 3 (sans compilation) temps réel, thème clair/sombre, mobile.
+- Service systemd avec la seule capacité CAP_NET_RAW, script d'installation.

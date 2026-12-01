@@ -1,0 +1,528 @@
+import { api, store, can, statusOf, deviceLabel, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule } from '../store.js';
+
+// ======================================================================= liste
+export const MonitorsList = {
+  data: () => ({ q: '', closed: {} }),
+  computed: {
+    // liste à plat avec profondeur : groupes puis leurs membres (récursif) ; recherche = liste plate
+    rows() {
+      const all = Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name));
+      const q = this.q.trim().toLowerCase();
+      if (q) return all.filter(m => [m.name, m.target, m.device_ip, m.device_name].some(v => v && v.toLowerCase().includes(q)))
+        .map(m => ({ m, depth: 0 }));
+      const kids = {};
+      for (const m of all) if (m.parent_id && store.monitors[m.parent_id]) (kids[m.parent_id] ||= []).push(m);
+      const out = [], seen = new Set();
+      const walk = (m, depth) => {
+        if (seen.has(m.id)) return;
+        seen.add(m.id); out.push({ m, depth, n: (kids[m.id] || []).length });
+        if (!this.closed[m.id]) for (const c of kids[m.id] || []) walk(c, depth + 1);
+      };
+      // groupes en premier, puis moniteurs indépendants
+      const roots = all.filter(m => !m.parent_id || !store.monitors[m.parent_id]);
+      roots.filter(m => m.type === 'group').forEach(m => walk(m, 0));
+      roots.filter(m => m.type !== 'group').forEach(m => walk(m, 0));
+      return out;
+    },
+  },
+  mounted() { refreshMonitors().catch(() => {}); },
+  methods: {
+    statusOf, pct, ms, can, monitorTarget,
+    toggle(id) { this.closed[id] = !this.closed[id]; },
+  },
+  setup() { return { MONITOR_LABELS }; },
+  template: `
+  <div>
+    <div class="page-head"><h1>Moniteurs</h1>
+      <div class="actions" v-if="can('operator')"><router-link to="/monitors/new" class="btn primary">+ Nouveau moniteur</router-link></div></div>
+    <div class="card">
+      <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
+      <div v-if="!rows.length" class="empty">Aucun moniteur.</div>
+      <div class="mon-list">
+        <router-link v-for="{ m, depth, n } in rows" :key="m.id" :to="'/monitors/' + m.id" class="mon-row"
+                     :class="{ 'is-group': m.type === 'group' }" :style="{ paddingLeft: (18 + depth * 28) + 'px' }">
+          <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'">{{ pct(m.uptime_24h) }}</span>
+          <div class="info">
+            <div class="t">
+              <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="closed[m.id] ? 'Déplier' : 'Replier'">{{ closed[m.id] ? '+' : '−' }}</button>
+              <span v-else-if="depth" class="muted">↳</span>
+              {{ m.name }}
+              <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
+              <span v-if="m.wol_enabled" class="badge info">WoL</span>
+              <span v-if="!m.enabled" class="badge">en pause</span></div>
+            <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }} · {{ ms(m.last_latency) }}</div>
+          </div>
+          <beats :beats="m.beats" :max="40"></beats>
+        </router-link>
+      </div>
+    </div>
+  </div>`,
+};
+
+// ======================================================================= détail
+export const MonitorDetail = {
+  props: ['id'],
+  setup() { return { MONITOR_LABELS, store }; },
+  data: () => ({ full: null, hours: 24, history: [], error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
+  computed: {
+    m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
+    st() { return statusOf(this.m); },
+    members() { return Object.values(store.monitors).filter(x => x.parent_id === Number(this.id)).sort((a, b) => a.name.localeCompare(b.name)); },
+  },
+  watch: {
+    id: { immediate: true, handler() { this.load(); } },
+    hours() { this.loadHistory(); },
+    'm.last_check'(v, old) {
+      if (!old || !v || !this.m) return;
+      const last = this.m.beats?.at(-1);
+      if (last && last.ts === v) this.history = [...this.history, last];
+    },
+  },
+  methods: {
+    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule,
+    async load() {
+      try { this.full = await api(`/monitors/${this.id}`); this.loadHistory(); } catch (e) { this.error = e.message; }
+    },
+    async loadHistory() { this.history = await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`); },
+    async toggle() { store.monitors[this.id] = await api(`/monitors/${this.id}/toggle`, { method: 'POST' }); },
+    async wake() {
+      try { await api(`/monitors/${this.id}/wake`, { method: 'POST' }); setTimeout(this.load, 800); }
+      catch (e) { toast(e.message, 'down'); }
+    },
+    async remove() {
+      if (!confirm(`Supprimer le moniteur « ${this.m.name} » et son historique ?`)) return;
+      await api(`/monitors/${this.id}`, { method: 'DELETE' });
+      this.$router.push('/monitors');
+    },
+    result: w => w.result === 1 ? ['up', 'Réveillé'] : w.result === 0 ? ['down', 'Sans effet'] : ['pending', 'En attente'],
+  },
+  template: `
+  <div v-if="m">
+    <div class="page-head">
+      <router-link to="/monitors" class="btn ghost icon">←</router-link>
+      <h1>{{ m.name }}</h1>
+      <status-badge :status="st"></status-badge>
+      <div class="actions" v-if="can('operator')">
+        <button v-if="m.wol_mac" class="btn" @click="wake"><i class="i-power"></i> Réveiller</button>
+        <button class="btn" @click="toggle">{{ m.enabled ? '⏸ Pause' : '▶ Reprendre' }}</button>
+        <router-link :to="'/monitors/' + id + '/edit'" class="btn">✎ Modifier</router-link>
+        <button class="btn danger" @click="remove">Supprimer</button>
+      </div>
+    </div>
+    <p class="muted" style="margin:-10px 0 18px">
+      {{ MONITOR_LABELS[m.type] || m.type }} ·
+      <router-link v-if="m.device_id" :to="'/devices/' + m.device_id" style="color:var(--accent)">{{ m.device_name || m.device_ip }} ({{ monitorTarget(m) }})</router-link>
+      <a v-else-if="m.type === 'http'" :href="m.target" target="_blank" rel="noopener" class="mono" style="color:var(--accent)">{{ m.target }}</a>
+      <span v-else class="mono">{{ monitorTarget(m) }}</span>
+      · toutes les {{ duration(m.interval) }}
+      <template v-if="m.parent_id && store.monitors[m.parent_id]"> · groupe
+        <router-link :to="'/monitors/' + m.parent_id" style="color:var(--accent)">{{ store.monitors[m.parent_id].name }}</router-link></template></p>
+
+    <div class="card card-pad" style="margin-bottom:16px">
+      <beats :beats="m.beats" :max="60" big></beats>
+      <div class="muted small" style="margin-top:8px">{{ m.last_msg }} <template v-if="m.last_check">· {{ ago(m.last_check) }}</template></div>
+    </div>
+
+    <div class="grid stats">
+      <div v-if="m.type !== 'group'" class="card stat"><div class="label">Réponse actuelle</div><div class="value">{{ ms(m.last_latency) }}</div></div>
+      <div v-if="m.type !== 'group'" class="card stat"><div class="label">Moyenne (24 h)</div><div class="value">{{ ms(m.avg_latency_24h) }}</div></div>
+      <div class="card stat"><div class="label">Disponibilité 24 h</div><div class="value">{{ pct(m.uptime_24h) }}</div></div>
+      <div class="card stat"><div class="label">Disponibilité 7 j</div><div class="value">{{ pct(m.uptime_7d) }}</div></div>
+      <div class="card stat"><div class="label">Disponibilité 30 j</div><div class="value">{{ pct(m.uptime_30d) }}</div></div>
+    </div>
+
+    <div v-if="m.type !== 'group'" class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Temps de réponse</h2>
+        <div class="actions chips">
+          <button v-for="[h, l] in PERIODS" :key="h" class="chip" :class="{ active: hours === h }" @click="hours = h">{{ l }}</button>
+        </div></div>
+      <latency-chart :beats="history"></latency-chart>
+    </div>
+
+    <div v-if="m.type === 'group'" class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Membres du groupe</h2>
+        <span class="muted small" style="margin-left:auto">{{ groupRule(m) }}</span></div>
+      <div v-if="!members.length" class="empty">Aucun membre. <router-link v-if="can('operator')" :to="'/monitors/' + id + '/edit'"
+        style="color:var(--accent)">Ajouter des moniteurs →</router-link></div>
+      <div class="mon-list">
+        <router-link v-for="x in members" :key="x.id" :to="'/monitors/' + x.id" class="mon-row">
+          <span class="pct" :class="x.enabled ? (statusOf(x).cls || 'unknown') : 'unknown'">{{ pct(x.uptime_24h) }}</span>
+          <div class="info"><div class="t">{{ x.name }} <span class="badge">{{ MONITOR_LABELS[x.type] || x.type }}</span>
+            <span class="badge" :class="x.group_required ? 'info' : ''">{{ x.group_required ? 'obligatoire' : 'facultatif' }}</span></div>
+            <div class="s">{{ statusOf(x).label }} · {{ x.last_msg || '' }}</div></div>
+          <beats :beats="x.beats" :max="30"></beats>
+        </router-link>
+      </div>
+    </div>
+
+    <div v-if="m.type !== 'group'" class="card">
+      <div class="card-head"><h2>Watchdog Wake-on-LAN</h2>
+        <span class="badge" :class="m.wol_enabled ? 'up' : ''">{{ m.wol_enabled ? 'actif' : 'désactivé' }}</span></div>
+      <div class="card-pad" v-if="m.wol_enabled">
+        <dl class="kv">
+          <dt>Adresse MAC</dt><dd class="mono">{{ m.wol_mac }}</dd>
+          <dt>Déclenchement</dt><dd>après {{ m.wol_after }} échec(s) consécutif(s)</dd>
+          <dt>Délai entre réveils</dt><dd>{{ duration(m.wol_cooldown) }}</dd>
+          <dt>Tentatives max.</dt><dd>{{ m.wol_max_attempts }} (avant de renoncer jusqu'au prochain retour en ligne)</dd>
+          <dt>Plage horaire</dt><dd>{{ m.wol_window_start ? m.wol_window_start + ' – ' + m.wol_window_end : 'à toute heure' }}</dd>
+          <dt>État actuel</dt><dd>{{ m.fails || 0 }} échec(s) consécutif(s) · {{ m.wol_attempts || 0 }} tentative(s) en cours</dd>
+        </dl>
+      </div>
+      <div v-else class="empty">Activez le Wake-on-LAN dans les paramètres du moniteur pour réveiller automatiquement la machine.</div>
+      <div class="table-wrap" v-if="full && full.wol_log && full.wol_log.length">
+        <table><thead><tr><th>Date</th><th>Déclencheur</th><th>Résultat</th></tr></thead>
+          <tbody><tr v-for="w in full.wol_log" :key="w.id">
+            <td>{{ dateTime(w.ts) }}</td><td>{{ w.trigger }}</td>
+            <td><span class="badge" :class="result(w)[0]">{{ result(w)[1] }}</span>
+              <span v-if="w.woke_at" class="muted small"> en {{ duration(w.woke_at - w.ts) }}</span></td>
+          </tr></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div v-else-if="error" class="error-box">{{ error }}</div>`,
+};
+
+// ======================================================================= formulaire
+const CONFIG_DEFAULTS = {
+  http: { method: 'GET', expected_status: '200-399', keyword: '', keyword_absent: false, verify_tls: true, follow_redirects: true },
+  tcp: { port: 22 },
+  dns: { server: '', rtype: 'A', expected: '' },
+  group: { up_min: null, down_below: 1 },
+};
+const DEVICE_TYPES = ['ping', 'arp', 'tcp'];
+const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
+const TYPE_HINTS = {
+  group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
+  ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
+  arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
+  tcp: 'Vérifie qu\'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).',
+  http: 'Vérifie qu\'une page web répond avec le bon code, et éventuellement contient un mot-clé.',
+  dns: 'Vérifie qu\'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).',
+};
+
+const EMPTY = {
+  name: '', type: 'ping', target: '', device_id: null, parent_id: null, group_required: false, members: [], config: {}, notifiers: [], interval: 60, retries: 2, timeout: 2, enabled: true,
+  wol_enabled: false, wol_mac: '', wol_after: 3, wol_cooldown: 600, wol_max_attempts: 3,
+  wol_window_start: '', wol_window_end: '',
+};
+
+export const MonitorForm = {
+  props: ['id'],
+  data: () => ({ f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, error: '', saving: false,
+                 notifiers: [], DNS_TYPES, TYPE_HINTS }),
+  computed: {
+    devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
+    device() { return store.devices[this.f.device_id]; },
+    deviceCapable() { return DEVICE_TYPES.includes(this.f.type); },
+    isGroup() { return this.f.type === 'group'; },
+    // groupes parents possibles : pas lui-même ni l'un de ses descendants
+    descendants() {
+      const out = new Set(this.id ? [Number(this.id)] : []);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const m of Object.values(store.monitors)) if (m.parent_id && out.has(m.parent_id) && !out.has(m.id)) { out.add(m.id); grew = true; }
+      }
+      return out;
+    },
+    ancestors() {
+      const out = new Set();
+      let p = this.f.parent_id;
+      while (p && !out.has(p)) { out.add(p); p = store.monitors[p]?.parent_id; }
+      return out;
+    },
+    groupChoices() {
+      return Object.values(store.monitors).filter(m => m.type === 'group' && !this.descendants.has(m.id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    memberChoices() {
+      const self = this.id ? Number(this.id) : null;
+      return Object.values(store.monitors).filter(m => m.id !== self && !this.ancestors.has(m.id))
+        .sort((a, b) => (b.type === 'group') - (a.type === 'group') || a.name.localeCompare(b.name));
+    },
+    memberCount() { return this.f.members.length; },
+    optCount() { return this.f.members.filter(x => !x.required).length; },
+    reqCount() { return this.f.members.filter(x => x.required).length; },
+    // aperçu : état du groupe pour chaque nombre de facultatifs en ligne (obligatoires tous en ligne)
+    preview() {
+      const n = this.optCount, c = this.f.config;
+      const upMin = c.up_min == null ? n : Math.min(c.up_min, n);
+      const downBelow = c.down_below == null ? n : Math.min(c.down_below, upMin);
+      const rows = [];
+      for (let k = n; k >= 0; k--) {
+        const state = k < downBelow ? 'down' : k < upMin ? 'partial' : 'up';
+        rows.push({ k, state, label: { up: 'En ligne', partial: 'Partiel', down: 'En défaut' }[state] });
+      }
+      return rows;
+    },
+    restricted() { return store.user?.role !== 'admin' && !store.user?.all_devices; },
+  },
+  watch: {
+    'f.type'(t, old) {
+      if (t === 'group' && !this.id && old) this.f.retries = 0;     // les membres ont déjà leurs propres essais
+      const def = CONFIG_DEFAULTS[t] || {};
+      this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, this.f.config?.[k] ?? def[k]]));
+    },
+    'f.device_id'(id, old) {
+      const d = store.devices[id];
+      if (!d) return;
+      if (!this.f.name || (old && this.f.name === deviceLabel(store.devices[old] || {}))) this.f.name = deviceLabel(d);
+      if (!this.f.wol_mac || (old && this.f.wol_mac === store.devices[old]?.mac)) this.f.wol_mac = d.mac;
+    },
+  },
+  async created() {
+    if (can('operator')) api('/notifiers').then(n => { this.notifiers = n; }).catch(() => {});
+    if (this.id) {
+      const m = await api(`/monitors/${this.id}`);
+      Object.keys(EMPTY).forEach(k => { this.f[k] = m[k] ?? EMPTY[k]; });
+      this.f.config = { ...(CONFIG_DEFAULTS[m.type] || {}), ...(m.config || {}) };
+      this.f.enabled = !!m.enabled; this.f.wol_enabled = !!m.wol_enabled; this.f.group_required = m.group_required !== 0;
+      this.f.members = (m.members || []).map(x => ({ ...x }));
+      this.thresholdsTouched = true;
+      this.mode = m.device_id ? 'device' : 'manual';
+      this.useWindow = !!m.wol_window_start;
+    } else if (this.$route.query.device) {
+      const d = store.devices[Number(this.$route.query.device)];
+      this.f.device_id = Number(this.$route.query.device);
+      this.f.wol_enabled = true;
+      if (d) { this.f.name = deviceLabel(d); this.f.wol_mac = d.mac; }
+    } else if (!(store.user?.role !== 'admin' && !store.user?.all_devices)) {
+      this.mode = 'manual';
+    }
+  },
+  setup() { return { store, MONITOR_LABELS }; },
+  methods: {
+    deviceLabel, can, statusOf,
+    member(id) { return this.f.members.find(x => x.id === id); },
+    toggleMember(id, on) {
+      if (on && !this.member(id)) this.f.members.push({ id, required: false });
+      if (!on) this.f.members = this.f.members.filter(x => x.id !== id);
+      this.autoThresholds();
+    },
+    setRequired(id, required) { const x = this.member(id); if (x) x.required = required; this.autoThresholds(); },
+    // valeur par défaut tant que l'utilisateur n'a pas réglé les seuils :
+    // avec un membre obligatoire, les facultatifs seuls ne mettent pas le groupe en défaut
+    autoThresholds() {
+      if (this.thresholdsTouched) return;
+      this.f.config.down_below = this.reqCount ? 0 : 1;
+    },
+    setUpMin(v) {
+      this.thresholdsTouched = true;
+      this.f.config.up_min = v === '' || v === 'all' ? null : Number(v);
+      const c = this.f.config;
+      if (c.up_min != null && (c.down_below == null || c.down_below > c.up_min)) c.down_below = c.up_min;
+    },
+    setDownBelow(v) { this.thresholdsTouched = true; this.f.config.down_below = v === 'all' ? null : Number(v); },
+    async save() {
+      this.error = ''; this.saving = true;
+      const body = { ...this.f };
+      if (this.restricted) { delete body.parent_id; delete body.group_required; }   // appartenance gérée par un administrateur
+      if (this.isGroup) { body.target = null; body.wol_enabled = false; } else delete body.members;
+      if (!this.deviceCapable) body.device_id = null;
+      else if (this.mode === 'device') body.target = null; else body.device_id = null;
+      if (!this.useWindow) { body.wol_window_start = null; body.wol_window_end = null; }
+      if (!body.wol_mac) body.wol_mac = null;
+      try {
+        const m = await api(this.id ? `/monitors/${this.id}` : '/monitors', { method: this.id ? 'PUT' : 'POST', body });
+        store.monitors[m.id] = m;
+        toast('Moniteur enregistré', 'up');
+        this.$router.push('/monitors/' + m.id);
+      } catch (e) { this.error = e.message; }
+      this.saving = false;
+    },
+  },
+  template: `
+  <form class="form" @submit.prevent="save" style="max-width:900px">
+    <div class="page-head">
+      <router-link :to="id ? '/monitors/' + id : '/monitors'" class="btn ghost icon">←</router-link>
+      <h1>{{ id ? 'Modifier le moniteur' : 'Nouveau moniteur' }}</h1>
+    </div>
+
+    <fieldset>
+      <legend>Cible</legend>
+      <div class="form">
+        <label class="field"><span>Type de vérification</span>
+          <select v-model="f.type">
+            <option value="ping">Ping (ICMP)</option>
+            <option value="arp">Présence ARP</option>
+            <option value="tcp">Port TCP</option>
+            <option v-if="!restricted" value="http">HTTP(S)</option>
+            <option v-if="!restricted" value="dns">Résolution DNS</option>
+            <option v-if="!restricted" value="group">Groupe (service)</option>
+          </select>
+          <span class="hint">{{ TYPE_HINTS[f.type] }}</span></label>
+
+        <template v-if="deviceCapable">
+          <div class="chips" v-if="!restricted">
+            <button type="button" class="chip" :class="{ active: mode === 'device' }" @click="mode = 'device'">Appareil du réseau</button>
+            <button type="button" class="chip" :class="{ active: mode === 'manual' }" @click="mode = 'manual'">Adresse IP / nom d'hôte</button>
+          </div>
+          <label v-if="mode === 'device'" class="field"><span>Appareil</span>
+            <select v-model.number="f.device_id" required>
+              <option :value="null" disabled>— Choisir un appareil —</option>
+              <option v-for="d in devices" :key="d.id" :value="d.id">{{ deviceLabel(d) }} — {{ d.ip }} ({{ d.mac }})</option>
+            </select>
+            <span class="hint">L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.</span></label>
+          <label v-else class="field"><span>Adresse</span>
+            <input type="text" v-model="f.target" placeholder="192.168.1.50 ou serveur.lan" required></label>
+        </template>
+        <template v-else-if="isGroup"></template>
+        <label v-else-if="f.type === 'http'" class="field"><span>URL</span>
+          <input type="text" class="mono" v-model="f.target" placeholder="https://nas.lan:5001/" required></label>
+        <label v-else class="field"><span>{{ f.config.rtype === 'PTR' ? 'Adresse IP (recherche inverse)' : 'Nom à résoudre' }}</span>
+          <input type="text" class="mono" v-model="f.target" :placeholder="f.config.rtype === 'PTR' ? '192.168.1.50' : 'nas.home.lan'" required></label>
+
+        <div class="form-grid">
+          <label class="field"><span>Nom</span><input type="text" v-model="f.name" required></label>
+          <label v-if="f.type === 'tcp'" class="field"><span>Port</span>
+            <input type="number" v-model.number="f.config.port" min="1" max="65535" required></label>
+        </div>
+
+        <template v-if="f.type === 'http'">
+          <div class="form-grid">
+            <label class="field"><span>Méthode</span>
+              <select v-model="f.config.method"><option>GET</option><option>HEAD</option><option>POST</option></select></label>
+            <label class="field"><span>Codes HTTP acceptés</span>
+              <input type="text" class="mono" v-model="f.config.expected_status" placeholder="200-399" required>
+              <span class="hint">Plages ou liste : 200-299, 301, 401…</span></label>
+            <label class="field"><span>Mot-clé (facultatif)</span>
+              <input type="text" v-model="f.config.keyword" placeholder="texte attendu dans la page"></label>
+          </div>
+          <label v-if="f.config.keyword" class="check"><input type="checkbox" v-model="f.config.keyword_absent"> Hors ligne si le mot-clé est <b>présent</b> (au lieu d'absent)</label>
+          <label class="check"><input type="checkbox" v-model="f.config.verify_tls"> Vérifier le certificat TLS
+            <span class="muted small">(décochez pour un certificat auto-signé)</span></label>
+          <label class="check"><input type="checkbox" v-model="f.config.follow_redirects"> Suivre les redirections</label>
+        </template>
+
+        <template v-if="isGroup">
+          <div class="field"><span>Membres ({{ memberCount }}) — importance dans le groupe</span>
+            <div class="gm-list">
+              <div v-for="m in memberChoices" :key="m.id" class="member-row" :class="{ on: member(m.id) }">
+                <label class="check"><input type="checkbox" :checked="!!member(m.id)" @change="toggleMember(m.id, $event.target.checked)">
+                  <span class="dot" :class="statusOf(m).cls"></span> {{ m.name }}
+                  <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span></label>
+                <div v-if="member(m.id)" class="chips importance">
+                  <button type="button" class="chip" :class="{ active: member(m.id).required }" @click="setRequired(m.id, true)"
+                          title="Hors ligne = groupe en défaut">Obligatoire</button>
+                  <button type="button" class="chip" :class="{ active: !member(m.id).required }" @click="setRequired(m.id, false)"
+                          title="Compté dans les seuils ci-dessous">Facultatif</button>
+                </div>
+                <span v-else-if="m.parent_id && m.parent_id !== Number(id) && store.monitors[m.parent_id]" class="muted small">
+                  dans « {{ store.monitors[m.parent_id].name }} »</span>
+              </div>
+              <div v-if="!memberChoices.length" class="muted small">Aucun autre moniteur : créez d'abord les moniteurs à regrouper.</div>
+            </div>
+            <span class="hint">Obligatoire : s'il est hors ligne, le groupe est en défaut. Facultatif : compté dans les seuils ci-dessous.
+              Un moniteur n'appartient qu'à un seul groupe.</span></div>
+
+          <template v-if="optCount">
+            <div class="form-grid">
+              <label class="field"><span>En ligne si au moins … facultatifs répondent</span>
+                <select :value="f.config.up_min == null ? 'all' : f.config.up_min" @change="setUpMin($event.target.value)">
+                  <option value="all">tous ({{ optCount }})</option>
+                  <option v-for="k in optCount - 1" :key="k" :value="optCount - k">{{ optCount - k }}</option>
+                </select>
+                <span class="hint">En dessous : partiel.</span></label>
+              <label class="field"><span>En défaut si moins de … facultatifs répondent</span>
+                <select :value="f.config.down_below == null ? 'all' : f.config.down_below" @change="setDownBelow($event.target.value)">
+                  <option :value="0">jamais (les facultatifs seuls ne mettent pas en défaut)</option>
+                  <option v-for="k in optCount" :key="k" :value="k">{{ k }}{{ k === 1 ? ' (défaut quand tous sont hors ligne)' : '' }}</option>
+                </select></label>
+            </div>
+            <div class="preview">
+              <div class="muted small">Aperçu{{ reqCount ? ' (obligatoires en ligne ; un obligatoire hors ligne = en défaut)' : '' }} :</div>
+              <div class="preview-rows">
+                <div v-for="r in preview" :key="r.k" class="preview-row">
+                  <span>{{ r.k }}/{{ optCount }} facultatif(s) en ligne</span>
+                  <span class="badge" :class="r.state">{{ r.label }}</span>
+                </div>
+              </div>
+            </div>
+          </template>
+          <p v-else-if="reqCount" class="note">Tous les membres sont obligatoires : le groupe est en défaut dès qu'un seul est hors ligne.</p>
+          <p class="note">Membres en maintenance ou en pause : ignorés. Un membre « partiel » compte comme en ligne.</p>
+        </template>
+
+        <div v-if="!restricted && groupChoices.length" class="form-grid">
+          <label class="field"><span>{{ isGroup ? 'Groupe parent (facultatif)' : 'Fait partie du groupe (facultatif)' }}</span>
+            <select v-model="f.parent_id">
+              <option :value="null">— aucun —</option>
+              <option v-for="g in groupChoices" :key="g.id" :value="g.id">{{ g.name }}</option>
+            </select></label>
+          <div v-if="f.parent_id" class="field"><span>Importance dans ce groupe</span>
+            <div class="chips">
+              <button type="button" class="chip" :class="{ active: f.group_required }" @click="f.group_required = true">Obligatoire</button>
+              <button type="button" class="chip" :class="{ active: !f.group_required }" @click="f.group_required = false">Facultatif</button>
+            </div></div>
+        </div>
+
+        <div v-if="f.type === 'dns'" class="form-grid">
+          <label class="field"><span>Type d'enregistrement</span>
+            <select v-model="f.config.rtype"><option v-for="t in DNS_TYPES" :key="t">{{ t }}</option></select></label>
+          <label class="field"><span>Serveur DNS (facultatif)</span>
+            <input type="text" class="mono" v-model="f.config.server" placeholder="résolveur système">
+            <span class="hint">Adresse IP, ex. votre AdGuard.</span></label>
+          <label class="field"><span>Réponse attendue (facultatif)</span>
+            <input type="text" class="mono" v-model="f.config.expected" placeholder="ex. 192.168.1.50">
+            <span class="hint">Hors ligne si aucune réponse ne contient ce texte.</span></label>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Fréquence</legend>
+      <div class="form-grid">
+        <label class="field"><span>Intervalle (s)</span><input type="number" v-model.number="f.interval" min="10" max="86400" required></label>
+        <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
+        <label class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="30" step="0.1" required></label>
+      </div>
+      <label class="check" style="margin-top:14px"><input type="checkbox" v-model="f.enabled"> Moniteur actif</label>
+    </fieldset>
+
+    <fieldset v-if="!isGroup">
+      <legend>Watchdog Wake-on-LAN</legend>
+      <div class="form">
+        <label class="check"><input type="checkbox" v-model="f.wol_enabled"> Réveiller automatiquement la machine quand elle ne répond plus</label>
+        <template v-if="f.wol_enabled">
+          <div class="form-grid">
+            <label class="field"><span>Adresse MAC à réveiller</span>
+              <input type="text" class="mono" v-model="f.wol_mac" placeholder="aa:bb:cc:dd:ee:ff" required></label>
+            <label class="field"><span>Après N échecs consécutifs</span><input type="number" v-model.number="f.wol_after" min="1" max="100" required></label>
+            <label class="field"><span>Délai entre deux réveils (s)</span><input type="number" v-model.number="f.wol_cooldown" min="30" max="86400" required>
+              <span class="hint">Laisser le temps à la machine de démarrer.</span></label>
+            <label class="field"><span>Tentatives maximum</span><input type="number" v-model.number="f.wol_max_attempts" min="1" max="50" required></label>
+          </div>
+          <label class="check"><input type="checkbox" v-model="useWindow"> Limiter à une plage horaire</label>
+          <div class="form-grid" v-if="useWindow">
+            <label class="field"><span>De</span><input type="time" v-model="f.wol_window_start" required></label>
+            <label class="field"><span>À</span><input type="time" v-model="f.wol_window_end" required>
+              <span class="hint">Peut passer minuit (ex. 22:00 → 06:00).</span></label>
+          </div>
+          <p class="note">⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée.
+            Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.</p>
+        </template>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Notifications</legend>
+      <div class="form">
+        <div v-if="!notifiers.length" class="note">Aucun canal de notification configuré.
+          <router-link v-if="can('admin')" to="/notifications" style="color:var(--accent)">Configurer ntfy ou Pushover →</router-link></div>
+        <template v-for="n in notifiers" :key="n.id">
+          <label v-if="n.all_monitors" class="check"><input type="checkbox" checked disabled>
+            {{ n.name }} <span class="badge">{{ n.type }}</span> <span class="muted small">— envoyé pour tous les moniteurs</span></label>
+          <label v-else class="check"><input type="checkbox" :value="n.id" v-model="f.notifiers">
+            {{ n.name }} <span class="badge">{{ n.type }}</span>
+            <span v-if="!n.on_monitor" class="muted small">— alertes de moniteur désactivées sur ce canal</span></label>
+        </template>
+      </div>
+    </fieldset>
+
+    <div v-if="error" class="error-box">{{ error }}</div>
+    <div class="form-foot">
+      <router-link :to="id ? '/monitors/' + id : '/monitors'" class="btn">Annuler</router-link>
+      <button class="btn primary" :disabled="saving">Enregistrer</button>
+    </div>
+  </form>`,
+};

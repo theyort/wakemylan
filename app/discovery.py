@@ -1,0 +1,265 @@
+"""Découverte du réseau en temps réel (façon NetAlertX) : scan ARP actif + écoute passive."""
+import asyncio
+import logging
+import socket
+import time
+
+from . import notify
+from .db import db
+from .events import hub
+from .netutil import ArpEngine, interface_info, is_random_mac, oui, reverse_dns
+
+log = logging.getLogger(__name__)
+
+DEVICE_COLS = ("id, mac, ip, hostname, vendor, name, notes, icon, known, favorite, random_mac, "
+               "is_self, first_seen, last_seen, online, parent_id, port, "
+               "(SELECT COUNT(*) FROM device_ips i WHERE i.device_id = devices.id) AS ip_count")
+
+
+async def device_row(device_id):
+    return await db.one(f"SELECT {DEVICE_COLS} FROM devices WHERE id=?", (device_id,))
+
+
+async def add_device_event(device_id, kind, detail=None):
+    ts = time.time()
+    eid = await db.insert("device_events", {"device_id": device_id, "ts": ts, "type": kind, "detail": detail})
+    await hub.publish("device_event", {"id": eid, "device_id": device_id, "ts": ts, "type": kind, "detail": detail})
+
+
+class Discovery:
+    def __init__(self):
+        self.engine = ArpEngine(self._on_sighting)
+        self.iface = None
+        self.pending: dict[tuple[str, str], float] = {}     # (mac, ip) -> vu à
+        self.last_scan: float | None = None
+        self.scanning = False
+        self.error: str | None = None
+        self._scan_now = asyncio.Event()
+        self._resolve_q: asyncio.Queue = asyncio.Queue()
+        self._tasks: list[asyncio.Task] = []
+        self._new_batch: list[int] = []         # nouveaux appareils à notifier
+        self._bootstrap = False                 # premier inventaire : pas de notification
+
+    # --- cycle de vie ------------------------------------------------------
+    async def start(self):
+        oui.load()
+        self._bootstrap = (await db.one("SELECT COUNT(*) AS n FROM devices"))["n"] == 0
+        self._tasks = [
+            asyncio.create_task(self._scan_loop(), name="scan"),
+            asyncio.create_task(self._flush_loop(), name="flush"),
+            asyncio.create_task(self._resolver_loop(), name="resolver"),
+        ]
+
+    async def stop(self):
+        for t in self._tasks:
+            t.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        self.engine.stop()
+
+    def _ensure_engine(self):
+        """(Re)démarre la socket ARP si besoin. Retourne True si opérationnelle."""
+        wanted = db.setting("interface") or None
+        try:
+            info = interface_info(wanted)
+        except Exception as e:
+            self.error = str(e)
+            self.engine.stop()
+            return False
+        if (not self.engine.running or self.iface is None
+                or (info.name, info.ip, info.prefix) != (self.iface.name, self.iface.ip, self.iface.prefix)):
+            try:
+                self.engine.start(info)
+            except PermissionError:
+                self.error = ("Permission refusée pour la socket ARP brute : "
+                              "le service doit avoir la capacité CAP_NET_RAW")
+                return False
+            except OSError as e:
+                self.error = f"Socket ARP impossible sur {info.name} : {e}"
+                return False
+            self.iface = info
+        self.error = None
+        return True
+
+    def restart(self):
+        self.engine.stop()
+        self.iface = None
+        self.trigger_scan()
+
+    def trigger_scan(self):
+        self._scan_now.set()
+
+    def status(self):
+        return {
+            "interface": self.iface.as_dict() if self.iface else None,
+            "listening": self.engine.running,
+            "scanning": self.scanning,
+            "last_scan": self.last_scan,
+            "next_scan": (self.last_scan + int(db.setting("scan_interval"))) if self.last_scan else None,
+            "arp_packets": self.engine.packets,
+            "error": self.error,
+        }
+
+    # --- réception ARP -----------------------------------------------------
+    def _on_sighting(self, ip, mac, ts, passive):
+        if passive and not db.setting("passive_listen"):
+            return
+        self.pending[(mac, ip)] = ts
+
+    async def _flush_loop(self):
+        tick = 0
+        while True:
+            await asyncio.sleep(2)
+            try:
+                items, self.pending = self.pending, {}
+                for (mac, ip), ts in items.items():
+                    await self._upsert(mac, ip, ts)
+                if self._new_batch:
+                    batch, self._new_batch = self._new_batch, []
+                    t = asyncio.create_task(self._notify_new(batch))
+                    self._tasks.append(t)
+                    t.add_done_callback(lambda t: t in self._tasks and self._tasks.remove(t))
+                tick += 1
+                if tick % 5 == 0:                       # toutes les ~10 s
+                    await self._touch_self()
+                    await self._mark_offline()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("Erreur lors de la mise à jour des appareils")
+
+    async def _upsert(self, mac, ip, ts, is_self=False):
+        dev = await db.one("SELECT id, ip, online FROM devices WHERE mac=?", (mac,))
+        if dev is None:
+            did = await db.insert("devices", {
+                "mac": mac, "ip": ip, "vendor": oui.lookup(mac), "random_mac": int(is_random_mac(mac)),
+                "is_self": int(is_self), "known": int(is_self), "first_seen": ts, "last_seen": ts, "online": 1,
+                "hostname": socket.gethostname() if is_self else None,
+            })
+            await self._touch_ip(did, ip, ts)
+            log.info("Nouvel appareil : %s (%s)", mac, ip)
+            if not is_self and not self._bootstrap:
+                self._new_batch.append(did)
+            await add_device_event(did, "new", ip)
+            await hub.publish("device", await device_row(did))
+            self._resolve_q.put_nowait(did)
+            return
+        changes = {"last_seen": ts}
+        notify = False
+        if not dev["online"]:
+            changes["online"] = 1
+            notify = True
+            await add_device_event(dev["id"], "online", ip)
+        new_ip = await self._touch_ip(dev["id"], ip, ts) if ip else False
+        if ip and ip != dev["ip"]:
+            # Une même MAC peut répondre sur plusieurs IP (IP virtuelle keepalived, macvlan, alias…).
+            # On ne change d'IP principale que si l'ancienne n'est plus vue depuis le délai « hors ligne ».
+            prev = await db.one("SELECT last_seen FROM device_ips WHERE device_id=? AND ip=?", (dev["id"], dev["ip"]))
+            stale = not prev or (ts - (prev["last_seen"] or 0)) > int(db.setting("offline_after"))
+            if not dev["ip"] or stale:
+                changes["ip"] = ip
+                notify = True
+                await add_device_event(dev["id"], "ip_change", f'{dev["ip"] or "?"} → {ip}')
+                self._resolve_q.put_nowait(dev["id"])
+            elif new_ip:
+                notify = True
+                await add_device_event(dev["id"], "ip_added", ip)
+        await db.update("devices", dev["id"], changes)
+        if notify:
+            await hub.publish("device", await device_row(dev["id"]))
+
+    async def _notify_new(self, ids):
+        await asyncio.sleep(8)                  # laisser le temps à la résolution du nom d'hôte
+        rows = [r for r in [await device_row(i) for i in ids] if r]
+        if not rows:
+            return
+        def line(d):
+            name = d["name"] or (d["hostname"] or "").split(".")[0] or "appareil inconnu"
+            vendor = d["vendor"] or ("MAC aléatoire" if d["random_mac"] else "fabricant inconnu")
+            return f"{name} — {d['ip']} — {d['mac']} ({vendor})"
+        title = (f"🆕 Nouvel appareil sur le réseau" if len(rows) == 1
+                 else f"🆕 {len(rows)} nouveaux appareils sur le réseau")
+        link = notify.link_for(f"/devices/{rows[0]['id']}" if len(rows) == 1 else "/devices?filter=new")
+        notify.dispatch("new_device", title, "\n".join(line(d) for d in rows[:15]), "normal", None, link)
+
+    async def _touch_ip(self, device_id, ip, ts) -> bool:
+        """Enregistre l'IP vue pour cet appareil. Retourne True si elle est nouvelle."""
+        cur = await db.conn.execute(
+            "UPDATE device_ips SET last_seen=? WHERE device_id=? AND ip=?", (ts, device_id, ip))
+        if cur.rowcount:
+            await db.conn.commit()
+            return False
+        await db.run("INSERT INTO device_ips(device_id, ip, first_seen, last_seen) VALUES(?,?,?,?)",
+                     (device_id, ip, ts, ts))
+        return True
+
+    async def _touch_self(self):
+        if self.iface:
+            await self._upsert(self.iface.mac, self.iface.ip, time.time(), is_self=True)
+
+    async def _mark_offline(self):
+        limit = time.time() - int(db.setting("offline_after"))
+        rows = await db.all("SELECT id FROM devices WHERE online=1 AND is_self=0 AND last_seen < ?", (limit,))
+        for r in rows:
+            await db.update("devices", r["id"], {"online": 0})
+            await add_device_event(r["id"], "offline")
+            await hub.publish("device", await device_row(r["id"]))
+
+    # --- scan actif ----------------------------------------------------------
+    async def _scan_loop(self):
+        await asyncio.sleep(1)
+        while True:
+            try:
+                if self._ensure_engine():
+                    self.scanning = True
+                    await hub.publish("scan", self.status())
+                    n = await self.engine.sweep()
+                    await asyncio.sleep(2)               # laisser arriver les dernières réponses
+                    self.last_scan = time.time()
+                    if self._bootstrap:     # fin du premier inventaire (avec une marge pour les derniers paquets)
+                        asyncio.get_running_loop().call_later(6, setattr, self, "_bootstrap", False)
+                    log.debug("Scan ARP terminé : %d adresses sondées", n)
+                else:
+                    log.warning("Scan impossible : %s", self.error)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                self.error = f"Erreur de scan : {e}"
+                log.exception("Erreur de scan")
+            finally:
+                self.scanning = False
+            await hub.publish("scan", self.status())
+            self._scan_now.clear()
+            delay = 30 if self.error else int(db.setting("scan_interval"))
+            try:
+                await asyncio.wait_for(self._scan_now.wait(), timeout=delay)
+            except asyncio.TimeoutError:
+                pass
+
+    # --- résolution des noms -------------------------------------------------
+    async def _resolver_loop(self):
+        # au démarrage : tenter les appareils sans nom
+        for r in await db.all("SELECT id FROM devices WHERE hostname IS NULL"):
+            self._resolve_q.put_nowait(r["id"])
+        while True:
+            did = await self._resolve_q.get()
+            if not db.setting("resolve_hostnames"):
+                continue
+            try:
+                dev = await db.one("SELECT ip, hostname FROM devices WHERE id=?", (did,))
+                if not dev or not dev["ip"]:
+                    continue
+                name = await reverse_dns(dev["ip"])
+                if name and name != dev["hostname"]:
+                    await db.update("devices", did, {"hostname": name})
+                    await hub.publish("device", await device_row(did))
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("Résolution de nom échouée")
+
+    async def resolve_all(self):
+        for r in await db.all("SELECT id FROM devices"):
+            self._resolve_q.put_nowait(r["id"])
+
+
+discovery = Discovery()

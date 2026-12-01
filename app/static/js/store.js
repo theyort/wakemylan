@@ -1,0 +1,236 @@
+// État global, appels API, WebSocket temps réel et utilitaires d'affichage.
+const { reactive } = Vue;
+import { locale } from './i18n.js';
+
+// ---------------------------------------------------------------- API
+export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    credentials: 'same-origin',
+  });
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    store.user = null;
+    location.hash = '#/login';
+    throw new Error('Session expirée');
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* réponse vide */ }
+  if (!res.ok) {
+    let msg = data && data.detail;
+    if (Array.isArray(msg)) msg = msg.map(d => (d.msg || '').replace(/^Value error, /, '')).join(' · ');
+    throw new Error(msg || `Erreur ${res.status}`);
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- état
+export const store = reactive({
+  user: null,
+  setupRequired: false,
+  version: '',
+  ready: false,
+  wsOnline: false,
+  now: Date.now() / 1000,
+  devices: {},        // id -> appareil
+  groups: {},         // id -> groupe de machines
+  monitors: {},       // id -> moniteur
+  events: [],         // derniers événements réseau
+  scan: null,
+  toasts: [],
+});
+
+setInterval(() => { store.now = Date.now() / 1000; }, 5000);
+
+export async function loadAll() {
+  const [devs, mons, dash, groups] = await Promise.all([api('/devices'), api('/monitors'), api('/dashboard'), api('/groups')]);
+  store.devices = Object.fromEntries(devs.map(d => [d.id, d]));
+  store.groups = Object.fromEntries(groups.map(g => [g.id, g]));
+  store.monitors = Object.fromEntries(mons.map(m => [m.id, m]));
+  store.events = dash.events;
+  store.scan = dash.scan;
+}
+
+export async function refreshAuth() {
+  const st = await api('/auth/state');
+  store.user = st.user;
+  if (!st.user) { disconnectWs(); location.hash = '#/login'; return; }
+  await loadAll();
+}
+
+// ---------------------------------------------------------------- rôles
+export const ROLES = {
+  admin: { label: 'Administrateur', rank: 3, desc: 'Tous les droits : utilisateurs, groupes, paramètres, toutes les machines.' },
+  operator: { label: 'Opérateur', rank: 2, desc: 'Réveiller les machines, gérer appareils et moniteurs de son périmètre.' },
+  viewer: { label: 'Lecteur', rank: 1, desc: 'Consultation seule de son périmètre.' },
+};
+/** L'utilisateur connecté a-t-il au moins ce rôle ? */
+export const can = (role) => (ROLES[store.user?.role]?.rank || 0) >= ROLES[role].rank;
+
+export const GROUP_COLORS = ['#16a34a', '#2563eb', '#9333ea', '#db2777', '#ea580c', '#ca8a04', '#0891b2', '#64748b'];
+export const groupColor = (g) => g?.color || '#64748b';
+
+export async function refreshMonitors() {
+  const mons = await api('/monitors');
+  store.monitors = Object.fromEntries(mons.map(m => [m.id, m]));
+}
+
+export function toast(text, kind = 'info', link = null) {
+  const id = Math.random();
+  store.toasts.push({ id, text, kind, link });
+  setTimeout(() => { store.toasts = store.toasts.filter(t => t.id !== id); }, 7000);
+}
+
+// ---------------------------------------------------------------- WebSocket
+let ws = null, wsTimer = null;
+
+export function connectWs() {
+  if (ws) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => { store.wsOnline = true; loadAll().catch(() => {}); };
+  ws.onclose = () => {
+    store.wsOnline = false; ws = null;
+    if (store.user) { clearTimeout(wsTimer); wsTimer = setTimeout(connectWs, 3000); }
+  };
+  ws.onmessage = ev => {
+    try { handle(JSON.parse(ev.data)); } catch (e) { console.error(e); }
+  };
+}
+
+export function disconnectWs() {
+  clearTimeout(wsTimer);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  store.wsOnline = false;
+}
+
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
+
+function handle({ type, data }) {
+  switch (type) {
+    case 'device': {
+      const isNew = !store.devices[data.id];
+      store.devices[data.id] = { ...(store.devices[data.id] || {}), ...data };
+      if (isNew) toast(`Nouvel appareil : ${deviceLabel(data)}`, 'info', `/devices/${data.id}`);
+      break;
+    }
+    case 'device_deleted': delete store.devices[data.id]; break;
+    case 'groups_reload': loadAll(); break;
+    case 'auth_changed': refreshAuth(); break;
+    case 'devices_reload': loadAll(); break;
+    case 'device_event': {
+      const d = store.devices[data.device_id];
+      store.events.unshift({ ...data, label: d ? deviceLabel(d) : '?' });
+      store.events.splice(40);
+      break;
+    }
+    case 'scan': store.scan = data; break;
+    case 'heartbeat': {
+      const m = store.monitors[data.monitor_id];
+      if (!m) { refreshMonitors(); break; }
+      m.status = data.status; m.last_check = data.ts; m.last_latency = data.latency; m.last_msg = data.msg;
+      m.fails = data.fails; m.wol_attempts = data.wol_attempts;
+      m.beats = [...(m.beats || []), { ts: data.ts, status: data.status, latency: data.latency, msg: data.msg }].slice(-60);
+      if (data.previous !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(data.previous)))) {
+        const txt = { 0: 'hors ligne', 1: 'de nouveau en ligne', 4: 'fonctionne partiellement' }[data.status];
+        toast(`${m.name} : ${txt}`, { 0: 'down', 1: 'up', 4: 'partial' }[data.status], `/monitors/${m.id}`);
+      }
+      break;
+    }
+    case 'monitor': store.monitors[data.id] = data; break;
+    case 'monitor_state': if (store.monitors[data.id]) Object.assign(store.monitors[data.id], { status: data.status, last_msg: data.msg }); break;
+    case 'monitor_deleted': delete store.monitors[data.id]; break;
+    case 'wol': toast(`Wake-on-LAN envoyé à ${data.mac} (${data.trigger})`, 'pending'); break;
+    case 'wol_exhausted': toast(`${data.name} : tentatives WoL épuisées, la machine ne se réveille pas`, 'down', `/monitors/${data.monitor_id}`); break;
+  }
+}
+
+// ---------------------------------------------------------------- formatage
+export const STATUS = {
+  1: { cls: 'up', label: 'En ligne' },
+  0: { cls: 'down', label: 'Hors ligne' },
+  2: { cls: 'pending', label: 'En attente' },
+  3: { cls: 'maint', label: 'Maintenance' },
+  4: { cls: 'partial', label: 'Partiel' },
+  [-1]: { cls: '', label: 'Inconnu' },
+};
+export const statusOf = (m) => (m && !m.enabled) ? { cls: '', label: 'En pause' } : (STATUS[m?.status] || STATUS[-1]);
+
+export function deviceLabel(d) {
+  return d.name || shortHost(d.hostname) || d.ip || d.mac;
+}
+export function shortHost(h) {
+  return h ? h.split('.')[0] : '';
+}
+
+export function ago(ts) {
+  if (!ts) return 'jamais';
+  const s = Math.max(0, store.now - ts);
+  if (s < 45) return "à l'instant";
+  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
+  if (s < 86400 * 30) return `il y a ${Math.round(s / 86400)} j`;
+  return dateTime(ts);
+}
+
+export function dateTime(ts) {
+  if (!ts) return '—';
+  return new Date(ts * 1000).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'medium' });
+}
+
+export function duration(s) {
+  s = Math.round(s);
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+  return `${Math.floor(s / 86400)} j ${Math.floor((s % 86400) / 3600)} h`;
+}
+
+export function pct(v) {
+  if (v === null || v === undefined) return '—';
+  const p = v * 100;
+  return (p === 100 ? '100' : p.toFixed(p >= 99 ? 2 : 1)) + ' %';
+}
+
+export function ms(v) {
+  return v === null || v === undefined ? '—' : `${Math.round(v * 10) / 10} ms`;
+}
+
+export function ipKey(ip) {
+  if (!ip) return Infinity;
+  return ip.split('.').reduce((a, n) => a * 256 + Number(n), 0);
+}
+
+export const EVENT_INFO = {
+  new: { icon: '✦', label: 'Nouvel appareil détecté' },
+  online: { icon: '▲', label: 'En ligne' },
+  offline: { icon: '▼', label: 'Hors ligne' },
+  ip_change: { icon: '⇄', label: 'Changement d\'adresse IP' },
+  ip_added: { icon: '+', label: 'Nouvelle adresse IP (en plus de la principale)' },
+};
+
+export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe' };
+
+// règle d'un groupe, en clair
+export function groupRule(m) {
+  const c = m.config || {};
+  const req = (m.members || []).filter(x => x.required).length;
+  const parts = [];
+  if (req) parts.push(`${req} obligatoire(s)`);
+  if ((m.members || []).length > req) {
+    parts.push(`en ligne si ${c.up_min == null ? 'tous les facultatifs' : 'au moins ' + c.up_min + ' facultatif(s)'} répondent`);
+    parts.push(c.down_below === 0 ? 'jamais en défaut à cause des facultatifs'
+      : `en défaut sous ${c.down_below == null ? 'tous les' : c.down_below} facultatif(s)`);
+  }
+  return parts.join(' · ') || 'aucun membre';
+}
+
+// cible lisible d'un moniteur
+export function monitorTarget(m) {
+  if (m.type === 'group') return `${(m.members || []).length} membre(s) · ${groupRule(m)}`;
+  const host = m.device_ip || m.target || '';
+  if (m.type === 'tcp') return `${host}:${m.config?.port ?? '?'}`;
+  if (m.type === 'dns') return `${m.target} (${m.config?.rtype || 'A'}${m.config?.server ? ' @ ' + m.config.server : ''})`;
+  return host;
+}

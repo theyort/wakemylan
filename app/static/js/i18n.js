@@ -1,0 +1,172 @@
+// Traductions. Le français est la langue source : chaque texte français sert de clé dans
+// /static/i18n/<langue>.json. Une clé contenant {0}, {1}… est un motif (texte dynamique).
+//
+// - translateTemplate() traduit les modèles Vue avant leur compilation (texte, title, placeholder) ;
+// - tx() traduit une valeur affichée (messages du serveur, libellés calculés, erreurs) ;
+// - t() traduit une clé et y insère des paramètres.
+// Changer de langue recharge la page (les modèles sont traduits au démarrage).
+
+export const LANGS = { fr: 'Français', en: 'English', de: 'Deutsch', it: 'Italiano', es: 'Español' };
+const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', it: 'it-IT', es: 'es-ES' };
+const STORE_KEY = 'wolw-lang';
+
+let lang = 'fr';
+let dict = {};
+let patterns = [];
+const cache = new Map();
+
+export const currentLang = () => lang;
+export const locale = () => LOCALES[lang] || 'fr-FR';
+
+export function browserLang() {
+  try { const l = localStorage.getItem(STORE_KEY); if (LANGS[l]) return l; } catch (e) { /* stockage indisponible */ }
+  for (const l of navigator.languages || [navigator.language || 'fr']) {
+    const short = String(l).slice(0, 2).toLowerCase();
+    if (LANGS[short]) return short;
+  }
+  return 'fr';
+}
+
+export function rememberLang(l) {
+  try { localStorage.setItem(STORE_KEY, l); } catch (e) { /* stockage indisponible */ }
+}
+
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export async function setupI18n(l) {
+  lang = LANGS[l] ? l : 'fr';
+  document.documentElement.lang = lang;
+  dict = {}; patterns = []; cache.clear();
+  if (lang === 'fr') return;
+  try {
+    const res = await fetch(`/static/i18n/${lang}.json`, { cache: 'no-cache' });
+    dict = await res.json();
+  } catch (e) { console.warn('Traductions indisponibles', e); return; }
+  for (const [k, v] of Object.entries(dict)) {
+    if (!/\{\d+\}/.test(k) || typeof v !== 'string') continue;
+    const order = [];
+    const re = escapeRe(k).replace(/\\\{(\d+)\\\}/g, (_, i) => { order.push(Number(i)); return '([\\s\\S]+?)'; });
+    patterns.push({ key: k, re: new RegExp('^' + re + '$'), out: v, order, weight: k.replace(/\{\d+\}/g, '').length });
+  }
+  patterns.sort((a, b) => b.weight - a.weight);       // motifs les plus précis d'abord
+}
+
+const SEPARATORS = [' — ', ' · ', '\n'];
+const LIST_SEP = ', ';                                  // dernier recours : listes (« lundi, mardi »)
+
+// traduit une valeur affichée : correspondance exacte, puis motif, puis morceau par morceau
+export function tx(value) {
+  if (lang === 'fr' || typeof value !== 'string' || !/[A-Za-zÀ-ÿ]/.test(value)) return value;
+  if (cache.has(value)) return cache.get(value);
+  const out = translate(value);
+  if (cache.size > 5000) cache.clear();
+  cache.set(value, out);
+  return out;
+}
+
+function translate(s) {
+  const trimmed = s.trim();
+  if (!trimmed) return s;
+  const lead = s.slice(0, s.indexOf(trimmed)), trail = s.slice(s.indexOf(trimmed) + trimmed.length);
+  if (dict[trimmed] !== undefined) return lead + dict[trimmed] + trail;
+  const deco = trimmed.match(/^([—·]\s*)(.+?)(\s*[—·])?$/);
+  if (deco && dict[deco[2]] !== undefined) return lead + deco[1] + dict[deco[2]] + (deco[3] || '') + trail;
+  for (const p of patterns) {
+    const m = trimmed.match(p.re);
+    if (m) {
+      const vals = {};
+      p.order.forEach((idx, j) => { vals[idx] = m[j + 1]; });
+      // une valeur ne doit pas déborder sur un séparateur absent du motif lui-même
+      if (Object.values(vals).some(v => SEPARATORS.some(sep => v.includes(sep) && !p.key.includes(sep)))) continue;
+      return lead + p.out.replace(/\{(\d+)\}/g, (_, i) => tx(vals[i] ?? '')) + trail;
+    }
+  }
+  for (const sep of SEPARATORS) {
+    if (trimmed.includes(sep)) return lead + trimmed.split(sep).map(tx).join(sep) + trail;
+  }
+  if (trimmed.includes(LIST_SEP)) {
+    const parts = trimmed.split(LIST_SEP), tr = parts.map(tx);
+    if (tr.some((x, i) => x !== parts[i])) return lead + tr.join(LIST_SEP) + trail;
+  }
+  return s;
+}
+
+// clé statique + paramètres ({0}, {1}… ou {nom})
+export function t(key, params) {
+  let s = lang === 'fr' ? key : (dict[key] ?? key);
+  if (params !== undefined) {
+    const p = Array.isArray(params) || typeof params === 'object' ? params : [params];
+    s = s.replace(/\{(\w+)\}/g, (all, k) => (p[k] !== undefined ? tx(String(p[k])) : all));
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------ modèles Vue
+const TRANSLATABLE_ATTRS = new Set(['title', 'placeholder', 'aria-label']);
+const isText = s => /[A-Za-zÀ-ÿ]{2,}/.test(s);
+const escText = s => s.replace(/</g, '&lt;').replace(/\{\{/g, '{ {');
+const escAttr = s => s.replace(/"/g, '&quot;');
+
+function translateTag(tag) {
+  return tag.replace(/(\s)([:@]?[\w.\-:]+)="([^"]*)"/g, (all, sp, name, val) => {
+    if (TRANSLATABLE_ATTRS.has(name) && isText(val)) return `${sp}${name}="${escAttr(t(val.replace(/\s+/g, ' ').trim()))}"`;
+    if (name.startsWith(':') && TRANSLATABLE_ATTRS.has(name.slice(1))) return `${sp}${name}="$tx(${val})"`;
+    return all;
+  });
+}
+
+// valeurs saisies par l'utilisateur (noms, notes…) : jamais traduites
+const USER_DATA = /(\.(name|title|hostname|username|notes|description|mac|ip|target|device_name|device_ip|monitor_name|device_label)\b|deviceLabel\(|shortHost\()/;
+
+function translateText(chunk, exprs) {
+  // chunk : texte où chaque {{ expr }} est remplacé par {n}
+  const wrap = i => (USER_DATA.test(exprs[i]) ? `{{ ${exprs[i]} }}` : `{{ $tx(${exprs[i]}) }}`);
+  const staticPart = chunk.replace(/\{\d+\}/g, ' ');
+  if (!isText(staticPart)) return chunk.replace(/\{(\d+)\}/g, (_, i) => wrap(i));
+  // séparateurs décoratifs (« — choisir — », « · toutes les … ») : hors de la clé
+  const [, lead, core, trail] = chunk.match(/^([\s—·]*)([\s\S]*?)([\s—·]*)$/);
+  const key = core.replace(/\s+/g, ' ');
+  const tr = dict[key] ?? key;
+  return lead + escText(tr).replace(/\{(\d+)\}/g, (_, i) => (exprs[i] !== undefined ? wrap(i) : `{${i}}`)) + trail;
+}
+
+export function translateTemplate(tpl) {
+  if (lang === 'fr' || typeof tpl !== 'string') return tpl;
+  let out = '', buf = '', exprs = [], i = 0;
+  const n = tpl.length;
+  const flush = () => { if (buf) out += translateText(buf, exprs); buf = ''; exprs = []; };
+  while (i < n) {
+    if (tpl.startsWith('{{', i)) {
+      const j = tpl.indexOf('}}', i + 2);
+      exprs.push(tpl.slice(i + 2, j).trim());
+      buf += `{${exprs.length - 1}}`;
+      i = j + 2;
+    } else if (tpl[i] === '<' && /[A-Za-z/!]/.test(tpl[i + 1] || '')) {
+      flush();
+      let j = i + 1, q = null;
+      for (; j < n; j++) {
+        const c = tpl[j];
+        if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; else if (c === '>') break;
+      }
+      out += translateTag(tpl.slice(i, j + 1));
+      i = j + 1;
+    } else {
+      buf += tpl[i++];
+    }
+  }
+  flush();
+  return out;
+}
+
+// traduit les modèles d'un composant et de ses sous-composants (une seule fois)
+const done = new WeakSet();
+export function localizeComponent(comp) {
+  if (!comp || typeof comp !== 'object' || done.has(comp)) return;
+  done.add(comp);
+  if (typeof comp.template === 'string') comp.template = translateTemplate(comp.template);
+  for (const c of Object.values(comp.components || {})) localizeComponent(c);
+}
+
+// boîtes de dialogue natives traduites
+const nativeConfirm = window.confirm.bind(window);
+window.confirm = msg => nativeConfirm(tx(String(msg)));

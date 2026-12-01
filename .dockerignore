@@ -1,0 +1,9 @@
+.git
+.github
+.venv
+data
+tools
+deploy
+**/__pycache__
+*.db
+*.db-*

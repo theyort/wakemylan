@@ -1,0 +1,2931 @@
+{
+ "&lt;": [
+  "i18n.js"
+ ],
+ "&nbsp;": [
+  "settings.js"
+ ],
+ "&quot;": [
+  "i18n.js"
+ ],
+ "(au lieu d'absent)": [
+  "monitors.js"
+ ],
+ "(décochez pour un certificat auto-signé)": [
+  "monitors.js"
+ ],
+ "(défaut quand tous sont hors ligne)": [
+  "monitors.js"
+ ],
+ "(maintenance)": [
+  "status.html"
+ ],
+ "(obligatoires en ligne ; un obligatoire hors ligne = en défaut)": [
+  "monitors.js"
+ ],
+ "(ou code de secours)": [
+  "settings.js"
+ ],
+ "(prefers-color-scheme: dark)": [
+  "app.js"
+ ],
+ "(sinon, à cocher dans chaque moniteur)": [
+  "notifications.js"
+ ],
+ "+ Ajouter": [
+  "dashboard.js"
+ ],
+ "+ Nouveau canal": [
+  "notifications.js"
+ ],
+ "+ Nouveau groupe": [
+  "devices.js",
+  "groups.js"
+ ],
+ "+ Nouveau moniteur": [
+  "monitors.js"
+ ],
+ "+ Nouvel utilisateur": [
+  "users.js"
+ ],
+ "+ Nouvelle page": [
+  "statuspages.js"
+ ],
+ "+ Planifier une maintenance": [
+  "maintenances.js"
+ ],
+ "+ Surveiller / WoL auto": [
+  "devices.js"
+ ],
+ "+ {0} autres": [
+  "groups.js"
+ ],
+ ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
+  "statuspages.js"
+ ],
+ "0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.": [
+  "settings.js"
+ ],
+ "1883 (8883 avec TLS).": [
+  "settings.js"
+ ],
+ "192.168.1.50 ou serveur.lan": [
+  "monitors.js"
+ ],
+ "8 caractères minimum": [
+  "auth.js"
+ ],
+ "8 caractères minimum.": [
+  "users.js"
+ ],
+ "AAAA": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "ARP": [
+  "mqtt.py"
+ ],
+ "Accepter un certificat auto-signé": [
+  "settings.js"
+ ],
+ "Accès restreint attribué à": [
+  "groups.js"
+ ],
+ "Accès restreint attribué à {0} utilisateur(s)": [
+  "extra"
+ ],
+ "Activer": [
+  "mfa.js",
+  "settings.js"
+ ],
+ "Activez le Wake-on-LAN dans les paramètres du moniteur pour réveiller automatiquement la machine.": [
+  "monitors.js"
+ ],
+ "Activité du réseau": [
+  "dashboard.js"
+ ],
+ "Actuel": [
+  "settings.js"
+ ],
+ "Administrateur": [
+  "store.js"
+ ],
+ "Adresse": [
+  "monitors.js"
+ ],
+ "Adresse IP": [
+  "devices.js"
+ ],
+ "Adresse IP (recherche inverse)": [
+  "monitors.js"
+ ],
+ "Adresse IP / nom d'hôte": [
+  "monitors.js"
+ ],
+ "Adresse IP, ex. votre AdGuard.": [
+  "monitors.js"
+ ],
+ "Adresse MAC": [
+  "devices.js",
+  "monitors.js",
+  "wol.js"
+ ],
+ "Adresse MAC aléatoire (confidentialité)": [
+  "devices.js"
+ ],
+ "Adresse MAC invalide : {0}": [
+  "netutil.py"
+ ],
+ "Adresse MAC à réveiller": [
+  "monitors.js"
+ ],
+ "Adresse de broadcast (facultatif)": [
+  "wol.js"
+ ],
+ "Adresse publique de l'interface (facultatif)": [
+  "settings.js"
+ ],
+ "Adresses IP": [
+  "devices.js"
+ ],
+ "Afficher le temps de réponse": [
+  "statuspages.js"
+ ],
+ "Ajouter": [
+  "statuspages.js"
+ ],
+ "Ajouter aux favoris": [
+  "devices.js"
+ ],
+ "Ajouter des moniteurs →": [
+  "monitors.js"
+ ],
+ "Ajouter un moniteur": [
+  "statuspages.js"
+ ],
+ "Ajoutez ntfy (gratuit, application mobile) ou Pushover pour être prévenu sur votre téléphone.": [
+  "notifications.js"
+ ],
+ "Annuler": [
+  "groups.js",
+  "maintenances.js",
+  "map.js",
+  "mfa.js",
+  "monitors.js",
+  "notifications.js",
+  "settings.js",
+  "statuspages.js",
+  "users.js"
+ ],
+ "Aperçu{0} :": [
+  "monitors.js"
+ ],
+ "Appareil": [
+  "monitors.js"
+ ],
+ "Appareil (facultatif)": [
+  "notifications.js"
+ ],
+ "Appareil connu": [
+  "wol.js"
+ ],
+ "Appareil connu (ne plus le signaler comme nouveau)": [
+  "devices.js"
+ ],
+ "Appareil du réseau": [
+  "monitors.js"
+ ],
+ "Appareil enregistré": [
+  "devices.js"
+ ],
+ "Appareil introuvable": [
+  "api.py"
+ ],
+ "Appareil parent introuvable": [
+  "api.py"
+ ],
+ "Appareils connus": [
+  "settings.js"
+ ],
+ "Appareils en ligne": [
+  "dashboard.js",
+  "mqtt.py"
+ ],
+ "Appareils non reconnus": [
+  "dashboard.js",
+  "mqtt.py"
+ ],
+ "Appareil{0}": [
+  "devices.js"
+ ],
+ "Après N échecs consécutifs": [
+  "monitors.js"
+ ],
+ "Attention : vous allez perdre vos droits d'administrateur.": [
+  "users.js"
+ ],
+ "Attribué à aucun utilisateur restreint": [
+  "groups.js"
+ ],
+ "Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.": [
+  "settings.js"
+ ],
+ "Aucun appareil.": [
+  "devices.js"
+ ],
+ "Aucun autre moniteur : créez d'abord les moniteurs à regrouper.": [
+  "monitors.js"
+ ],
+ "Aucun canal de notification configuré.": [
+  "monitors.js"
+ ],
+ "Aucun canal de notification.": [
+  "notifications.js"
+ ],
+ "Aucun enregistrement {0} pour {1}": [
+  "checks.py"
+ ],
+ "Aucun groupe n'existe encore.": [
+  "users.js"
+ ],
+ "Aucun groupe ne vous est attribué.": [
+  "groups.js"
+ ],
+ "Aucun groupe pour l'instant.": [
+  "groups.js"
+ ],
+ "Aucun membre actif dans ce groupe": [
+  "monitors.py"
+ ],
+ "Aucun membre.": [
+  "monitors.js"
+ ],
+ "Aucun moniteur.": [
+  "dashboard.js",
+  "maintenances.js",
+  "monitors.js"
+ ],
+ "Aucun paquet envoyé pour l'instant.": [
+  "wol.js"
+ ],
+ "Aucun service sur cette page.": [
+  "status.html"
+ ],
+ "Aucun événement pour l'instant.": [
+  "dashboard.js"
+ ],
+ "Aucune": [
+  "settings.js"
+ ],
+ "Aucune adresse MAC configurée pour ce moniteur": [
+  "api.py"
+ ],
+ "Aucune cible (appareil sans adresse IP)": [
+  "monitors.py"
+ ],
+ "Aucune interface réseau active trouvée": [
+  "netutil.py"
+ ],
+ "Aucune machine": [
+  "users.js"
+ ],
+ "Aucune machine dans ce groupe.": [
+  "groups.js"
+ ],
+ "Aucune machine.": [
+  "groups.js"
+ ],
+ "Aucune maintenance planifiée.": [
+  "maintenances.js"
+ ],
+ "Aucune page de statut.": [
+  "statuspages.js"
+ ],
+ "Aucune réponse ARP ({0})": [
+  "monitors.py"
+ ],
+ "Aucune topologie pour l'instant : glissez un appareil de la colonne « Non placés » sur un autre pour commencer.": [
+  "map.js"
+ ],
+ "Authentification requise": [
+  "auth.py"
+ ],
+ "Automatique (route par défaut)": [
+  "settings.js"
+ ],
+ "Basculer clair / sombre": [
+  "app.js"
+ ],
+ "Base de données": [
+  "settings.js"
+ ],
+ "Bearer {0}": [
+  "notify.py"
+ ],
+ "Box, switch ou borne Wi-Fi : sert à dessiner la": [
+  "devices.js"
+ ],
+ "Brancher les {0} appareils non placés sur {1} ?": [
+  "map.js"
+ ],
+ "Branché sur": [
+  "devices.js"
+ ],
+ "Branché sur…": [
+  "map.js"
+ ],
+ "Broker MQTT": [
+  "settings.js"
+ ],
+ "Bucket": [
+  "settings.js"
+ ],
+ "Bucket (ou base de données) non renseigné": [
+  "influx.py"
+ ],
+ "CERTIFICATE_VERIFY_FAILED": [
+  "checks.py"
+ ],
+ "CNAME": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "Canal actif": [
+  "notifications.js"
+ ],
+ "Canal de notification enregistré": [
+  "notifications.js"
+ ],
+ "Canal de notification introuvable": [
+  "api.py"
+ ],
+ "Carte du réseau": [
+  "map.js"
+ ],
+ "Ce choix créerait une boucle dans la topologie du réseau": [
+  "api.py"
+ ],
+ "Ce fichier n'est pas un JSON valide": [
+  "settings.js"
+ ],
+ "Ce fichier n'est pas une sauvegarde WakeMyLAN compatible": [
+  "backup.py"
+ ],
+ "Certains jours": [
+  "maintenances.js"
+ ],
+ "Certificat TLS invalide": [
+  "checks.py"
+ ],
+ "Cet appareil n'est pas surveillé.": [
+  "devices.js"
+ ],
+ "Cet identifiant existe déjà": [
+  "api.py"
+ ],
+ "Cette adresse MAC n'appartient pas à une machine de vos groupes": [
+  "api.py"
+ ],
+ "Cette machine répond sur": [
+  "devices.js"
+ ],
+ "Cette machine répond sur {0} adresses IP": [
+  "extra"
+ ],
+ "Cette page de statut n'existe pas ou n'est plus accessible.": [
+  "status.html"
+ ],
+ "Changement d'adresse IP": [
+  "store.js"
+ ],
+ "Changer de téléphone": [
+  "settings.js"
+ ],
+ "Changer le branchement": [
+  "map.js"
+ ],
+ "Changer le mot de passe": [
+  "settings.js"
+ ],
+ "Chaque code de secours ne fonctionne qu'une seule fois.": [
+  "auth.js"
+ ],
+ "Chaque code ne fonctionne qu'une seule fois.\n\n{0}": [
+  "mfa.js"
+ ],
+ "Chaque jour": [
+  "maintenances.js"
+ ],
+ "Choisir un appareil": [
+  "monitors.js"
+ ],
+ "Choisissez au moins un groupe, ou donnez accès à toutes les machines": [
+  "users.js"
+ ],
+ "Choisissez au moins un jour de la semaine": [
+  "api.py"
+ ],
+ "Choisissez au moins un moniteur (ou « tous les moniteurs »)": [
+  "api.py"
+ ],
+ "Cible": [
+  "monitors.js"
+ ],
+ "Clé :": [
+  "mfa.js"
+ ],
+ "Clé utilisateur": [
+  "notifications.js"
+ ],
+ "Code de l'application d'authentification": [
+  "auth.js"
+ ],
+ "Code de l'application{0}": [
+  "settings.js"
+ ],
+ "Code de secours": [
+  "auth.js"
+ ],
+ "Code inattendu : {0} (attendu {1})": [
+  "checks.py"
+ ],
+ "Code incorrect": [
+  "api.py"
+ ],
+ "Code incorrect ({0} essai(s) restant(s))": [
+  "api.py"
+ ],
+ "Code incorrect : reconnectez-vous": [
+  "api.py"
+ ],
+ "Code incorrect : vérifiez l'heure du téléphone et réessayez": [
+  "api.py"
+ ],
+ "Codes HTTP acceptés": [
+  "monitors.js"
+ ],
+ "Codes HTTP attendus : ex. 200-299 ou 200,301,302": [
+  "checks.py"
+ ],
+ "Codes copiés": [
+  "mfa.js"
+ ],
+ "Commencer": [
+  "mfa.js"
+ ],
+ "Compté dans les seuils ci-dessous": [
+  "monitors.js"
+ ],
+ "Configuration (JSON)": [
+  "settings.js"
+ ],
+ "Configuration importée": [
+  "settings.js"
+ ],
+ "Configuration invalide : {0}": [
+  "monitors.py"
+ ],
+ "Configurer ntfy ou Pushover →": [
+  "monitors.js"
+ ],
+ "Configurez d'abord l'authentification à deux facteurs": [
+  "auth.py"
+ ],
+ "Confirmation": [
+  "auth.js",
+  "settings.js",
+  "users.js"
+ ],
+ "Connecté en tant que": [
+  "settings.js"
+ ],
+ "Connexion MQTT impossible : {0}": [
+  "api.py"
+ ],
+ "Connexion chiffrée (TLS)": [
+  "settings.js"
+ ],
+ "Connexion impossible : {0}": [
+  "checks.py"
+ ],
+ "Connexion impossible à {0} : {1}": [
+  "influx.py"
+ ],
+ "Connexion réussie : {0} points écrits en {1} ms.": [
+  "settings.js"
+ ],
+ "Connexion réussie en {0} ms.": [
+  "settings.js"
+ ],
+ "Conservation des données": [
+  "settings.js"
+ ],
+ "Conservez ces codes de secours": [
+  "mfa.js"
+ ],
+ "Consultation seule de son périmètre.": [
+  "store.js"
+ ],
+ "Content-Disposition": [
+  "settings.js"
+ ],
+ "Content-Type": [
+  "influx.py",
+  "store.js"
+ ],
+ "Copie complète (historique et comptes compris), restaurable en remplaçant": [
+  "settings.js"
+ ],
+ "Copie impossible ici : utilisez « Télécharger »": [
+  "mfa.js"
+ ],
+ "Copier": [
+  "mfa.js",
+  "statuspages.js"
+ ],
+ "Copies présentes :": [
+  "settings.js"
+ ],
+ "Copies quotidiennes conservées": [
+  "settings.js"
+ ],
+ "Couleur": [
+  "groups.js"
+ ],
+ "Couleur attendue au format #rrggbb": [
+  "api.py"
+ ],
+ "Créer": [
+  "users.js"
+ ],
+ "Créer le compte": [
+  "auth.js"
+ ],
+ "Créer un groupe": [
+  "groups.js"
+ ],
+ "Créer un moniteur": [
+  "devices.js"
+ ],
+ "Créez d'abord un groupe": [
+  "users.js"
+ ],
+ "Créez une application sur pushover.net/apps/build.": [
+  "notifications.js"
+ ],
+ "Créé": [
+  "users.js"
+ ],
+ "Côté machine cible, le Wake-on-LAN doit être activé dans le BIOS/UEFI et dans les options de la carte réseau (Windows : « Autoriser ce périphérique à sortir l'ordinateur de la veille », désactiver le « démarrage rapide »). Il fonctionne de façon fiable avec une connexion filaire.": [
+  "wol.js"
+ ],
+ "DATA_DIR": [
+  "config.py"
+ ],
+ "DELETE": [
+  "devices.js",
+  "groups.js",
+  "main.py",
+  "maintenances.js",
+  "monitors.js",
+  "notifications.js",
+  "statuspages.js",
+  "users.js"
+ ],
+ "DENY": [
+  "main.py"
+ ],
+ "DNS": [
+  "mqtt.py",
+  "store.js"
+ ],
+ "Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker : les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.": [
+  "settings.js"
+ ],
+ "Date": [
+  "monitors.js",
+  "wol.js"
+ ],
+ "De": [
+  "maintenances.js",
+  "monitors.js"
+ ],
+ "Dernier scan": [
+  "settings.js"
+ ],
+ "Dernier scan {0}": [
+  "dashboard.js"
+ ],
+ "Dernières données affichées ci-dessous.": [
+  "status.html"
+ ],
+ "Descendre": [
+  "statuspages.js"
+ ],
+ "Description (facultatif)": [
+  "groups.js",
+  "maintenances.js",
+  "statuspages.js"
+ ],
+ "Deutsch": [
+  "i18n.js",
+  "i18n.py"
+ ],
+ "Dim": [
+  "maintenances.js"
+ ],
+ "Disponibilité 24 h": [
+  "monitors.js"
+ ],
+ "Disponibilité 30 j": [
+  "monitors.js"
+ ],
+ "Disponibilité 7 j": [
+  "monitors.js"
+ ],
+ "Droits insuffisants pour cette action": [
+  "access.py"
+ ],
+ "Durée des sessions (jours)": [
+  "settings.js"
+ ],
+ "Début": [
+  "maintenances.js"
+ ],
+ "Déclenchement": [
+  "monitors.js"
+ ],
+ "Déclencheur": [
+  "monitors.js",
+  "wol.js"
+ ],
+ "Déconnexion": [
+  "app.js"
+ ],
+ "Découvert le": [
+  "devices.js"
+ ],
+ "Découverte du réseau": [
+  "settings.js"
+ ],
+ "Découvert{0}": [
+  "devices.js"
+ ],
+ "Délai d'attente (s)": [
+  "monitors.js"
+ ],
+ "Délai dépassé ({0} s)": [
+  "checks.py"
+ ],
+ "Délai dépassé en contactant {0}": [
+  "influx.py"
+ ],
+ "Délai dépassé ou trop d'essais : reconnectez-vous": [
+  "api.py"
+ ],
+ "Délai entre deux réveils (s)": [
+  "monitors.js"
+ ],
+ "Délai entre réveils": [
+  "monitors.js"
+ ],
+ "Déplier": [
+  "map.js",
+  "monitors.js"
+ ],
+ "Déposer ici : appareil non branché (racine)": [
+  "map.js"
+ ],
+ "Déposer ici pour détacher l'appareil": [
+  "map.js"
+ ],
+ "Désactiver": [
+  "settings.js"
+ ],
+ "Effacer la valeur enregistrée ?": [
+  "settings.js"
+ ],
+ "Effacer le mot de passe enregistré": [
+  "settings.js"
+ ],
+ "Effacer le token enregistré": [
+  "settings.js"
+ ],
+ "En attente": [
+  "monitors.js",
+  "store.js",
+  "wol.js"
+ ],
+ "En attente / non vérifié": [
+  "devices.js"
+ ],
+ "En attente du premier résultat d'un membre": [
+  "monitors.py"
+ ],
+ "En dessous : partiel.": [
+  "monitors.js"
+ ],
+ "En défaut": [
+  "monitors.js"
+ ],
+ "En défaut si moins de … facultatifs répondent": [
+  "monitors.js"
+ ],
+ "En ligne": [
+  "devices.js",
+  "monitors.js",
+  "store.js"
+ ],
+ "En ligne si au moins … facultatifs répondent": [
+  "monitors.js"
+ ],
+ "En pause": [
+  "store.js"
+ ],
+ "English": [
+  "i18n.js",
+  "i18n.py"
+ ],
+ "Enregistrer": [
+  "devices.js",
+  "groups.js",
+  "maintenances.js",
+  "monitors.js",
+  "notifications.js",
+  "settings.js",
+  "statuspages.js",
+  "users.js"
+ ],
+ "Envoi…": [
+  "notifications.js"
+ ],
+ "Envoyer le paquet magique": [
+  "wol.js"
+ ],
+ "Envoyer les métriques vers InfluxDB": [
+  "settings.js"
+ ],
+ "Envoyer un Wake-on-LAN": [
+  "devices.js"
+ ],
+ "Envoyer un Wake-on-LAN aux {0} machine(s) hors ligne du groupe « {1} » ?": [
+  "devices.js",
+  "groups.js"
+ ],
+ "Envoyer un test": [
+  "notifications.js"
+ ],
+ "Erreur": [
+  "settings.js"
+ ],
+ "Erreur DNS : {0}": [
+  "checks.py"
+ ],
+ "Erreur HTTP : {0}": [
+  "checks.py"
+ ],
+ "Erreur de scan : {0}": [
+  "discovery.py"
+ ],
+ "Erreur interne : {0}": [
+  "monitors.py"
+ ],
+ "Erreur ping : {0}": [
+  "monitors.py"
+ ],
+ "Erreur {0}": [
+  "settings.js",
+  "store.js"
+ ],
+ "Español": [
+  "i18n.js",
+  "i18n.py"
+ ],
+ "Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.": [
+  "maintenances.js"
+ ],
+ "Export InfluxDB": [
+  "settings.js"
+ ],
+ "Fabricant": [
+  "devices.js"
+ ],
+ "Fabricant{0}": [
+  "devices.js"
+ ],
+ "Facultatif": [
+  "monitors.js"
+ ],
+ "Facultatif pour InfluxDB 3.": [
+  "settings.js"
+ ],
+ "Fait partie du groupe (facultatif)": [
+  "monitors.js"
+ ],
+ "Favori": [
+  "devices.js"
+ ],
+ "Favoris": [
+  "devices.js"
+ ],
+ "Favoris uniquement": [
+  "settings.js"
+ ],
+ "Fin": [
+  "maintenances.js"
+ ],
+ "Fin prévue : {0}": [
+  "maintenances.js"
+ ],
+ "Français": [
+  "i18n.js",
+  "i18n.py"
+ ],
+ "Fréquence": [
+  "monitors.js"
+ ],
+ "GET": [
+  "checks.py",
+  "monitors.js",
+  "store.js"
+ ],
+ "Glisser pour brancher ailleurs": [
+  "map.js"
+ ],
+ "Glisser sur l'appareil auquel il est branché": [
+  "map.js"
+ ],
+ "Glissez un appareil (poignée ⠿) sur celui auquel il est branché : box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.": [
+  "map.js"
+ ],
+ "Groupe": [
+  "groups.js",
+  "store.js"
+ ],
+ "Groupe (service)": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py"
+ ],
+ "Groupe enregistré": [
+  "groups.js"
+ ],
+ "Groupe introuvable": [
+  "api.py",
+  "groups.js"
+ ],
+ "Groupe parent (facultatif)": [
+  "monitors.js"
+ ],
+ "Groupe vide : ajoutez des moniteurs": [
+  "monitors.py"
+ ],
+ "Groupes": [
+  "devices.js"
+ ],
+ "Groupes de machines": [
+  "groups.js"
+ ],
+ "Générer": [
+  "settings.js"
+ ],
+ "Générer un nouveau lien ? L'ancien lien cessera immédiatement de fonctionner.": [
+  "statuspages.js"
+ ],
+ "HEAD": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "HOST": [
+  "config.py"
+ ],
+ "HTTP {0}": [
+  "influx.py"
+ ],
+ "HTTP(S)": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "Heure attendue au format HH:MM": [
+  "api.py"
+ ],
+ "Heures de début et de fin attendues au format HH:MM": [
+  "api.py"
+ ],
+ "Historique": [
+  "devices.js"
+ ],
+ "Historique des moniteurs (jours)": [
+  "settings.js"
+ ],
+ "Home Assistant": [
+  "mqtt.py"
+ ],
+ "Home Assistant (MQTT)": [
+  "settings.js"
+ ],
+ "Hors ligne": [
+  "components.js",
+  "devices.js",
+  "store.js"
+ ],
+ "Hors ligne = groupe en défaut": [
+  "monitors.js"
+ ],
+ "Hors ligne après (s)": [
+  "settings.js"
+ ],
+ "Hors ligne si aucune réponse ne contient ce texte.": [
+  "monitors.js"
+ ],
+ "Hors ligne si le mot-clé est": [
+  "monitors.js"
+ ],
+ "Hors service": [
+  "status.html"
+ ],
+ "INTEGER NOT NULL DEFAULT 0": [
+  "db.py"
+ ],
+ "INTEGER NOT NULL DEFAULT 1": [
+  "db.py"
+ ],
+ "INTEGER REFERENCES devices(id) ON DELETE SET NULL": [
+  "db.py"
+ ],
+ "INTEGER REFERENCES monitors(id) ON DELETE SET NULL": [
+  "db.py"
+ ],
+ "IP{0}": [
+  "devices.js"
+ ],
+ "Identifiant": [
+  "auth.js",
+  "users.js"
+ ],
+ "Identifiant SQL refusé : {0}": [
+  "db.py"
+ ],
+ "Identifiant et mot de passe obligatoires": [
+  "api.py"
+ ],
+ "Identifiant ou mot de passe incorrect": [
+  "api.py"
+ ],
+ "Il vous reste peu de codes de secours : générez-en de nouveaux.": [
+  "settings.js"
+ ],
+ "Import terminé :": [
+  "settings.js"
+ ],
+ "Importance dans ce groupe": [
+  "monitors.js"
+ ],
+ "Importer « {0} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.": [
+  "settings.js"
+ ],
+ "Importé sans son jeton : ressaisissez-le puis réactivez le canal": [
+  "backup.py"
+ ],
+ "Impossible de charger la page (erreur {0}).": [
+  "status.html"
+ ],
+ "Impossible de retirer le rôle du dernier administrateur": [
+  "api.py"
+ ],
+ "Impossible de scanner ? Saisir la clé à la main": [
+  "mfa.js"
+ ],
+ "Impossible de supprimer le dernier administrateur": [
+  "api.py"
+ ],
+ "Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)": [
+  "settings.js"
+ ],
+ "Inconnu": [
+  "devices.js",
+  "status.html",
+  "store.js"
+ ],
+ "Indiquez un début et une fin (la fin après le début)": [
+  "api.py"
+ ],
+ "Indiquez un sujet (topic) ntfy, sans « / »": [
+  "notify.py"
+ ],
+ "Indiquez une cible (IP / nom d'hôte) ou un appareil": [
+  "api.py"
+ ],
+ "InfluxDB 1.x": [
+  "settings.js"
+ ],
+ "InfluxDB 2.x / 3.x": [
+  "settings.js"
+ ],
+ "Interface": [
+  "settings.js"
+ ],
+ "Interface réseau": [
+  "settings.js"
+ ],
+ "Interface surveillée": [
+  "settings.js"
+ ],
+ "Intervalle (s)": [
+  "monitors.js"
+ ],
+ "Intervalle des instantanés (s)": [
+  "settings.js"
+ ],
+ "Intervalle entre deux scans (s)": [
+  "settings.js"
+ ],
+ "Italiano": [
+  "i18n.js",
+  "i18n.py"
+ ],
+ "J'ai conservé mes codes": [
+  "mfa.js",
+  "settings.js"
+ ],
+ "Jeton d'accès (facultatif)": [
+  "notifications.js"
+ ],
+ "Jeton d'application": [
+  "notifications.js"
+ ],
+ "Jeu": [
+  "maintenances.js"
+ ],
+ "Journal des réveils": [
+  "wol.js"
+ ],
+ "L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.": [
+  "monitors.js"
+ ],
+ "L'URL InfluxDB doit commencer par http:// ou https://": [
+  "api.py"
+ ],
+ "L'URL doit commencer par http:// ou https://": [
+  "api.py",
+  "influx.py"
+ ],
+ "L'administrateur l'impose pour votre rôle : configurez-la pour continuer.": [
+  "mfa.js"
+ ],
+ "L'adresse du serveur ntfy doit commencer par http:// ou https://": [
+  "notify.py"
+ ],
+ "L'adresse publique doit commencer par http:// ou https://": [
+  "api.py"
+ ],
+ "L'interface {0} n'a pas d'adresse IPv4": [
+  "netutil.py"
+ ],
+ "L'intervalle d'export InfluxDB doit être d'au moins 10 s": [
+  "api.py"
+ ],
+ "L'intervalle de scan doit être d'au moins 30 s": [
+  "api.py"
+ ],
+ "L'utilisateur ne verra ni ne pourra réveiller que les machines de ces groupes.": [
+  "users.js"
+ ],
+ "La MFA est obligatoire pour votre rôle : un administrateur peut la réinitialiser": [
+  "api.py"
+ ],
+ "La MFA n'est pas activée": [
+  "api.py"
+ ],
+ "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
+  "notify.py"
+ ],
+ "La plage horaire WoL doit avoir un début et une fin": [
+  "api.py"
+ ],
+ "La vérification en deux étapes demande, en plus du mot de passe, un code à 6 chiffres généré par une application sur votre téléphone : Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…": [
+  "mfa.js"
+ ],
+ "Laisser le temps à la machine de démarrer.": [
+  "monitors.js"
+ ],
+ "Laisser vide pour ne pas changer": [
+  "users.js"
+ ],
+ "Langue": [
+  "auth.js",
+  "settings.js"
+ ],
+ "Langue de l'interface": [
+  "settings.js"
+ ],
+ "Langue des notifications (ntfy, Pushover)": [
+  "settings.js"
+ ],
+ "Langue non prise en charge": [
+  "api.py"
+ ],
+ "Latence (ms)": [
+  "components.js"
+ ],
+ "Le canal « {0} » fonctionne.": [
+  "api.py"
+ ],
+ "Le changer déconnecte l'utilisateur.": [
+  "users.js"
+ ],
+ "Le compte administrateur existe déjà": [
+  "api.py"
+ ],
+ "Le délai hors ligne doit être d'au moins 60 s": [
+  "api.py"
+ ],
+ "Le moniteur parent doit être un groupe": [
+  "api.py"
+ ],
+ "Le mot de passe doit faire au moins 8 caractères": [
+  "api.py"
+ ],
+ "Le nom du groupe est obligatoire": [
+  "api.py"
+ ],
+ "Le nombre de sauvegardes conservées doit être entre 0 et 365": [
+  "api.py"
+ ],
+ "Le paquet part toujours vers le broadcast du réseau local et 255.255.255.255, ainsi qu'en trame Ethernet brute.": [
+  "wol.js"
+ ],
+ "Le port MQTT doit être entre 1 et 65535": [
+  "api.py"
+ ],
+ "Le port TCP doit être entre 1 et 65535": [
+  "checks.py"
+ ],
+ "Le serveur DNS doit être une adresse IP": [
+  "checks.py"
+ ],
+ "Le serveur DNS ne répond pas ({0})": [
+  "checks.py"
+ ],
+ "Le seuil « en défaut » ne peut pas dépasser le seuil « en ligne »": [
+  "checks.py"
+ ],
+ "Lecteur": [
+  "store.js"
+ ],
+ "Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.": [
+  "settings.js"
+ ],
+ "Les groupes servent à classer les machines (bureau, serveurs, salle informatique…), à les réveiller toutes d'un coup et à limiter ce que chaque utilisateur voit.": [
+  "groups.js"
+ ],
+ "Les mots de passe ne correspondent pas": [
+  "auth.js",
+  "settings.js",
+  "users.js"
+ ],
+ "Les seuils de membres doivent être entre 0 et 1000": [
+  "checks.py"
+ ],
+ "Les voir": [
+  "groups.js"
+ ],
+ "Lien copié": [
+  "statuspages.js"
+ ],
+ "Lien sélectionné : Ctrl+C pour le copier": [
+  "statuspages.js"
+ ],
+ "Limiter à une plage horaire": [
+  "monitors.js"
+ ],
+ "Lun": [
+  "maintenances.js"
+ ],
+ "MAC aléatoire": [
+  "discovery.py"
+ ],
+ "MAC{0}": [
+  "devices.js"
+ ],
+ "MFA": [
+  "users.js"
+ ],
+ "MFA réinitialisée": [
+  "users.js"
+ ],
+ "MX": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "Machine": [
+  "wol.js"
+ ],
+ "Machines ({0})": [
+  "groups.js"
+ ],
+ "Machines accessibles": [
+  "users.js"
+ ],
+ "Machines du réseau exposées": [
+  "settings.js"
+ ],
+ "Maintenance": [
+  "status.html",
+  "store.js"
+ ],
+ "Maintenance : {0}": [
+  "extra",
+  "monitors.py"
+ ],
+ "Maintenance active": [
+  "maintenances.js"
+ ],
+ "Maintenance en cours": [
+  "status.html"
+ ],
+ "Maintenance enregistrée": [
+  "maintenances.js"
+ ],
+ "Maintenance introuvable": [
+  "api.py"
+ ],
+ "Maintenances": [
+  "maintenances.js"
+ ],
+ "Mar": [
+  "maintenances.js"
+ ],
+ "Marquer les {0} appareils non reconnus comme connus ?": [
+  "devices.js"
+ ],
+ "Masqué (MAC aléatoire)": [
+  "devices.js"
+ ],
+ "Membres ({0}) — importance dans le groupe": [
+  "monitors.js"
+ ],
+ "Membres du groupe": [
+  "monitors.js"
+ ],
+ "Membres en maintenance ou en pause : ignorés. Un membre « partiel » compte comme en ligne.": [
+  "monitors.js"
+ ],
+ "Mer": [
+  "maintenances.js"
+ ],
+ "Mis à jour le {0}": [
+  "status.html"
+ ],
+ "Mo": [
+  "settings.js"
+ ],
+ "Modifier": [
+  "users.js"
+ ],
+ "Modifier la maintenance": [
+  "maintenances.js"
+ ],
+ "Modifier la page": [
+  "statuspages.js"
+ ],
+ "Modifier le canal": [
+  "notifications.js"
+ ],
+ "Modifier le groupe": [
+  "groups.js"
+ ],
+ "Modifier le moniteur": [
+  "monitors.js"
+ ],
+ "Modifier {0}": [
+  "extra"
+ ],
+ "Mon compte": [
+  "app.js",
+  "settings.js"
+ ],
+ "Moniteur": [
+  "mqtt.py"
+ ],
+ "Moniteur actif": [
+  "monitors.js"
+ ],
+ "Moniteur enregistré": [
+  "monitors.js"
+ ],
+ "Moniteur hors ligne / de nouveau en ligne": [
+  "notifications.js"
+ ],
+ "Moniteur introuvable": [
+  "api.py"
+ ],
+ "Moniteurs": [
+  "dashboard.js",
+  "devices.js",
+  "monitors.js"
+ ],
+ "Moniteurs affichés": [
+  "statuspages.js"
+ ],
+ "Moniteurs concernés": [
+  "maintenances.js"
+ ],
+ "Moniteurs hors ligne": [
+  "mqtt.py"
+ ],
+ "Monter": [
+  "statuspages.js"
+ ],
+ "Mot de passe": [
+  "auth.js",
+  "notifications.js",
+  "settings.js",
+  "users.js"
+ ],
+ "Mot de passe ({0})": [
+  "settings.js"
+ ],
+ "Mot de passe actuel incorrect": [
+  "api.py"
+ ],
+ "Mot de passe incorrect": [
+  "api.py"
+ ],
+ "Mot de passe modifié": [
+  "settings.js"
+ ],
+ "Mot-clé (facultatif)": [
+  "monitors.js"
+ ],
+ "Moteur ARP inactif": [
+  "monitors.py",
+  "netutil.py"
+ ],
+ "Moyenne (24 h)": [
+  "monitors.js"
+ ],
+ "Méthode": [
+  "monitors.js"
+ ],
+ "Méthode HTTP non prise en charge": [
+  "checks.py"
+ ],
+ "NS": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "NULL": [
+  "access.py"
+ ],
+ "Nom": [
+  "devices.js",
+  "groups.js",
+  "monitors.js",
+  "notifications.js"
+ ],
+ "Nom d'hôte": [
+  "devices.js"
+ ],
+ "Nom public (par défaut :": [
+  "statuspages.js"
+ ],
+ "Nom à résoudre": [
+  "monitors.js"
+ ],
+ "Non placés": [
+  "map.js"
+ ],
+ "Non reconnus": [
+  "devices.js"
+ ],
+ "Non vérifié": [
+  "wol.js"
+ ],
+ "Notes": [
+  "devices.js"
+ ],
+ "Notification de test envoyée": [
+  "notifications.js"
+ ],
+ "Notifications": [
+  "app.js",
+  "monitors.js",
+  "notifications.js"
+ ],
+ "Nouveau": [
+  "settings.js"
+ ],
+ "Nouveau canal": [
+  "notifications.js"
+ ],
+ "Nouveau groupe": [
+  "groups.js"
+ ],
+ "Nouveau lien généré": [
+  "statuspages.js"
+ ],
+ "Nouveau moniteur": [
+  "monitors.js"
+ ],
+ "Nouveau mot de passe": [
+  "users.js"
+ ],
+ "Nouveaux codes de secours": [
+  "settings.js"
+ ],
+ "Nouveaux codes de secours (les anciens ne fonctionnent plus). Conservez-les en lieu sûr :": [
+  "settings.js"
+ ],
+ "Nouveaux essais avant « hors ligne »": [
+  "monitors.js"
+ ],
+ "Nouvel appareil : {0}": [
+  "store.js"
+ ],
+ "Nouvel appareil détecté": [
+  "store.js"
+ ],
+ "Nouvel appareil détecté sur le réseau": [
+  "notifications.js"
+ ],
+ "Nouvel utilisateur": [
+  "users.js"
+ ],
+ "Nouvelle adresse IP (en plus de la principale)": [
+  "store.js"
+ ],
+ "Nouvelle maintenance": [
+  "maintenances.js"
+ ],
+ "Nouvelle page de statut": [
+  "statuspages.js"
+ ],
+ "Obligatoire": [
+  "monitors.js"
+ ],
+ "Obligatoire : s'il est hors ligne, le groupe est en défaut. Facultatif : compté dans les seuils ci-dessous. Un moniteur n'appartient qu'à un seul groupe.": [
+  "monitors.js"
+ ],
+ "Opérateur": [
+  "store.js"
+ ],
+ "Opérationnel": [
+  "status.html"
+ ],
+ "Organisation": [
+  "settings.js"
+ ],
+ "Origine de la requête refusée": [
+  "main.py"
+ ],
+ "Ouvrez un appareil dans": [
+  "dashboard.js"
+ ],
+ "Ouvrir WakeMyLAN": [
+  "notify.py"
+ ],
+ "Ouvrir ↗": [
+  "statuspages.js"
+ ],
+ "PATCH": [
+  "devices.js",
+  "main.py",
+  "map.js"
+ ],
+ "PORT": [
+  "config.py"
+ ],
+ "POST": [
+  "app.js",
+  "auth.js",
+  "checks.py",
+  "dashboard.js",
+  "devices.js",
+  "groups.js",
+  "main.py",
+  "maintenances.js",
+  "mfa.js",
+  "monitors.js",
+  "notifications.js",
+  "settings.js",
+  "statuspages.js",
+  "users.js",
+  "wol.js"
+ ],
+ "PRESS": [
+  "mqtt.py"
+ ],
+ "PTR": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "PUT": [
+  "auth.js",
+  "groups.js",
+  "main.py",
+  "maintenances.js",
+  "monitors.js",
+  "notifications.js",
+  "settings.js",
+  "statuspages.js",
+  "users.js"
+ ],
+ "Page accessible": [
+  "statuspages.js"
+ ],
+ "Page de statut enregistrée": [
+  "statuspages.js"
+ ],
+ "Page de statut introuvable": [
+  "api.py"
+ ],
+ "Pages de statut": [
+  "statuspages.js"
+ ],
+ "Panne générale": [
+  "status.html"
+ ],
+ "Paquet magique envoyé à {0}": [
+  "wol.js"
+ ],
+ "Par groupe": [
+  "map.js"
+ ],
+ "Paramètres": [
+  "app.js",
+  "settings.js"
+ ],
+ "Paramètres enregistrés": [
+  "settings.js"
+ ],
+ "Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.": [
+  "settings.js"
+ ],
+ "Partiel": [
+  "monitors.js",
+  "status.html",
+  "store.js"
+ ],
+ "Pas de réponse au ping ({0})": [
+  "monitors.py"
+ ],
+ "Passerelle": [
+  "settings.js"
+ ],
+ "Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.": [
+  "maintenances.js"
+ ],
+ "Permission refusée pour la socket ARP brute : le service doit avoir la capacité CAP_NET_RAW": [
+  "discovery.py"
+ ],
+ "Personnaliser": [
+  "devices.js"
+ ],
+ "Perturbations sur certains services": [
+  "status.html"
+ ],
+ "Perturbé": [
+  "status.html"
+ ],
+ "Peut passer minuit (23:00 → 07:00 : le jour coché est celui du début). Même heure de début et de fin = toute la journée.": [
+  "maintenances.js"
+ ],
+ "Peut passer minuit (ex. 22:00 → 06:00).": [
+  "monitors.js"
+ ],
+ "Ping": [
+  "mqtt.py",
+  "store.js"
+ ],
+ "Ping (ICMP)": [
+  "monitors.js",
+  "monitors.py"
+ ],
+ "Plage horaire": [
+  "monitors.js"
+ ],
+ "Plages ou liste : 200-299, 301, 401…": [
+  "monitors.js"
+ ],
+ "Ponctuelle": [
+  "maintenances.js"
+ ],
+ "Port": [
+  "monitors.js",
+  "settings.js"
+ ],
+ "Port / SSID (facultatif)": [
+  "devices.js"
+ ],
+ "Port TCP": [
+  "monitors.js",
+  "monitors.py",
+  "store.js"
+ ],
+ "Port TCP invalide": [
+  "checks.py"
+ ],
+ "Port {0} : délai dépassé": [
+  "checks.py"
+ ],
+ "Port {0} fermé ({1})": [
+  "checks.py"
+ ],
+ "Port {0} ouvert": [
+  "checks.py"
+ ],
+ "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
+  "monitors.js"
+ ],
+ "Pour tous les moniteurs": [
+  "notifications.js"
+ ],
+ "Première utilisation : créez le compte administrateur.": [
+  "auth.js"
+ ],
+ "Prochaine : {0}": [
+  "maintenances.js"
+ ],
+ "Préfixe InfluxDB : lettres, chiffres et _ uniquement (32 max.)": [
+  "api.py"
+ ],
+ "Préfixe de découverte": [
+  "settings.js"
+ ],
+ "Préfixe des mesures": [
+  "settings.js"
+ ],
+ "Présence ARP": [
+  "monitors.js",
+  "store.js"
+ ],
+ "Présence ARP (fonctionne même si le ping est bloqué)": [
+  "monitors.py"
+ ],
+ "Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.": [
+  "settings.js"
+ ],
+ "Présent sur le réseau ({0})": [
+  "monitors.py"
+ ],
+ "Publier vers Home Assistant par MQTT (auto-découverte)": [
+  "settings.js"
+ ],
+ "Pushover": [
+  "notifications.js",
+  "notify.py"
+ ],
+ "Rechercher (nom, IP, MAC, fabricant…)": [
+  "devices.js",
+  "groups.js"
+ ],
+ "Rechercher…": [
+  "map.js",
+  "monitors.js"
+ ],
+ "Recommencez la configuration (aucun secret en attente)": [
+  "api.py"
+ ],
+ "Reconnectez-vous": [
+  "api.py"
+ ],
+ "Reconnexion…": [
+  "app.js"
+ ],
+ "Relancer la résolution des noms": [
+  "settings.js"
+ ],
+ "Renseignez l'URL d'InfluxDB": [
+  "api.py"
+ ],
+ "Renseignez l'adresse du broker MQTT": [
+  "mqtt.py"
+ ],
+ "Replier": [
+  "map.js",
+  "monitors.js"
+ ],
+ "Retirer": [
+  "statuspages.js"
+ ],
+ "Retirer des favoris": [
+  "devices.js"
+ ],
+ "Réinitialiser": [
+  "users.js"
+ ],
+ "Réinitialiser la vérification en deux étapes de « {0} » ? Ses sessions seront fermées ; il pourra se reconnecter avec son seul mot de passe (et devra reconfigurer la MFA si elle est obligatoire).": [
+  "users.js"
+ ],
+ "Répond au ping ({0})": [
+  "monitors.py"
+ ],
+ "Réponse actuelle": [
+  "monitors.js"
+ ],
+ "Réponse attendue (facultatif)": [
+  "monitors.js"
+ ],
+ "Réseau": [
+  "dashboard.js",
+  "devices.js"
+ ],
+ "Résolution DNS": [
+  "monitors.js",
+  "monitors.py"
+ ],
+ "Résolution des noms relancée": [
+  "settings.js"
+ ],
+ "Résoudre les noms d'hôtes (DNS inverse)": [
+  "settings.js"
+ ],
+ "Résultat": [
+  "monitors.js",
+  "wol.js"
+ ],
+ "Réveil Wake-on-LAN par le watchdog (et échec du réveil)": [
+  "notifications.js"
+ ],
+ "Réveil manuel": [
+  "wol.js"
+ ],
+ "Réveil réussi": [
+  "devices.js"
+ ],
+ "Réveiller": [
+  "devices.js",
+  "monitors.js",
+  "mqtt.py"
+ ],
+ "Réveiller ({0})": [
+  "groups.js"
+ ],
+ "Réveiller automatiquement la machine quand elle ne répond plus": [
+  "monitors.js"
+ ],
+ "Réveiller le groupe ({0})": [
+  "devices.js"
+ ],
+ "Réveiller les machines, gérer appareils et moniteurs de son périmètre.": [
+  "store.js"
+ ],
+ "Réveillé": [
+  "monitors.js",
+  "wol.js"
+ ],
+ "Réveils WoL": [
+  "devices.js"
+ ],
+ "Réveils WoL (24 h)": [
+  "dashboard.js"
+ ],
+ "Rôle": [
+  "users.js"
+ ],
+ "Rôle inconnu": [
+  "api.py"
+ ],
+ "Rôle inconnu dans la MFA obligatoire": [
+  "api.py"
+ ],
+ "S'applique à votre compte, sur tous vos appareils.": [
+  "settings.js"
+ ],
+ "SOA": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "SRV": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "Saisie manuelle": [
+  "wol.js"
+ ],
+ "Saisissez le code affiché par l'application": [
+  "mfa.js"
+ ],
+ "Sam": [
+  "maintenances.js"
+ ],
+ "Sans effet": [
+  "devices.js",
+  "monitors.js",
+  "wol.js"
+ ],
+ "Sans groupe": [
+  "devices.js",
+  "map.js"
+ ],
+ "Sauvegarde": [
+  "settings.js"
+ ],
+ "Scan ARP actif de tout le sous-réseau.": [
+  "settings.js"
+ ],
+ "Scan en cours…": [
+  "dashboard.js",
+  "devices.js"
+ ],
+ "Scanner le réseau": [
+  "mqtt.py"
+ ],
+ "Scannez ce QR code avec l'application.": [
+  "mfa.js"
+ ],
+ "Se connecter": [
+  "auth.js"
+ ],
+ "Se déconnecter": [
+  "mfa.js"
+ ],
+ "Sert à mettre un lien cliquable dans les notifications ntfy et Pushover.": [
+  "settings.js"
+ ],
+ "Serveur": [
+  "notifications.js"
+ ],
+ "Serveur DNS (facultatif)": [
+  "monitors.js"
+ ],
+ "Service": [
+  "notifications.js"
+ ],
+ "Service démarré depuis": [
+  "settings.js"
+ ],
+ "Session expirée": [
+  "store.js"
+ ],
+ "Seuil de membres invalide": [
+  "checks.py"
+ ],
+ "Seul un administrateur peut changer les groupes d'une machine": [
+  "api.py"
+ ],
+ "Seul un compte sans restriction peut viser tous les moniteurs": [
+  "api.py"
+ ],
+ "Seulement les machines de certains groupes": [
+  "users.js"
+ ],
+ "Seulement les machines du groupe": [
+  "groups.js"
+ ],
+ "Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».": [
+  "monitors.js"
+ ],
+ "Socket ARP impossible sur {0} : {1}": [
+  "discovery.py"
+ ],
+ "Son (facultatif)": [
+  "notifications.js"
+ ],
+ "Suivre les redirections": [
+  "monitors.js"
+ ],
+ "Sujet (topic)": [
+  "notifications.js"
+ ],
+ "Sujet MQTT invalide : lettres, chiffres, - _ et / uniquement": [
+  "api.py"
+ ],
+ "Sujet de base": [
+  "settings.js"
+ ],
+ "Supprimer": [
+  "devices.js",
+  "maintenances.js",
+  "monitors.js",
+  "notifications.js",
+  "statuspages.js",
+  "users.js"
+ ],
+ "Supprimer cet appareil ? Il réapparaîtra comme nouveau s'il est de nouveau détecté.": [
+  "devices.js"
+ ],
+ "Supprimer l'utilisateur « {0} » ? Ses sessions ouvertes seront fermées.": [
+  "users.js"
+ ],
+ "Supprimer la maintenance « {0} » ?": [
+  "maintenances.js"
+ ],
+ "Supprimer la page « {0} » ?": [
+  "statuspages.js"
+ ],
+ "Supprimer le canal « {0} » ?": [
+  "notifications.js"
+ ],
+ "Supprimer le groupe": [
+  "groups.js"
+ ],
+ "Supprimer le groupe « {0} » ? Les machines ne sont pas supprimées, et les utilisateurs limités à ce groupe n'y auront plus accès.": [
+  "groups.js"
+ ],
+ "Supprimer le moniteur « {0} » et son historique ?": [
+  "monitors.js"
+ ],
+ "Sur ntfy.sh, choisissez un nom difficile à deviner : le sujet sert de mot de passe.": [
+  "notifications.js"
+ ],
+ "Surveillance réseau et Wake-on-LAN": [
+  "mqtt.py"
+ ],
+ "Système": [
+  "settings.js"
+ ],
+ "Sécurité": [
+  "settings.js"
+ ],
+ "TCP": [
+  "mqtt.py"
+ ],
+ "TEXT": [
+  "db.py"
+ ],
+ "TEXT NOT NULL DEFAULT 'viewer'": [
+  "db.py"
+ ],
+ "TXT": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "Tableau de bord": [
+  "dashboard.js"
+ ],
+ "Temps de réponse": [
+  "monitors.js",
+  "mqtt.py"
+ ],
+ "Temps réel connecté": [
+  "app.js"
+ ],
+ "Tentatives max.": [
+  "monitors.js"
+ ],
+ "Tentatives maximum": [
+  "monitors.js"
+ ],
+ "Test en cours…": [
+  "settings.js"
+ ],
+ "Tester la connexion": [
+  "settings.js"
+ ],
+ "Titre": [
+  "maintenances.js",
+  "statuspages.js"
+ ],
+ "Token avec droit d'écriture": [
+  "settings.js"
+ ],
+ "Token d'API": [
+  "settings.js"
+ ],
+ "Token {0}": [
+  "influx.py"
+ ],
+ "Topologie": [
+  "map.js"
+ ],
+ "Tous": [
+  "devices.js"
+ ],
+ "Tous les appareils": [
+  "settings.js"
+ ],
+ "Tous les appareils sont placés. 🎉": [
+  "map.js"
+ ],
+ "Tous les droits : utilisateurs, groupes, paramètres, toutes les machines.": [
+  "store.js"
+ ],
+ "Tous les groupes": [
+  "devices.js"
+ ],
+ "Tous les membres actifs sont en maintenance ({0})": [
+  "monitors.py"
+ ],
+ "Tous les membres sont obligatoires : le groupe est en défaut dès qu'un seul est hors ligne.": [
+  "monitors.js"
+ ],
+ "Tous les moniteurs": [
+  "maintenances.js"
+ ],
+ "Tous les services fonctionnent": [
+  "status.html"
+ ],
+ "Tout brancher sur la box": [
+  "map.js"
+ ],
+ "Tout cocher": [
+  "groups.js"
+ ],
+ "Tout décocher": [
+  "groups.js"
+ ],
+ "Toutes les machines": [
+  "users.js"
+ ],
+ "Toutes les machines du réseau": [
+  "users.js"
+ ],
+ "Toutes les machines sont en ligne": [
+  "groups.js"
+ ],
+ "Traductions indisponibles": [
+  "i18n.js"
+ ],
+ "TreeNode": [
+  "map.js"
+ ],
+ "Trop de tentatives : réessayez dans {0} s": [
+  "auth.py"
+ ],
+ "Type d'enregistrement": [
+  "monitors.js"
+ ],
+ "Type d'enregistrement DNS non pris en charge": [
+  "checks.py"
+ ],
+ "Type de maintenance inconnu": [
+  "api.py"
+ ],
+ "Type de moniteur inconnu": [
+  "api.py"
+ ],
+ "Type de moniteur inconnu : {0}": [
+  "monitors.py"
+ ],
+ "Type de notification inconnu": [
+  "notify.py"
+ ],
+ "Type de vérification": [
+  "monitors.js"
+ ],
+ "Téléchargement impossible :": [
+  "settings.js"
+ ],
+ "Téléphone perdu : désactive la MFA et ferme les sessions": [
+  "users.js"
+ ],
+ "UP": [
+  "netutil.py"
+ ],
+ "URL": [
+  "monitors.js",
+  "settings.js"
+ ],
+ "Un groupe ne peut pas contenir l'un de ses groupes parents": [
+  "api.py"
+ ],
+ "Un groupe ne peut pas faire partie de lui-même": [
+  "api.py"
+ ],
+ "Un groupe porte déjà ce nom": [
+  "api.py"
+ ],
+ "Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.": [
+  "monitors.js"
+ ],
+ "Une adresse MAC est nécessaire pour le Wake-on-LAN": [
+  "api.py"
+ ],
+ "Une machine peut appartenir à plusieurs groupes.": [
+  "groups.js"
+ ],
+ "Une page de statut se consulte": [
+  "statuspages.js"
+ ],
+ "User-Agent": [
+  "checks.py"
+ ],
+ "Utilisateur": [
+  "settings.js"
+ ],
+ "Utilisateur (facultatif)": [
+  "notifications.js"
+ ],
+ "Utilisateur enregistré": [
+  "users.js"
+ ],
+ "Utilisateur introuvable": [
+  "api.py"
+ ],
+ "Utilisateur {0} créé": [
+  "users.js"
+ ],
+ "Utilisateurs": [
+  "users.js"
+ ],
+ "Utiliser le code de l'application": [
+  "auth.js"
+ ],
+ "Utiliser un code de secours": [
+  "auth.js"
+ ],
+ "Valeur invalide pour mqtt_devices": [
+  "api.py"
+ ],
+ "Valeur invalide pour {0}": [
+  "api.py"
+ ],
+ "Valider": [
+  "auth.js"
+ ],
+ "Ven": [
+  "maintenances.js"
+ ],
+ "Version": [
+  "settings.js"
+ ],
+ "Version d'InfluxDB invalide": [
+  "api.py"
+ ],
+ "Voir les machines": [
+  "groups.js"
+ ],
+ "Vous ne pouvez pas supprimer votre propre compte": [
+  "api.py"
+ ],
+ "Vous ne pouvez planifier que des maintenances sur vos moniteurs": [
+  "api.py"
+ ],
+ "Vous ne pouvez surveiller que les machines de vos groupes": [
+  "api.py"
+ ],
+ "Vu{0}": [
+  "devices.js"
+ ],
+ "Vérification en cours": [
+  "status.html"
+ ],
+ "Vérification en deux étapes": [
+  "auth.js"
+ ],
+ "Vérification en deux étapes (MFA)": [
+  "settings.js"
+ ],
+ "Vérification en deux étapes activée": [
+  "settings.js"
+ ],
+ "Vérification en deux étapes désactivée": [
+  "settings.js"
+ ],
+ "Vérification en deux étapes obligatoire": [
+  "mfa.js"
+ ],
+ "Vérification en deux étapes obligatoire pour": [
+  "settings.js"
+ ],
+ "Vérifie qu'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).": [
+  "monitors.js"
+ ],
+ "Vérifie qu'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).": [
+  "monitors.js"
+ ],
+ "Vérifie qu'une page web répond avec le bon code, et éventuellement contient un mot-clé.": [
+  "monitors.js"
+ ],
+ "Vérifier le certificat TLS": [
+  "monitors.js",
+  "settings.js"
+ ],
+ "Wake-on-LAN": [
+  "app.js",
+  "notifications.js",
+  "wol.js"
+ ],
+ "Wake-on-LAN envoyé à {0} (tentative {1}/{2}).": [
+  "monitors.py"
+ ],
+ "Wake-on-LAN envoyé à {0} ({1})": [
+  "store.js"
+ ],
+ "WakeMyLAN": [
+  "app.js",
+  "auth.js",
+  "main.py",
+  "mfa.js",
+  "mfa.py",
+  "mqtt.py"
+ ],
+ "WakeMyLAN — codes de secours ({0})": [
+  "mfa.js"
+ ],
+ "WakeMyLAN/1.0 (moniteur HTTP)": [
+  "checks.py"
+ ],
+ "Watchdog Wake-on-LAN": [
+  "monitors.js"
+ ],
+ "Watchdog Wake-on-LAN actif": [
+  "dashboard.js"
+ ],
+ "WoL": [
+  "dashboard.js",
+  "devices.js",
+  "monitors.js"
+ ],
+ "WoL envoyé (tentative {0}/{1})": [
+  "monitors.py"
+ ],
+ "WoL envoyé il y a {0} s, attente": [
+  "monitors.py"
+ ],
+ "WoL hors plage horaire": [
+  "extra"
+ ],
+ "activée": [
+  "settings.js",
+  "users.js"
+ ],
+ "actualisation automatique chaque minute": [
+  "status.html"
+ ],
+ "adresses IP": [
+  "devices.js"
+ ],
+ "affichée sur la page de statut": [
+  "maintenances.js"
+ ],
+ "alertes de moniteur désactivées sur ce canal": [
+  "monitors.js"
+ ],
+ "aléatoire": [
+  "devices.js"
+ ],
+ "appareil inconnu": [
+  "discovery.py"
+ ],
+ "après {0} d'interruption": [
+  "monitors.py"
+ ],
+ "après {0} échec(s) consécutif(s)": [
+  "monitors.js"
+ ],
+ "au moins {0} facultatif(s)": [
+  "extra"
+ ],
+ "aucun membre": [
+  "store.js"
+ ],
+ "aucun événement": [
+  "notifications.js"
+ ],
+ "aucune session ouverte": [
+  "users.js"
+ ],
+ "aujourd'hui": [
+  "status.html"
+ ],
+ "authentification refusée (token / identifiants)": [
+  "influx.py"
+ ],
+ "bucket, base ou organisation introuvable (ou mauvaise version d'InfluxDB)": [
+  "influx.py"
+ ],
+ "camera=(), microphone=(), geolocation=()": [
+  "main.py"
+ ],
+ "canaux de notification": [
+  "backup.py"
+ ],
+ "carte du réseau": [
+  "devices.js"
+ ],
+ "ce Pi": [
+  "devices.js"
+ ],
+ "chaque jour": [
+  "extra"
+ ],
+ "chaque jour · {0}": [
+  "maintenance.py"
+ ],
+ "chaque {0}": [
+  "extra"
+ ],
+ "color:var(--info)": [
+  "dashboard.js"
+ ],
+ "connecté": [
+  "settings.js"
+ ],
+ "connexion refusée": [
+  "checks.py"
+ ],
+ "créés": [
+  "backup.py"
+ ],
+ "dans « {0} »": [
+  "monitors.js"
+ ],
+ "de nouveau en ligne": [
+  "store.js"
+ ],
+ "de {0} à {1}": [
+  "maintenance.py"
+ ],
+ "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
+  "main.py"
+ ],
+ "dernier envoi {0}": [
+  "notifications.js",
+  "settings.js"
+ ],
+ "dev_{0}_{1}": [
+  "mqtt.py"
+ ],
+ "dimanche": [
+  "extra"
+ ],
+ "droits insuffisants pour écrire dans ce bucket": [
+  "influx.py"
+ ],
+ "du {0} au {1}": [
+  "maintenance.py",
+  "status.html"
+ ],
+ "déconnecté": [
+  "settings.js"
+ ],
+ "dégradé": [
+  "extra"
+ ],
+ "désactivé": [
+  "monitors.js",
+  "notifications.js"
+ ],
+ "désactivée": [
+  "maintenances.js",
+  "settings.js",
+  "statuspages.js"
+ ],
+ "détacher (non placé)": [
+  "map.js"
+ ],
+ "en attente du premier envoi": [
+  "settings.js"
+ ],
+ "en cours": [
+  "maintenances.js",
+  "status.html"
+ ],
+ "en défaut sous {0} facultatif(s)": [
+  "store.js"
+ ],
+ "en erreur": [
+  "settings.js"
+ ],
+ "en lieu sûr : ils permettent de vous connecter si vous perdez votre téléphone. Chacun ne fonctionne qu'une fois. Ils ne seront plus affichés.": [
+  "mfa.js"
+ ],
+ "en ligne": [
+  "dashboard.js",
+  "devices.js",
+  "monitors.py"
+ ],
+ "en ligne si {0} répondent": [
+  "store.js"
+ ],
+ "en ligne sur": [
+  "map.js"
+ ],
+ "en pause": [
+  "monitors.js"
+ ],
+ "en {0}": [
+  "extra"
+ ],
+ "enregistré — laisser vide pour conserver": [
+  "notifications.js"
+ ],
+ "envoyé pour tous les moniteurs": [
+  "monitors.js"
+ ],
+ "envoyés · {0} réussis": [
+  "dashboard.js"
+ ],
+ "ex. 192.168.1.10": [
+  "settings.js"
+ ],
+ "ex. 192.168.1.50": [
+  "monitors.js"
+ ],
+ "ex. PC du bureau": [
+  "devices.js"
+ ],
+ "ex. PC éteint la nuit": [
+  "maintenances.js"
+ ],
+ "ex. Salle informatique": [
+  "groups.js"
+ ],
+ "ex. Services de la maison": [
+  "statuspages.js"
+ ],
+ "ex. Téléphone": [
+  "notifications.js"
+ ],
+ "ex. maison": [
+  "settings.js"
+ ],
+ "ex. port 4, Wi-Fi 5 GHz": [
+  "devices.js"
+ ],
+ "ex. wakemylan": [
+  "settings.js"
+ ],
+ "fabricant inconnu": [
+  "discovery.py"
+ ],
+ "facultatifs {0}/{1}": [
+  "monitors.py"
+ ],
+ "facultatifs {0}/{1} en ligne": [
+  "extra"
+ ],
+ "file:{0}?mode=ro": [
+  "backup.py"
+ ],
+ "fonctionne partiellement": [
+  "store.js"
+ ],
+ "groupe {0} ({1})": [
+  "api.py"
+ ],
+ "hors ligne": [
+  "dashboard.js",
+  "store.js"
+ ],
+ "hors ligne : {0}": [
+  "extra"
+ ],
+ "il y a 30 jours": [
+  "status.html"
+ ],
+ "il y a 90 jours": [
+  "status.html"
+ ],
+ "il y a {0} h": [
+  "extra",
+  "store.js"
+ ],
+ "il y a {0} j": [
+  "extra",
+  "store.js"
+ ],
+ "il y a {0} min": [
+  "extra",
+  "store.js"
+ ],
+ "jamais (les facultatifs seuls ne mettent pas en défaut)": [
+  "monitors.js"
+ ],
+ "jamais en défaut à cause des facultatifs": [
+  "store.js"
+ ],
+ "jeudi": [
+  "extra"
+ ],
+ "jusqu'au {0}": [
+  "status.html"
+ ],
+ "lundi": [
+  "extra"
+ ],
+ "machines de vos groupes uniquement": [
+  "settings.js"
+ ],
+ "manuel ({0})": [
+  "api.py"
+ ],
+ "mardi": [
+  "extra"
+ ],
+ "mercredi": [
+  "extra"
+ ],
+ "mis à jour": [
+  "backup.py"
+ ],
+ "mon_{0}_latency": [
+  "mqtt.py"
+ ],
+ "mon_{0}_online": [
+  "mqtt.py"
+ ],
+ "mon_{0}_status": [
+  "mqtt.py"
+ ],
+ "mon_{0}_wake": [
+  "mqtt.py"
+ ],
+ "moniteur #{0}": [
+  "statuspages.js"
+ ],
+ "moniteur : {0}": [
+  "wol.js"
+ ],
+ "moniteur(s)": [
+  "notifications.js"
+ ],
+ "moniteurs": [
+  "extra"
+ ],
+ "muted small": [
+  "status.html"
+ ],
+ "non précisé": [
+  "devices.js"
+ ],
+ "non reconnu": [
+  "devices.js"
+ ],
+ "nouveaux appareils": [
+  "notifications.js"
+ ],
+ "obligatoire pour votre rôle": [
+  "settings.js"
+ ],
+ "obligatoires {0}/{1}": [
+  "monitors.py"
+ ],
+ "obligatoires {0}/{1} en ligne": [
+  "extra"
+ ],
+ "otpauth://totp/{0}?secret={1}&issuer={2}&algorithm=SHA1&digits={3}&period={4}": [
+  "mfa.py"
+ ],
+ "pages de statut": [
+  "backup.py"
+ ],
+ "pas d'adresse": [
+  "settings.js"
+ ],
+ "pas de données": [
+  "status.html"
+ ],
+ "planifiée": [
+  "maintenances.js",
+  "status.html"
+ ],
+ "pour le surveiller et activer le Wake-on-LAN.": [
+  "dashboard.js"
+ ],
+ "présent": [
+  "monitors.js"
+ ],
+ "public, max-age=604800": [
+  "main.py"
+ ],
+ "pushover, siren…": [
+  "notifications.js"
+ ],
+ "résolveur système": [
+  "checks.py",
+  "monitors.js"
+ ],
+ "réveillé par WoL": [
+  "extra",
+  "monitors.py"
+ ],
+ "rôle": [
+  "settings.js"
+ ],
+ "samedi": [
+  "extra"
+ ],
+ "sans compte": [
+  "statuspages.js"
+ ],
+ "scrypt$": [
+  "auth.py"
+ ],
+ "service arrêté. Une copie est faite automatiquement chaque jour dans": [
+  "settings.js"
+ ],
+ "session(s) ouverte(s)": [
+  "users.js"
+ ],
+ "tentatives WoL épuisées": [
+  "extra",
+  "monitors.py"
+ ],
+ "terminée": [
+  "maintenances.js"
+ ],
+ "text/plain; charset=utf-8": [
+  "influx.py"
+ ],
+ "texte attendu dans la page": [
+  "monitors.js"
+ ],
+ "tk_…": [
+  "notifications.js"
+ ],
+ "tous ({0})": [
+  "monitors.js"
+ ],
+ "tous les appareils": [
+  "notifications.js"
+ ],
+ "tous les moniteurs": [
+  "maintenances.js",
+  "notifications.js"
+ ],
+ "toute la journée": [
+  "maintenance.py"
+ ],
+ "toutes les machines": [
+  "settings.js"
+ ],
+ "toutes les {0}": [
+  "monitors.js"
+ ],
+ "type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes": [
+  "mfa.js"
+ ],
+ "un d": [
+  "map.js"
+ ],
+ "un fichier servi par l": [
+  "settings.js"
+ ],
+ "utilisateur n": [
+  "monitors.js"
+ ],
+ "utilisateur(s)": [
+  "groups.js"
+ ],
+ "var(--down)": [
+  "settings.js"
+ ],
+ "var(--up)": [
+  "settings.js"
+ ],
+ "vendredi": [
+  "extra"
+ ],
+ "wakemylan-config-{0}.json": [
+  "api.py"
+ ],
+ "wakemylan-{0}.db": [
+  "api.py",
+  "backup.py"
+ ],
+ "watchdog (tentative {0}/{1})": [
+  "monitors.py"
+ ],
+ "{0} (MAC aléatoire)": [
+  "extra"
+ ],
+ "{0} (avant de renoncer jusqu'au prochain retour en ligne)": [
+  "monitors.js"
+ ],
+ "{0} (fabricant inconnu)": [
+  "extra"
+ ],
+ "{0} / {1} en ligne": [
+  "extra"
+ ],
+ "{0} : tentatives WoL épuisées, la machine ne se réveille pas": [
+  "store.js"
+ ],
+ "{0} branché sur {1}": [
+  "map.js"
+ ],
+ "{0} code(s) de secours restant(s)": [
+  "settings.js"
+ ],
+ "{0} détaché": [
+  "map.js"
+ ],
+ "{0} en ligne sur {1}": [
+  "extra"
+ ],
+ "{0} entités publiées · {1} commande(s) reçue(s)": [
+  "settings.js"
+ ],
+ "{0} h {1} min": [
+  "store.js"
+ ],
+ "{0} machine(s) ne sont dans aucun groupe.": [
+  "groups.js"
+ ],
+ "{0} membre(s) · {1}": [
+  "store.js"
+ ],
+ "{0} moniteur(s)": [
+  "maintenances.js",
+  "statuspages.js"
+ ],
+ "{0} ms": [
+  "extra"
+ ],
+ "{0} n'existe pas ({1})": [
+  "checks.py"
+ ],
+ "{0} obligatoire(s)": [
+  "store.js"
+ ],
+ "{0} paquet(s) Wake-on-LAN envoyé(s) à {1} sans réponse.": [
+  "monitors.py"
+ ],
+ "{0} paquet(s) magique(s) envoyé(s) au groupe {1}": [
+  "devices.js",
+  "groups.js"
+ ],
+ "{0} points envoyés · {1} en attente": [
+  "settings.js"
+ ],
+ "{0} · {1} paquets reçus": [
+  "settings.js"
+ ],
+ "{0} échec(s) consécutif(s) · {1} tentative(s) en cours": [
+  "monitors.js"
+ ],
+ "{0} — le mot-clé « {1} » est présent": [
+  "checks.py"
+ ],
+ "{0} — mot-clé « {1} » introuvable": [
+  "checks.py"
+ ],
+ "{0} — état des services": [
+  "status.html"
+ ],
+ "{0}/{1} en ligne": [
+  "extra"
+ ],
+ "{0}://{1}/ws": [
+  "store.js"
+ ],
+ "{0}_monitor, {1}_device, {2}_group, {3}_network, {4}_wol": [
+  "settings.js"
+ ],
+ "{0}{1}=\"$tx({2})\"": [
+  "i18n.js"
+ ],
+ "{{ $tx({0}) }}": [
+  "i18n.js"
+ ],
+ "« homeassistant » sauf réglage particulier de Home Assistant.": [
+  "settings.js"
+ ],
+ "Échec de l'envoi : {0}": [
+  "api.py"
+ ],
+ "Écoute ARP": [
+  "settings.js"
+ ],
+ "Écoute passive du trafic ARP (détection instantanée entre deux scans)": [
+  "settings.js"
+ ],
+ "État": [
+  "devices.js",
+  "mqtt.py"
+ ],
+ "État :": [
+  "settings.js"
+ ],
+ "État actuel": [
+  "monitors.js"
+ ],
+ "État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.": [
+  "settings.js"
+ ],
+ "État de l'export :": [
+  "settings.js"
+ ],
+ "État inconnu": [
+  "status.html"
+ ],
+ "Événements": [
+  "notifications.js"
+ ],
+ "Événements réseau et WoL (jours)": [
+  "settings.js"
+ ],
+ "à l'instant": [
+  "store.js"
+ ],
+ "à toute heure": [
+  "monitors.js"
+ ],
+ "écran de connexion s": [
+  "app.js"
+ ],
+ "•••••••• (enregistré)": [
+  "settings.js"
+ ],
+ "•••••••• (enregistré, laisser vide pour le garder)": [
+  "settings.js"
+ ],
+ "← Retour": [
+  "auth.js"
+ ],
+ "↻ Nouveau lien": [
+  "statuspages.js"
+ ],
+ "↻ Scanner le réseau": [
+  "dashboard.js"
+ ],
+ "↻ Scanner maintenant": [
+  "devices.js"
+ ],
+ "⇧ Importer une configuration…": [
+  "settings.js"
+ ],
+ "⇩ Exporter la configuration": [
+  "settings.js"
+ ],
+ "⇩ Télécharger": [
+  "mfa.js"
+ ],
+ "⇩ Télécharger la base maintenant": [
+  "settings.js"
+ ],
+ "⌘ Réseau": [
+  "app.js"
+ ],
+ "⏸ Pause": [
+  "monitors.js"
+ ],
+ "▣ Carte du réseau": [
+  "app.js"
+ ],
+ "▤ Groupes": [
+  "app.js"
+ ],
+ "▦ Tableau de bord": [
+  "app.js"
+ ],
+ "▶ Reprendre": [
+  "monitors.js"
+ ],
+ "◉ Pages de statut": [
+  "app.js"
+ ],
+ "◐ Thème": [
+  "app.js"
+ ],
+ "☺ Utilisateurs": [
+  "app.js"
+ ],
+ "♥ Moniteurs": [
+  "app.js"
+ ],
+ "⚒ Maintenances": [
+  "app.js"
+ ],
+ "⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée. Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.": [
+  "monitors.js"
+ ],
+ "⚠ Le fichier contiendra des secrets en clair : conservez-le en lieu sûr.": [
+  "settings.js"
+ ],
+ "⚠ {0} ne se réveille pas": [
+  "monitors.py"
+ ],
+ "⚡ Réveil de {0}": [
+  "monitors.py"
+ ],
+ "✅ Vérification en deux étapes activée.": [
+  "mfa.js"
+ ],
+ "✎ Modifier": [
+  "maintenances.js",
+  "monitors.js",
+  "notifications.js",
+  "statuspages.js"
+ ],
+ "✓ Tout marquer connu": [
+  "devices.js"
+ ],
+ "🆕 Nouvel appareil sur le réseau": [
+  "discovery.py"
+ ],
+ "🆕 {0} nouveaux appareils sur le réseau": [
+  "discovery.py"
+ ],
+ "🔴 {0} est hors ligne": [
+  "monitors.py"
+ ],
+ "🟠 {0} est partiellement rétabli": [
+  "monitors.py"
+ ],
+ "🟠 {0} ne fonctionne que partiellement": [
+  "monitors.py"
+ ],
+ "🟢 {0} est de nouveau en ligne": [
+  "monitors.py"
+ ],
+ "🟢 {0} est rétabli": [
+  "monitors.py"
+ ]
+}

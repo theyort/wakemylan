@@ -1,0 +1,61 @@
+"""Configuration statique (chemins, port) et paramètres modifiables par défaut."""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+def _env(name: str, default):
+    """Variables WAKEMYLAN_* (les anciennes WOLW_* restent acceptées)."""
+    return os.environ.get(f"WAKEMYLAN_{name}", os.environ.get(f"WOLW_{name}", default))
+
+
+DATA_DIR = Path(_env("DATA_DIR", BASE_DIR.parent / "data"))
+DB_PATH = DATA_DIR / "wakemylan.db"
+LEGACY_DB_PATH = DATA_DIR / "wol-watchdog.db"        # nom avant la 0.8.2, renommé au démarrage
+OUI_PATH = DATA_DIR / "oui.csv"
+OUI_FALLBACK = BASE_DIR.parent / "share" / "oui.csv"   # copie livrée dans l'image Docker
+STATIC_DIR = BASE_DIR / "static"
+
+HOST = _env("HOST", "0.0.0.0")
+PORT = int(_env("PORT", "8088"))
+
+# Paramètres éditables depuis l'interface (table `settings`).
+DEFAULT_SETTINGS = {
+    "interface": "",              # vide = interface de la route par défaut
+    "scan_interval": 120,         # secondes entre deux scans ARP actifs
+    "offline_after": 360,         # secondes sans être vu avant de passer hors ligne
+    "passive_listen": True,       # écoute passive du trafic ARP
+    "resolve_hostnames": True,
+    "heartbeat_retention_days": 30,
+    "event_retention_days": 180,
+    "session_days": 30,
+    "notify_lang": "fr",          # langue des notifications ntfy / Pushover et des entités Home Assistant
+    # Home Assistant (MQTT, auto-découverte)
+    "mqtt_enabled": False,
+    "mqtt_host": "",
+    "mqtt_port": 1883,
+    "mqtt_username": "",
+    "mqtt_password": "",
+    "mqtt_tls": False,
+    "mqtt_tls_insecure": False,   # accepter un certificat auto-signé
+    "mqtt_base_topic": "wakemylan",
+    "mqtt_discovery_prefix": "homeassistant",
+    "mqtt_devices": "favorites",  # machines exposées : none | favorites | known | all          # langue des notifications ntfy / Pushover
+    "mfa_required_roles": "",     # rôles qui doivent utiliser la MFA, ex. "admin,operator"
+    "backup_keep": 7,             # copies quotidiennes de la base gardées (0 = désactivé)
+    "public_url": "",             # adresse de l'interface, pour les liens des notifications
+    # export InfluxDB
+    "influx_enabled": False,
+    "influx_version": "2",        # "1" = InfluxDB 1.x ; "2" = InfluxDB 2.x / 3.x (API /api/v2/write)
+    "influx_url": "",             # ex. http://192.168.1.10:8086
+    "influx_org": "",
+    "influx_bucket": "",          # bucket (2.x/3.x) ou base de données (1.x)
+    "influx_token": "",
+    "influx_username": "",        # 1.x
+    "influx_password": "",        # 1.x
+    "influx_prefix": "wolw",      # préfixe des mesures : wolw_monitor, wolw_device…
+    "influx_interval": 60,        # secondes entre deux instantanés appareils / groupes / réseau
+    "influx_verify_tls": True,
+}
+
+# paramètres jamais renvoyés au navigateur
+SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password")

@@ -1,0 +1,23 @@
+# WakeMyLAN avec Docker
+#   docker compose up -d          puis   http://<adresse du serveur>:8088
+#
+# Réseau hôte : indispensable pour découvrir le réseau (ARP) et envoyer les paquets Wake-on-LAN.
+# NET_RAW : seule capacité nécessaire (sockets ARP brutes) ; toutes les autres sont retirées.
+services:
+  wakemylan:
+    image: ghcr.io/theyort/wakemylan:latest      # ou « build: . » pour construire localement
+    container_name: wakemylan
+    network_mode: host
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      TZ: Europe/Paris                         # fuseau horaire (maintenances, historique journalier)
+      WAKEMYLAN_PORT: "8088"
+    volumes:
+      - ./data:/data                           # base, sauvegardes : à sauvegarder

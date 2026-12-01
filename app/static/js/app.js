@@ -1,0 +1,142 @@
+import { api, store, connectWs, disconnectWs, loadAll, can, ROLES } from './store.js';
+import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
+import { Beats, StatusBadge, LatencyChart } from './components.js';
+import Login from './views/auth.js';
+import { MfaWizard, MfaSetupPage } from './views/mfa.js';
+import Dashboard from './views/dashboard.js';
+import { DevicesList, DeviceDetail } from './views/devices.js';
+import { MonitorsList, MonitorDetail, MonitorForm } from './views/monitors.js';
+import Wol from './views/wol.js';
+import Settings from './views/settings.js';
+import { GroupsList, GroupForm } from './views/groups.js';
+import Users from './views/users.js';
+import Notifications from './views/notifications.js';
+import Maintenances from './views/maintenances.js';
+import StatusPages from './views/statuspages.js';
+import NetworkMap from './views/map.js';
+
+const { createApp } = Vue;
+const { createRouter, createWebHashHistory } = VueRouter;
+
+const routes = [
+  { path: '/login', component: Login, meta: { public: true } },
+  { path: '/mfa-setup', component: MfaSetupPage, meta: { bare: true } },
+  { path: '/', component: Dashboard },
+  { path: '/devices', component: DevicesList },
+  { path: '/devices/:id', component: DeviceDetail, props: true },
+  { path: '/monitors', component: MonitorsList },
+  { path: '/monitors/new', component: MonitorForm, meta: { role: 'operator' } },
+  { path: '/monitors/:id', component: MonitorDetail, props: true },
+  { path: '/monitors/:id/edit', component: MonitorForm, props: true, meta: { role: 'operator' } },
+  { path: '/groups', component: GroupsList },
+  { path: '/groups/new', component: GroupForm, meta: { role: 'admin' } },
+  { path: '/groups/:id/edit', component: GroupForm, props: true, meta: { role: 'admin' } },
+  { path: '/users', component: Users, meta: { role: 'admin' } },
+  { path: '/notifications', component: Notifications, meta: { role: 'operator' } },
+  { path: '/maintenances', component: Maintenances },
+  { path: '/status-pages', component: StatusPages, meta: { role: 'admin' } },
+  { path: '/map', component: NetworkMap },
+  { path: '/wol', component: Wol },
+  { path: '/settings', component: Settings },
+  { path: '/:p(.*)*', redirect: '/' },
+];
+
+const router = createRouter({ history: createWebHashHistory(), routes });
+
+async function boot() {
+  const st = await api('/auth/state');
+  store.user = st.user; store.setupRequired = st.setup_required; store.version = st.version;
+}
+
+// langue : celle du compte connecté, sinon celle choisie sur ce navigateur, sinon celle du navigateur
+let initialLang = browserLang();
+try {
+  await boot(); store.ready = true;
+  if (store.user?.lang && LANGS[store.user.lang]) { initialLang = store.user.lang; rememberLang(initialLang); }
+} catch (e) { /* serveur injoignable : l'écran de connexion s'affichera */ }
+await setupI18n(initialLang);
+
+router.beforeEach(async (to) => {
+  if (!store.ready) { await boot(); store.ready = true; }
+  if (!to.meta.public && !store.user) return { path: '/login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} };
+  if (to.meta.public && store.user) return store.user.mfa_setup ? '/mfa-setup' : '/';
+  // MFA imposée mais pas encore configurée : seule la page de configuration est accessible
+  if (store.user?.mfa_setup) return to.path === '/mfa-setup' ? true : '/mfa-setup';
+  if (to.path === '/mfa-setup') return '/';
+  if (to.meta.role && !can(to.meta.role)) return '/';
+  if (store.user && !store.wsOnline) { await loadAll().catch(() => {}); connectWs(); }
+});
+
+const Shell = {
+  data: () => ({ menu: false }),
+  computed: {
+    downCount() { return Object.values(store.monitors).filter(m => m.enabled && m.status === 0).length; },
+    newCount() { return Object.values(store.devices).filter(d => !d.known).length; },
+    isPublic() { return this.$route.meta.public || this.$route.meta.bare; },
+  },
+  watch: { $route() { this.menu = false; } },
+  methods: {
+    async logout() {
+      await api('/auth/logout', { method: 'POST' });
+      disconnectWs(); store.user = null;
+      this.$router.push('/login');
+    },
+    theme() {
+      const cur = document.documentElement.dataset.theme
+        || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('wolw-theme', next); } catch (e) { /* stockage indisponible */ }
+    },
+    go(link) { if (link) this.$router.push(link); },
+  },
+  template: `
+  <router-view v-if="isPublic"></router-view>
+  <div v-else class="layout">
+    <div class="mobile-bar"><button class="btn ghost icon" @click="menu = !menu">☰</button><b>WakeMyLAN</b>
+      <span class="live" :class="{ on: store.wsOnline }" style="margin-left:auto"></span></div>
+    <aside class="sidebar" :class="{ open: menu }">
+      <div class="brand"><span class="logo"><i class="i-power"></i></span> WakeMyLAN</div>
+      <nav class="nav">
+        <router-link to="/">▦ Tableau de bord</router-link>
+        <router-link to="/devices">⌘ Réseau <span v-if="newCount" class="count info">{{ newCount }}</span></router-link>
+        <router-link to="/map">▣ Carte du réseau</router-link>
+        <router-link to="/monitors">♥ Moniteurs <span v-if="downCount" class="count">{{ downCount }}</span></router-link>
+        <router-link to="/maintenances">⚒ Maintenances</router-link>
+        <router-link v-if="can('admin')" to="/status-pages">◉ Pages de statut</router-link>
+        <router-link to="/groups">▤ Groupes</router-link>
+        <router-link to="/wol"><i class="i-power"></i> Wake-on-LAN</router-link>
+        <router-link v-if="can('operator')" to="/notifications"><i class="i-bell"></i> Notifications</router-link>
+        <router-link v-if="can('admin')" to="/users">☺ Utilisateurs</router-link>
+        <router-link to="/settings">⚙ {{ can('admin') ? 'Paramètres' : 'Mon compte' }}</router-link>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="live" :class="{ on: store.wsOnline }">{{ store.wsOnline ? 'Temps réel connecté' : 'Reconnexion…' }}</span>
+        <span>{{ store.user?.username }} · {{ ROLES[store.user?.role]?.label }} · v{{ store.version }}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn sm" @click="theme" title="Basculer clair / sombre">◐ Thème</button>
+          <button class="btn sm" @click="logout">Déconnexion</button>
+        </div>
+      </div>
+    </aside>
+    <main class="main"><router-view :key="$route.fullPath"></router-view></main>
+  </div>
+  <div class="toasts">
+    <div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.kind" @click="go(t.link)">{{ t.text }}</div>
+  </div>`,
+  setup() { return { store, can, ROLES }; },
+};
+
+// traduit les modèles avant leur compilation par Vue
+for (const r of routes) localizeComponent(r.component);
+[Shell, Beats, MfaWizard, StatusBadge, LatencyChart].forEach(localizeComponent);
+
+const app = createApp(Shell);
+app.config.globalProperties.$tx = tx;
+app.config.globalProperties.$t = t;
+app.component('beats', Beats);
+app.component('mfa-wizard', MfaWizard);
+app.component('status-badge', StatusBadge);
+app.component('latency-chart', LatencyChart);
+app.use(router);
+app.mount('#app');
