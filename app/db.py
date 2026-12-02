@@ -206,6 +206,12 @@ MIGRATIONS = [
     ("sessions", "mfa_setup", "INTEGER NOT NULL DEFAULT 0", None),
     # langue de l'interface choisie par l'utilisateur (fr, en, de, it, es)
     ("users", "lang", "TEXT", None),
+    # moniteur Webhook (battement de cœur) : jeton secret du lien et heure du dernier appel
+    ("monitors", "push_token", "TEXT", None),
+    # schéma réseau : position choisie à la souris (vide = disposition automatique)
+    ("devices", "map_x", "REAL", None),
+    ("devices", "map_y", "REAL", None),
+    ("monitors", "last_push", "REAL", None),
 ]
 
 

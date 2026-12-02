@@ -4,6 +4,28 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.11.0 — 2 décembre 2026
+- **Journal en temps réel** (menu « Journal », administrateurs) : requêtes HTTP (méthode, chemin,
+  code, durée, client, utilisateur), journaux de l'application et **audit** (connexions, échecs,
+  codes MFA, comptes, mots de passe, paramètres modifiés, sauvegardes). Filtres par source, niveau
+  et famille de codes HTTP, recherche, pause, téléchargement ; raccourcis clavier (Espace, /, 1-3,
+  E, W, A). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.
+- **Syslog / SIEM** (Paramètres) : UDP, TCP ou TLS ; formats RFC 5424 (données structurées),
+  RFC 3164 ou JSON ; catégorie, niveau minimal, requêtes HTTP en option ; envoi en tâche de fond
+  avec file d'attente et reconnexion ; message de test.
+- **Moniteur Webhook (battement de cœur)** : la machine surveillée appelle un lien secret
+  (`/api/push/<jeton>`, GET ou POST, `?status=down&msg=…&ping=…` en option) ; sans appel pendant le
+  délai choisi, elle passe hors ligne (avec nouveaux essais, notifications et watchdog WoL). La fiche
+  donne les commandes prêtes à copier : curl + cron (Linux / macOS), PowerShell + tâche planifiée
+  (Windows). Lien régénérable ; jeton masqué pour les comptes « lecteur » ; un appel toutes les 2 s
+  au plus.
+- **Schéma réseau** (Carte du réseau → Schéma) : diagramme SVG de la topologie avec pictogramme par
+  type d'appareil (deviné ou choisi : box, switch, borne Wi-Fi, serveur, NAS, PC, téléphone, TV,
+  imprimante, caméra, objet connecté…), liens avec port / SSID, appareils hors ligne en pointillé ;
+  tracé « en peigne » qui ne traverse jamais un appareil ; zoom, déplacement, nœuds repositionnables
+  à la souris (positions enregistrées), disposition automatique, export SVG et PNG.
+- Type d'appareil réglable aussi depuis la fiche de l'appareil.
+
 ## 0.10.0 — 2 décembre 2026
 - **Home Assistant** par MQTT avec auto-découverte (Paramètres → Home Assistant) : appareil
   « WakeMyLAN » (appareils en ligne, non reconnus, moniteurs hors ligne, bouton « Scanner le

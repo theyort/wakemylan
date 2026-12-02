@@ -59,8 +59,72 @@ export const MonitorsList = {
   </div>`,
 };
 
+// ======================================================================= webhook : lien et commandes
+export const PushHelp = {
+  props: { m: Object },
+  emits: ['updated'],
+  data: () => ({ os: 'linux' }),
+  computed: {
+    base() { return (store.publicUrl || location.origin).replace(/\/$/, ''); },
+    url() { return `${this.base}/api/push/${this.m.push_token}`; },
+    every() { return Math.max(1, Math.floor(this.m.interval / 3 / 60)); },     // 3 battements par délai
+    commands() {
+      const u = this.url, n = this.every;
+      return {
+        linux: [
+          ['Test immédiat', `curl -fsS -m 10 "${u}"`],
+          [`Toutes les ${n} min (cron : crontab -e)`, `*/${n} * * * * curl -fsS -m 10 --retry 3 "${u}" > /dev/null 2>&1`],
+          ['Signaler un problème', `curl -fsS -m 10 "${u}?status=down&msg=Disque%20plein"`],
+        ],
+        windows: [
+          ['Test immédiat (PowerShell)', `Invoke-RestMethod -Uri "${u}"`],
+          [`Toutes les ${n} min (tâche planifiée, invite de commandes administrateur)`,
+           `schtasks /create /tn "WakeMyLAN" /sc minute /mo ${n} /ru SYSTEM /f /tr "powershell -NoProfile -WindowStyle Hidden -Command Invoke-RestMethod -Uri '${u}'"`],
+        ],
+        other: [
+          ['Lien à appeler (GET ou POST)', u],
+          ['Paramètres facultatifs', `${u}?status=up&msg=OK&ping=12`],
+        ],
+      }[this.os];
+    },
+  },
+  methods: {
+    async copy(text, ev) {
+      try { await navigator.clipboard.writeText(text); toast('Copié', 'up'); }
+      catch (e) {                                   // http sur le réseau local : pas d'API presse-papiers
+        const pre = ev.target.closest('.cmd').querySelector('code');
+        const r = document.createRange(); r.selectNodeContents(pre);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        toast('Texte sélectionné : Ctrl+C pour le copier');
+      }
+    },
+    async regenerate() {
+      if (!confirm("Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.")) return;
+      this.$emit('updated', await api(`/monitors/${this.m.id}/push-token`, { method: 'POST' }));
+      toast('Nouveau lien généré', 'up');
+    },
+  },
+  template: `
+  <div class="push-help">
+    <p class="muted small" style="margin:0 0 10px">La machine surveillée appelle ce lien régulièrement. Sans appel pendant
+      <b>{{ m.interval }} s</b>, elle est considérée hors ligne. Lien secret : ne le partagez pas.</p>
+    <div class="chips" style="margin-bottom:10px">
+      <button type="button" class="chip" :class="{ active: os === 'linux' }" @click="os = 'linux'">Linux / macOS</button>
+      <button type="button" class="chip" :class="{ active: os === 'windows' }" @click="os = 'windows'">Windows</button>
+      <button type="button" class="chip" :class="{ active: os === 'other' }" @click="os = 'other'">Autre (box, NAS, script…)</button>
+    </div>
+    <div v-for="[label, cmd] in commands" :key="label" class="cmd">
+      <div class="small muted">{{ label }}</div>
+      <div class="cmd-row"><code>{{ cmd }}</code><button type="button" class="btn sm" @click="copy(cmd, $event)">Copier</button></div>
+    </div>
+    <div style="margin-top:10px" v-if="can('operator')"><button type="button" class="btn sm" @click="regenerate">↻ Nouveau lien</button></div>
+  </div>`,
+  setup() { return { can }; },
+};
+
 // ======================================================================= détail
 export const MonitorDetail = {
+  components: { PushHelp },
   props: ['id'],
   setup() { return { MONITOR_LABELS, store }; },
   data: () => ({ full: null, hours: 24, history: [], error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
@@ -139,6 +203,12 @@ export const MonitorDetail = {
       <latency-chart :beats="history"></latency-chart>
     </div>
 
+    <div v-if="m.type === 'push' && m.push_token" class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Lien webhook</h2>
+        <span class="muted small" style="margin-left:auto">{{ m.last_push ? 'dernier battement ' + ago(m.last_push) : 'en attente du premier battement' }}</span></div>
+      <div class="card-pad"><push-help :m="m" @updated="full = $event"></push-help></div>
+    </div>
+
     <div v-if="m.type === 'group'" class="card" style="margin-bottom:16px">
       <div class="card-head"><h2>Membres du groupe</h2>
         <span class="muted small" style="margin-left:auto">{{ groupRule(m) }}</span></div>
@@ -192,6 +262,7 @@ const CONFIG_DEFAULTS = {
 const DEVICE_TYPES = ['ping', 'arp', 'tcp'];
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
 const TYPE_HINTS = {
+  push: 'La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).',
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
   arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
@@ -207,8 +278,9 @@ const EMPTY = {
 };
 
 export const MonitorForm = {
+  components: { PushHelp },
   props: ['id'],
-  data: () => ({ f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, error: '', saving: false,
+  data: () => ({ f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false,
                  notifiers: [], DNS_TYPES, TYPE_HINTS }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
@@ -278,6 +350,7 @@ export const MonitorForm = {
       this.f.config = { ...(CONFIG_DEFAULTS[m.type] || {}), ...(m.config || {}) };
       this.f.enabled = !!m.enabled; this.f.wol_enabled = !!m.wol_enabled; this.f.group_required = m.group_required !== 0;
       this.f.members = (m.members || []).map(x => ({ ...x }));
+      this.pushToken = m.push_token || null;
       this.thresholdsTouched = true;
       this.mode = m.device_id ? 'device' : 'manual';
       this.useWindow = !!m.wol_window_start;
@@ -349,6 +422,7 @@ export const MonitorForm = {
             <option v-if="!restricted" value="http">HTTP(S)</option>
             <option v-if="!restricted" value="dns">Résolution DNS</option>
             <option v-if="!restricted" value="group">Groupe (service)</option>
+            <option v-if="!restricted" value="push">Webhook (battement de cœur)</option>
           </select>
           <span class="hint">{{ TYPE_HINTS[f.type] }}</span></label>
 
@@ -367,6 +441,11 @@ export const MonitorForm = {
             <input type="text" v-model="f.target" placeholder="192.168.1.50 ou serveur.lan" required></label>
         </template>
         <template v-else-if="isGroup"></template>
+        <template v-else-if="f.type === 'push'">
+          <push-help v-if="id && pushToken" :m="{ ...f, id: Number(id), push_token: pushToken }" @updated="pushToken = $event.push_token"></push-help>
+          <p v-else class="note">Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à
+            reporter sur la machine (curl pour Linux, PowerShell pour Windows).</p>
+        </template>
         <label v-else-if="f.type === 'http'" class="field"><span>URL</span>
           <input type="text" class="mono" v-model="f.target" placeholder="https://nas.lan:5001/" required></label>
         <label v-else class="field"><span>{{ f.config.rtype === 'PTR' ? 'Adresse IP (recherche inverse)' : 'Nom à résoudre' }}</span>
@@ -472,9 +551,11 @@ export const MonitorForm = {
     <fieldset>
       <legend>Fréquence</legend>
       <div class="form-grid">
-        <label class="field"><span>Intervalle (s)</span><input type="number" v-model.number="f.interval" min="10" max="86400" required></label>
+        <label class="field"><span>{{ f.type === 'push' ? 'Délai maximal sans battement (s)' : 'Intervalle (s)' }}</span>
+          <input type="number" v-model.number="f.interval" min="10" max="86400" required>
+          <span v-if="f.type === 'push'" class="hint">Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.</span></label>
         <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
-        <label class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="30" step="0.1" required></label>
+        <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="30" step="0.1" required></label>
       </div>
       <label class="check" style="margin-top:14px"><input type="checkbox" v-model="f.enabled"> Moniteur actif</label>
     </fieldset>

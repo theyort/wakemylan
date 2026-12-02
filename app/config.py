@@ -29,6 +29,16 @@ DEFAULT_SETTINGS = {
     "event_retention_days": 180,
     "session_days": 30,
     "notify_lang": "fr",          # langue des notifications ntfy / Pushover et des entités Home Assistant
+    # Syslog / SIEM
+    "syslog_enabled": False,
+    "syslog_host": "",
+    "syslog_port": 514,
+    "syslog_protocol": "udp",     # udp | tcp | tls
+    "syslog_format": "rfc5424",   # rfc5424 | rfc3164 | json
+    "syslog_facility": "local0",
+    "syslog_level": "INFO",       # niveau minimal envoyé
+    "syslog_http": False,         # envoyer aussi une ligne par requête HTTP
+    "syslog_tls_insecure": False,
     # Home Assistant (MQTT, auto-découverte)
     "mqtt_enabled": False,
     "mqtt_host": "",

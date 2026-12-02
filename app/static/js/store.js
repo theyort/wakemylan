@@ -25,6 +25,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+export const LOG_MAX = 3000;
+
 // ---------------------------------------------------------------- état
 export const store = reactive({
   user: null,
@@ -39,6 +41,7 @@ export const store = reactive({
   events: [],         // derniers événements réseau
   scan: null,
   toasts: [],
+  logs: [],           // journal (administrateurs) : lignes reçues en temps réel
 });
 
 setInterval(() => { store.now = Date.now() / 1000; }, 5000);
@@ -126,6 +129,10 @@ function handle({ type, data }) {
       break;
     }
     case 'scan': store.scan = data; break;
+    case 'logs':
+      store.logs.push(...data);
+      if (store.logs.length > LOG_MAX) store.logs.splice(0, store.logs.length - LOG_MAX);
+      break;
     case 'heartbeat': {
       const m = store.monitors[data.monitor_id];
       if (!m) { refreshMonitors(); break; }
@@ -210,7 +217,7 @@ export const EVENT_INFO = {
   ip_added: { icon: '+', label: 'Nouvelle adresse IP (en plus de la principale)' },
 };
 
-export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe' };
+export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Webhook' };
 
 // règle d'un groupe, en clair
 export function groupRule(m) {
@@ -229,6 +236,7 @@ export function groupRule(m) {
 // cible lisible d'un moniteur
 export function monitorTarget(m) {
   if (m.type === 'group') return `${(m.members || []).length} membre(s) · ${groupRule(m)}`;
+  if (m.type === 'push') return m.last_push ? `dernier battement ${ago(m.last_push)}` : 'en attente du premier battement';
   const host = m.device_ip || m.target || '';
   if (m.type === 'tcp') return `${host}:${m.config?.port ?? '?'}`;
   if (m.type === 'dns') return `${m.target} (${m.config?.rtype || 'A'}${m.config?.server ? ' @ ' + m.config.server : ''})`;

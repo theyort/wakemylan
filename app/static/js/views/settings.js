@@ -2,7 +2,7 @@ import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
 
 export default {
-  data: () => ({ s: null, interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+  data: () => ({ s: null, interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
                  backups: [], withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
@@ -12,6 +12,7 @@ export default {
     this.timer = setInterval(async () => {
       this.influx = await api('/settings/influx/status').catch(() => this.influx);
       this.mqtt = await api('/settings/mqtt/status').catch(() => this.mqtt);
+      this.syslog = await api('/settings/syslog/status').catch(() => this.syslog);
     }, 10000);
   },
   beforeUnmount() { clearInterval(this.timer); },
@@ -19,7 +20,7 @@ export default {
     duration, ago, can,
     async load() {
       const r = await api('/settings');
-      this.s = r.values; this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt;
+      this.s = r.values; this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
       this.sys = await api('/system');
       this.backups = (await api('/backup/list')).backups;
     },
@@ -68,6 +69,14 @@ export default {
         this.testResult = { ok: true, text: `Connexion réussie : ${r.points} points écrits en ${r.ms} ms.` };
       } catch (e) { this.testResult = { ok: false, text: e.message }; }
       this.testing = false;
+    },
+    async testSyslog() {
+      this.syslogTesting = true; this.syslogResult = null;
+      try {
+        await api('/settings/syslog/test', { method: 'POST', body: this.s });
+        this.syslogResult = { ok: true, text: 'Message de test envoyé : vérifiez sa réception sur le serveur.' };
+      } catch (e) { this.syslogResult = { ok: false, text: e.message }; }
+      this.syslogTesting = false;
     },
     async testMqtt() {
       this.mqttTesting = true; this.mqttResult = null;
@@ -174,6 +183,44 @@ export default {
         <label class="field" style="margin-top:12px"><span>Langue des notifications (ntfy, Pushover)</span>
           <select v-model="s.notify_lang"><option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select></label>
       </fieldset>
+      <fieldset>
+        <legend>Syslog / SIEM</legend>
+        <div class="form">
+          <label class="check"><input type="checkbox" v-model="s.syslog_enabled"> Envoyer le journal vers un serveur Syslog ou un SIEM</label>
+          <template v-if="s.syslog_enabled">
+            <div class="form-grid">
+              <label class="field"><span>Serveur</span><input type="text" v-model.trim="s.syslog_host" placeholder="ex. 192.168.1.20" required></label>
+              <label class="field"><span>Port</span><input type="number" v-model.number="s.syslog_port" min="1" max="65535" required>
+                <span class="hint">514 (UDP / TCP), 6514 (TLS).</span></label>
+              <label class="field"><span>Protocole</span>
+                <select v-model="s.syslog_protocol"><option value="udp">UDP</option><option value="tcp">TCP</option><option value="tls">TLS (TCP chiffré)</option></select></label>
+              <label class="field"><span>Format</span>
+                <select v-model="s.syslog_format"><option value="rfc5424">RFC 5424 (données structurées)</option>
+                  <option value="rfc3164">RFC 3164 (BSD, classique)</option><option value="json">JSON (SIEM, Graylog, Loki…)</option></select></label>
+              <label class="field"><span>Catégorie (facility)</span>
+                <select v-model="s.syslog_facility"><option v-for="f in ['local0','local1','local2','local3','local4','local5','local6','local7','user','daemon','auth','authpriv']" :key="f">{{ f }}</option></select></label>
+              <label class="field"><span>Niveau minimal</span>
+                <select v-model="s.syslog_level"><option value="INFO">Info</option><option value="WARNING">Avertissement</option><option value="ERROR">Erreur</option></select></label>
+            </div>
+            <label class="check"><input type="checkbox" v-model="s.syslog_http"> Envoyer aussi une ligne par requête HTTP</label>
+            <label class="check" v-if="s.syslog_protocol === 'tls'"><input type="checkbox" v-model="s.syslog_tls_insecure"> Accepter un certificat auto-signé</label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn" @click="testSyslog" :disabled="syslogTesting || !s.syslog_host">{{ syslogTesting ? 'Envoi…' : 'Envoyer un message de test' }}</button>
+              <span v-if="syslogResult" :style="{ color: syslogResult.ok ? 'var(--up)' : 'var(--down)' }">{{ syslogResult.text }}</span>
+            </div>
+            <div v-if="syslog && syslog.enabled" class="note">
+              <b>État :</b>
+              <template v-if="syslog.last_error"><span style="color:var(--down)"> en erreur</span> — {{ syslog.last_error }}</template>
+              <template v-else-if="syslog.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(syslog.last_ok) }}</template>
+              <template v-else> en attente du premier envoi</template>
+              · {{ syslog.sent }} message(s) envoyé(s)<template v-if="syslog.queued"> · {{ syslog.queued }} en attente</template><template v-if="syslog.dropped"> · {{ syslog.dropped }} perdu(s)</template>
+            </div>
+            <p class="muted small" style="margin:0">Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes,
+              paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.</p>
+          </template>
+        </div>
+      </fieldset>
+
       <fieldset>
         <legend>Home Assistant (MQTT)</legend>
         <div class="form">

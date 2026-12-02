@@ -26,6 +26,7 @@ MONITOR_TYPES = {
     "tcp": "Port TCP",
     "dns": "Résolution DNS",
     "group": "Groupe (service)",
+    "push": "Webhook (battement de cœur)",
 }
 # types qui peuvent viser un appareil découvert (son IP courante)
 DEVICE_TYPES = ("ping", "arp", "tcp")
@@ -135,6 +136,7 @@ class MonitorRunner:
     def __init__(self):
         self.tasks: dict[int, asyncio.Task] = {}
         self.state: dict[int, dict] = {}
+        self.started = time.time()                   # référence tant qu'aucun battement n'est arrivé
         self.wake_events: dict[int, asyncio.Event] = {}
 
     def poke(self, mid: int | None):
@@ -194,6 +196,9 @@ class MonitorRunner:
                 except Exception:
                     log.exception("Moniteur %s : enregistrement de la maintenance impossible", mid)
                 await self._sleep(mid, max(10, int(m["interval"])))
+                continue
+            if m["type"] == "push":
+                await self._push_watch(m)
                 continue
             if m["type"] == "group":
                 state, gmsg = await evaluate_group(m)
@@ -267,6 +272,36 @@ class MonitorRunner:
             dev = await db.one("SELECT COALESCE(name, hostname, ip) AS label FROM devices WHERE id=?",
                                (m["device_id"],)) if m["device_id"] else None
             influx.monitor(m, status, latency, now, dev["label"] if dev else None)
+
+    async def _push_watch(self, m):
+        """Webhook : rien à interroger, on attend les battements. Sans battement pendant `interval`
+        secondes, un échec est compté (puis un nouveau à chaque intervalle tant que rien n'arrive)."""
+        mid, now, interval = m["id"], time.time(), max(10, int(m["interval"]))
+        st = self.state.setdefault(mid, {"fails": 0, "wol_attempts": 0, "exhausted": False})
+        last = max(m["last_push"] or 0, self.started, m["created_at"] or 0)
+        if st["fails"]:
+            last = max(last, st.get("last_fail", 0))
+        deadline = last + interval
+        if now < deadline:
+            await self._sleep(mid, deadline - now)    # un battement réveille la boucle (poke)
+            return
+        since = f"{int(now - m['last_push'])} s" if m["last_push"] else ""
+        msg = f"Aucun battement depuis {since}" if since else "Aucun battement reçu"
+        try:
+            await self._process(m, False, None, msg)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Webhook %s : traitement impossible", mid)
+        st["last_fail"] = time.time()
+
+    async def push_received(self, m: dict, ok: bool, latency: float | None, msg: str):
+        """Battement reçu par le lien du moniteur : résultat enregistré tout de suite."""
+        self.state.setdefault(m["id"], {"fails": 0, "wol_attempts": 0, "exhausted": False}).pop("last_fail", None)
+        if await maintenance.current_for(m["id"]):
+            return
+        await self._process(m, ok, latency, msg)
+        self.poke(m["id"])                           # nouveau délai d'attente à partir de maintenant
 
     async def _maintenance_beat(self, m, mt):
         """Pendant une maintenance : pas de vérification, pas d'alerte, pas de WoL."""

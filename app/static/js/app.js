@@ -14,6 +14,7 @@ import Notifications from './views/notifications.js';
 import Maintenances from './views/maintenances.js';
 import StatusPages from './views/statuspages.js';
 import NetworkMap from './views/map.js';
+import Logs from './views/logs.js';
 
 const { createApp } = Vue;
 const { createRouter, createWebHashHistory } = VueRouter;
@@ -36,6 +37,7 @@ const routes = [
   { path: '/maintenances', component: Maintenances },
   { path: '/status-pages', component: StatusPages, meta: { role: 'admin' } },
   { path: '/map', component: NetworkMap },
+  { path: '/logs', component: Logs, meta: { role: 'admin' } },
   { path: '/wol', component: Wol },
   { path: '/settings', component: Settings },
   { path: '/:p(.*)*', redirect: '/' },
@@ -46,6 +48,7 @@ const router = createRouter({ history: createWebHashHistory(), routes });
 async function boot() {
   const st = await api('/auth/state');
   store.user = st.user; store.setupRequired = st.setup_required; store.version = st.version;
+  store.publicUrl = st.public_url;
 }
 
 // langue : celle du compte connecté, sinon celle choisie sur ce navigateur, sinon celle du navigateur
@@ -108,6 +111,7 @@ const Shell = {
         <router-link to="/wol"><i class="i-power"></i> Wake-on-LAN</router-link>
         <router-link v-if="can('operator')" to="/notifications"><i class="i-bell"></i> Notifications</router-link>
         <router-link v-if="can('admin')" to="/users">☺ Utilisateurs</router-link>
+        <router-link v-if="can('admin')" to="/logs">≡ Journal</router-link>
         <router-link to="/settings">⚙ {{ can('admin') ? 'Paramètres' : 'Mon compte' }}</router-link>
       </nav>
       <div class="sidebar-foot">

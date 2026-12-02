@@ -1,6 +1,7 @@
 """Point d'entrée : application FastAPI, tâches de fond, WebSocket et fichiers statiques."""
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -20,8 +21,10 @@ from .events import hub
 from .influx import influx
 from .monitors import runner
 from .mqtt import mqtt
+from . import logs
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logs.install()
 log = logging.getLogger("wakemylan")
 
 
@@ -38,6 +41,7 @@ async def housekeeping():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.connect()
+    await logs.center.start()
     await discovery.start()
     await runner.start()
     await influx.start()
@@ -50,6 +54,7 @@ async def lifespan(app: FastAPI):
     await runner.stop()
     await influx.stop()
     await discovery.stop()
+    await logs.center.stop()
     await db.close()
 
 
@@ -97,6 +102,24 @@ async def security(request: Request, call_next):
     return resp
 
 
+@app.middleware("http")
+async def access_log(request: Request, call_next):
+    """Une ligne de journal par requête (fichiers statiques exceptés). Déclaré en dernier, donc
+    exécuté en premier : il voit aussi les requêtes refusées par le contrôle de sécurité."""
+    path = request.url.path
+    if path.startswith("/static/"):
+        return await call_next(request)
+    t0 = time.perf_counter()
+    status = 500
+    try:
+        resp = await call_next(request)
+        status = resp.status_code
+        return resp
+    finally:
+        logs.center.http(request.method, path, status, (time.perf_counter() - t0) * 1000,
+                         request.client.host if request.client else "?", getattr(request.state, "username", None))
+
+
 app.include_router(public)
 app.include_router(api)
 
@@ -112,7 +135,7 @@ async def websocket(ws: WebSocket):
         await ws.close(code=4401)
         return
     await ws.accept()
-    hub.add(ws, user["id"])
+    hub.add(ws, user["id"], user["role"])
     try:
         while True:
             await ws.receive_text()          # on ignore les messages entrants (keepalive)

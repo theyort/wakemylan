@@ -9,19 +9,22 @@ log = logging.getLogger(__name__)
 class EventHub:
     def __init__(self):
         self.clients: dict = {}          # websocket -> id utilisateur
+        self.roles: dict = {}            # websocket -> rôle (journal réservé aux administrateurs)
         self.listeners: list = []        # coroutines internes appelées pour chaque événement (MQTT…)
         self._tasks: set = set()
 
-    def add(self, ws, user_id: int):
+    def add(self, ws, user_id: int, role: str = "viewer"):
         self.clients[ws] = user_id
+        self.roles[ws] = role
 
     def remove(self, ws):
         self.clients.pop(ws, None)
+        self.roles.pop(ws, None)
 
-    async def publish(self, kind: str, data, user_id: int | None = None):
+    async def publish(self, kind: str, data, user_id: int | None = None, roles: set | None = None):
         """Diffuse un événement aux clients autorisés à le voir (ou à un seul utilisateur)."""
         from .access import scope_for, visible
-        for listener in self.listeners:              # en tâche de fond : ne retarde jamais l'appelant
+        for listener in (self.listeners if kind != "logs" else ()):   # en tâche de fond, sans le journal
             t = asyncio.create_task(listener(kind, data))
             self._tasks.add(t)
             t.add_done_callback(self._tasks.discard)
@@ -31,6 +34,8 @@ class EventHub:
         targets = []
         for ws, uid in list(self.clients.items()):
             if user_id is not None and uid != user_id:
+                continue
+            if roles is not None and self.roles.get(ws) not in roles:
                 continue
             try:
                 if visible(await scope_for(uid), kind, data):

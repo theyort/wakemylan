@@ -122,4 +122,5 @@ async def require_user(request: Request):
     # MFA imposée mais pas encore configurée : seule la configuration est permise
     if user["mfa_setup"] and not request.url.path.startswith("/api/auth/mfa"):
         raise HTTPException(403, "Configurez d'abord l'authentification à deux facteurs")
+    request.state.username = user["username"]        # pour le journal des requêtes
     return user

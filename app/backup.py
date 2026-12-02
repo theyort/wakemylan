@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 BACKUP_DIR = DATA_DIR / "backups"
 FORMAT = 1
 
-DEVICE_FIELDS = ("name", "notes", "icon", "known", "favorite", "port")
+DEVICE_FIELDS = ("name", "notes", "icon", "known", "favorite", "port", "map_x", "map_y")
 MONITOR_FIELDS = ("type", "target", "interval", "retries", "timeout", "enabled", "wol_enabled", "wol_mac",
                   "wol_after", "wol_cooldown", "wol_max_attempts", "wol_window_start", "wol_window_end")
 NOTIFIER_FLAGS = ("enabled", "all_monitors", "on_monitor", "on_wol", "on_new_device")

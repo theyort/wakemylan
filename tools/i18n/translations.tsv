@@ -825,3 +825,116 @@ déconnecté	disconnected	getrennt	disconnesso	desconectado
 ex. 192.168.1.10	e.g. 192.168.1.10	z. B. 192.168.1.10	es. 192.168.1.10	p. ej. 192.168.1.10
 {0} entités publiées · {1} commande(s) reçue(s)	{0} entities published · {1} command(s) received	{0} Entitäten veröffentlicht · {1} Befehl(e) empfangen	{0} entità pubblicate · {1} comando/i ricevuto/i	{0} entidades publicadas · {1} comando(s) recibido(s)
 « homeassistant » sauf réglage particulier de Home Assistant.	“homeassistant” unless Home Assistant is configured otherwise.	„homeassistant“, sofern Home Assistant nicht anders eingestellt ist.	«homeassistant» salvo configurazione particolare di Home Assistant.	«homeassistant» salvo configuración particular de Home Assistant.
+, elle est considérée hors ligne. Lien secret : ne le partagez pas.	, it is considered offline. Secret link: do not share it.	, gilt er als offline. Geheimer Link: nicht weitergeben.	, è considerata offline. Link segreto: non condividerlo.	, se considera desconectada. Enlace secreto: no lo comparta.
+514 (UDP / TCP), 6514 (TLS).	514 (UDP / TCP), 6514 (TLS).	514 (UDP / TCP), 6514 (TLS).	514 (UDP / TCP), 6514 (TLS).	514 (UDP / TCP), 6514 (TLS).
+Afficher les appareils non placés ({0})	Show unplaced devices ({0})	Nicht platzierte Geräte anzeigen ({0})	Mostra i dispositivi non collocati ({0})	Mostrar los dispositivos sin ubicar ({0})
+Application	Application	Anwendung	Applicazione	Aplicación
+Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à reporter sur la machine (curl pour Linux, PowerShell pour Windows).	Once saved, the monitor page will show the secret link and the commands to set up on the machine (curl for Linux, PowerShell for Windows).	Nach dem Speichern zeigt die Monitorseite den geheimen Link und die auf dem Rechner einzurichtenden Befehle (curl für Linux, PowerShell für Windows).	Dopo il salvataggio, la scheda del monitor mostrerà il link segreto e i comandi da riportare sulla macchina (curl per Linux, PowerShell per Windows).	Tras guardar, la ficha del monitor mostrará el enlace secreto y los comandos a configurar en la máquina (curl para Linux, PowerShell para Windows).
+Aucun battement depuis {0}	No heartbeat for {0}	Kein Heartbeat seit {0}	Nessun battito da {0}	Ningún latido desde hace {0}
+Aucun battement reçu	No heartbeat received	Kein Heartbeat empfangen	Nessun battito ricevuto	Ningún latido recibido
+Aucune ligne ne correspond aux filtres.	No line matches the filters.	Keine Zeile entspricht den Filtern.	Nessuna riga corrisponde ai filtri.	Ninguna línea coincide con los filtros.
+Aucune topologie : placez d'abord des appareils (vue « Topologie »), ou cochez « Afficher les appareils non placés ».	No topology: first place devices (“Topology” view), or tick “Show unplaced devices”.	Keine Topologie: Platzieren Sie zuerst Geräte (Ansicht „Topologie“) oder aktivieren Sie „Nicht platzierte Geräte anzeigen“.	Nessuna topologia: colloca prima i dispositivi (vista «Topologia») o seleziona «Mostra i dispositivi non collocati».	Sin topología: ubique primero los dispositivos (vista «Topología») o marque «Mostrar los dispositivos sin ubicar».
+Audit	Audit	Audit	Audit	Auditoría
+Automatique ({0})	Automatic ({0})	Automatisch ({0})	Automatico ({0})	Automático ({0})
+Autre	Other	Sonstiges	Altro	Otro
+Autre (box, NAS, script…)	Other (router, NAS, script…)	Sonstiges (Router, NAS, Skript…)	Altro (box, NAS, script…)	Otro (router, NAS, script…)
+Avertissement	Warning	Warnung	Avviso	Aviso
+Battement reçu	Heartbeat received	Heartbeat empfangen	Battito ricevuto	Latido recibido
+Borne Wi-Fi	Wi-Fi access point	WLAN-Zugangspunkt	Access point Wi-Fi	Punto de acceso Wi-Fi
+Box / routeur	Router	Router	Box / router	Router
+Caméra	Camera	Kamera	Telecamera	Cámara
+Catégorie (facility)	Facility	Kategorie (Facility)	Categoria (facility)	Categoría (facility)
+Catégorie ou niveau Syslog invalide	Invalid Syslog facility or level	Ungültige Syslog-Kategorie oder -Stufe	Categoria o livello Syslog non valido	Categoría o nivel Syslog no válido
+Clic droit : ne garder que celui-ci	Right-click: keep only this one	Rechtsklick: nur diesen behalten	Clic destro: tieni solo questo	Clic derecho: conservar solo este
+Console	Console	Konsole	Console	Consola
+Copié	Copied	Kopiert	Copiato	Copiado
+Disposition automatique	Automatic layout	Automatische Anordnung	Disposizione automatica	Disposición automática
+Délai maximal sans battement (s)	Maximum time without heartbeat (s)	Maximale Zeit ohne Heartbeat (s)	Tempo massimo senza battito (s)	Tiempo máximo sin latido (s)
+Effacer l'affichage	Clear view	Anzeige leeren	Svuota la vista	Vaciar la vista
+En direct	Live	Live	In diretta	En directo
+Enceinte / multimédia	Speaker / multimedia	Lautsprecher / Multimedia	Altoparlante / multimedia	Altavoz / multimedia
+Envoi Syslog impossible : {0}	Syslog sending failed: {0}	Syslog-Versand fehlgeschlagen: {0}	Invio Syslog impossibile: {0}	Envío Syslog imposible: {0}
+Envoyer aussi une ligne par requête HTTP	Also send one line per HTTP request	Auch eine Zeile pro HTTP-Anfrage senden	Invia anche una riga per richiesta HTTP	Enviar también una línea por solicitud HTTP
+Envoyer le journal vers un serveur Syslog ou un SIEM	Send the log to a Syslog server or a SIEM	Protokoll an einen Syslog-Server oder ein SIEM senden	Invia il registro a un server Syslog o a un SIEM	Enviar el registro a un servidor Syslog o a un SIEM
+Envoyer un message de test	Send a test message	Testnachricht senden	Invia un messaggio di test	Enviar un mensaje de prueba
+Espace	Space	Leertaste	Spazio	Espacio
+Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.	E.g. 180: offline if the machine has not called the link for 3 min.	Z. B. 180: offline, wenn der Rechner den Link seit 3 Min. nicht aufgerufen hat.	Es. 180: offline se la macchina non ha chiamato il link da 3 min.	P. ej. 180: desconectado si la máquina no ha llamado al enlace desde hace 3 min.
+Filtrer (texte, IP, utilisateur…) — touche /	Filter (text, IP, user…) — key /	Filtern (Text, IP, Benutzer…) — Taste /	Filtra (testo, IP, utente…) — tasto /	Filtrar (texto, IP, usuario…) — tecla /
+Format	Format	Format	Formato	Formato
+Format Syslog invalide	Invalid Syslog format	Ungültiges Syslog-Format	Formato Syslog non valido	Formato Syslog no válido
+Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.	Generate a new link? The old one will stop working immediately: the monitored machine will need to be updated.	Neuen Link erzeugen? Der alte funktioniert sofort nicht mehr: Der überwachte Rechner muss angepasst werden.	Generare un nuovo link? Il vecchio smetterà subito di funzionare: bisognerà aggiornare la macchina monitorata.	¿Generar un nuevo enlace? El anterior dejará de funcionar de inmediato: habrá que actualizar la máquina supervisada.
+Imprimante	Printer	Drucker	Stampante	Impresora
+Info	Info	Info	Info	Info
+JSON (SIEM, Graylog, Loki…)	JSON (SIEM, Graylog, Loki…)	JSON (SIEM, Graylog, Loki…)	JSON (SIEM, Graylog, Loki…)	JSON (SIEM, Graylog, Loki…)
+Journal	Log	Protokoll	Registro	Registro
+La machine surveillée appelle ce lien régulièrement. Sans appel pendant	The monitored machine calls this link regularly. Without a call for	Der überwachte Rechner ruft diesen Link regelmäßig auf. Ohne Aufruf während	La macchina monitorata chiama regolarmente questo link. Senza chiamate per	La máquina supervisada llama a este enlace con regularidad. Sin llamada durante
+La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).	The monitored machine sends its own heartbeat by calling a secret link (curl, PowerShell…).	Der überwachte Rechner sendet selbst einen Heartbeat, indem er einen geheimen Link aufruft (curl, PowerShell…).	La macchina monitorata invia da sé un battito chiamando un link segreto (curl, PowerShell…).	La máquina supervisada envía su propio latido llamando a un enlace secreto (curl, PowerShell…).
+Le port Syslog doit être entre 1 et 65535	The Syslog port must be between 1 and 65535	Der Syslog-Port muss zwischen 1 und 65535 liegen	La porta Syslog deve essere tra 1 e 65535	El puerto Syslog debe estar entre 1 y 65535
+Lien inconnu	Unknown link	Unbekannter Link	Link sconosciuto	Enlace desconocido
+Lien webhook	Webhook link	Webhook-Link	Link webhook	Enlace webhook
+Lien à appeler (GET ou POST)	Link to call (GET or POST)	Aufzurufender Link (GET oder POST)	Link da chiamare (GET o POST)	Enlace a llamar (GET o POST)
+Linux / macOS	Linux / macOS	Linux / macOS	Linux / macOS	Linux / macOS
+Masquer les rafraîchissements automatiques	Hide automatic refreshes	Automatische Aktualisierungen ausblenden	Nascondi gli aggiornamenti automatici	Ocultar las actualizaciones automáticas
+Message de test WakeMyLAN	WakeMyLAN test message	WakeMyLAN-Testnachricht	Messaggio di test WakeMyLAN	Mensaje de prueba de WakeMyLAN
+Message de test envoyé : vérifiez sa réception sur le serveur.	Test message sent: check that the server received it.	Testnachricht gesendet: Prüfen Sie den Empfang auf dem Server.	Messaggio di test inviato: verifica la ricezione sul server.	Mensaje de prueba enviado: compruebe su recepción en el servidor.
+Molette : zoom · glisser le fond : déplacer la vue · glisser un appareil : le repositionner (position enregistrée) · clic : détails et type d'appareil.	Wheel: zoom · drag the background: move the view · drag a device: reposition it (position saved) · click: details and device type.	Mausrad: Zoom · Hintergrund ziehen: Ansicht verschieben · Gerät ziehen: neu positionieren (Position gespeichert) · Klick: Details und Gerätetyp.	Rotellina: zoom · trascina lo sfondo: sposta la vista · trascina un dispositivo: riposizionalo (posizione salvata) · clic: dettagli e tipo di dispositivo.	Rueda: zoom · arrastrar el fondo: mover la vista · arrastrar un dispositivo: reubicarlo (posición guardada) · clic: detalles y tipo de dispositivo.
+Moniteur en pause	Monitor paused	Monitor pausiert	Monitor in pausa	Monitor en pausa
+Niveau minimal	Minimum level	Mindeststufe	Livello minimo	Nivel mínimo
+Objet connecté	Smart device	Smart-Gerät	Oggetto connesso	Objeto conectado
+Ordinateur	Computer	Computer	Computer	Ordenador
+Ouvrir la fiche →	Open the page →	Seite öffnen →	Apri la scheda →	Abrir la ficha →
+Paramètres facultatifs	Optional parameters	Optionale Parameter	Parametri facoltativi	Parámetros opcionales
+Pictogramme du schéma réseau.	Icon in the network diagram.	Symbol im Netzwerkplan.	Icona nello schema di rete.	Icono del esquema de red.
+Portable	Laptop	Laptop	Portatile	Portátil
+Problème signalé par la machine	Problem reported by the machine	Vom Rechner gemeldetes Problem	Problema segnalato dalla macchina	Problema notificado por la máquina
+Protocole	Protocol	Protokoll	Protocollo	Protocolo
+Protocole Syslog invalide	Invalid Syslog protocol	Ungültiges Syslog-Protokoll	Protocollo Syslog non valido	Protocolo Syslog no válido
+RFC 3164 (BSD, classique)	RFC 3164 (BSD, classic)	RFC 3164 (BSD, klassisch)	RFC 3164 (BSD, classico)	RFC 3164 (BSD, clásico)
+RFC 5424 (données structurées)	RFC 5424 (structured data)	RFC 5424 (strukturierte Daten)	RFC 5424 (dati strutturati)	RFC 5424 (datos estructurados)
+Raccourci : Espace	Shortcut: Space	Tastenkürzel: Leertaste	Scorciatoia: Spazio	Atajo: Espacio
+Raccourcis :	Shortcuts:	Tastenkürzel:	Scorciatoie:	Atajos:
+Renseignez l'adresse du serveur Syslog	Enter the Syslog server address	Geben Sie die Adresse des Syslog-Servers an	Indica l'indirizzo del server Syslog	Indique la dirección del servidor Syslog
+Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.	Return to the automatic layout? Positions chosen with the mouse will be forgotten.	Zur automatischen Anordnung zurückkehren? Mit der Maus gewählte Positionen gehen verloren.	Tornare alla disposizione automatica? Le posizioni scelte con il mouse saranno dimenticate.	¿Volver a la disposición automática? Se olvidarán las posiciones elegidas con el ratón.
+Schéma	Diagram	Plan	Schema	Esquema
+Signaler un problème	Report a problem	Problem melden	Segnala un problema	Notificar un problema
+Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.	Sent: the application log and the audit trail (sign-ins, failures, MFA, accounts, settings, backups). Secret link tokens (webhooks, status pages) are always masked.	Gesendet werden: das Anwendungsprotokoll und das Audit (Anmeldungen, Fehlschläge, MFA, Konten, Einstellungen, Sicherungen). Geheime Link-Tokens (Webhooks, Statusseiten) werden immer maskiert.	Vengono inviati: il registro dell'applicazione e l'audit (accessi, errori, MFA, account, impostazioni, backup). I token segreti dei link (webhook, pagine di stato) sono sempre mascherati.	Se envían: el registro de la aplicación y la auditoría (conexiones, fallos, MFA, cuentas, ajustes, copias). Los tokens secretos de los enlaces (webhooks, páginas de estado) siempre se ocultan.
+Switch	Switch	Switch	Switch	Switch
+Syslog / SIEM	Syslog / SIEM	Syslog / SIEM	Syslog / SIEM	Syslog / SIEM
+TLS (TCP chiffré)	TLS (encrypted TCP)	TLS (verschlüsseltes TCP)	TLS (TCP cifrato)	TLS (TCP cifrado)
+TV / box multimédia	TV / media box	TV / Mediabox	TV / box multimediale	TV / box multimedia
+Tablette	Tablet	Tablet	Tablet	Tableta
+Test immédiat	Immediate test	Sofortiger Test	Test immediato	Prueba inmediata
+Test immédiat (PowerShell)	Immediate test (PowerShell)	Sofortiger Test (PowerShell)	Test immediato (PowerShell)	Prueba inmediata (PowerShell)
+Texte sélectionné : Ctrl+C pour le copier	Text selected: Ctrl+C to copy it	Text markiert: Strg+C zum Kopieren	Testo selezionato: Ctrl+C per copiarlo	Texto seleccionado: Ctrl+C para copiarlo
+Toutes les {0} min (cron : crontab -e)	Every {0} min (cron: crontab -e)	Alle {0} Min. (cron: crontab -e)	Ogni {0} min (cron: crontab -e)	Cada {0} min (cron: crontab -e)
+Toutes les {0} min (tâche planifiée, invite de commandes administrateur)	Every {0} min (scheduled task, administrator command prompt)	Alle {0} Min. (geplante Aufgabe, Eingabeaufforderung als Administrator)	Ogni {0} min (attività pianificata, prompt dei comandi amministratore)	Cada {0} min (tarea programada, símbolo del sistema como administrador)
+Trop de battements : un toutes les 2 secondes au maximum	Too many heartbeats: one every 2 seconds at most	Zu viele Heartbeats: höchstens einer alle 2 Sekunden	Troppi battiti: al massimo uno ogni 2 secondi	Demasiados latidos: como máximo uno cada 2 segundos
+Type d'appareil	Device type	Gerätetyp	Tipo di dispositivo	Tipo de dispositivo
+Type d'appareil inconnu	Unknown device type	Unbekannter Gerätetyp	Tipo di dispositivo sconosciuto	Tipo de dispositivo desconocido
+Téléphone	Phone	Telefon	Telefono	Teléfono
+Webhook	Webhook	Webhook	Webhook	Webhook
+Webhook (battement de cœur)	Webhook (heartbeat)	Webhook (Heartbeat)	Webhook (battito)	Webhook (latido)
+Windows	Windows	Windows	Windows	Windows
+Zoom arrière	Zoom out	Verkleinern	Riduci	Alejar
+Zoom avant	Zoom in	Vergrößern	Ingrandisci	Acercar
+aucun battement reçu pour l'instant	no heartbeat received yet	noch kein Heartbeat empfangen	ancora nessun battito ricevuto	aún no se ha recibido ningún latido
+dernier battement {0}	last heartbeat {0}	letzter Heartbeat {0}	ultimo battito {0}	último latido {0}
+en attente du premier battement	waiting for the first heartbeat	warte auf den ersten Heartbeat	in attesa del primo battito	esperando el primer latido
+erreurs seules	errors only	nur Fehler	solo errori	solo errores
+ex. 192.168.1.20	e.g. 192.168.1.20	z. B. 192.168.1.20	es. 192.168.1.20	p. ej. 192.168.1.20
+masquer les infos	hide info	Infos ausblenden	nascondi le info	ocultar la información
+tout afficher	show all	alles anzeigen	mostra tutto	mostrar todo
+pause	pause	Pause	pausa	pausa
+recherche	search	Suche	ricerca	búsqueda
+sources	sources	Quellen	fonti	fuentes
+{0} en attente	{0} pending	{0} ausstehend	{0} in attesa	{0} pendientes
+{0} ligne(s) affichée(s) · {1} en mémoire	{0} line(s) shown · {1} in memory	{0} Zeile(n) angezeigt · {1} im Speicher	{0} riga/e mostrata/e · {1} in memoria	{0} línea(s) mostrada(s) · {1} en memoria
+{0} message(s) envoyé(s)	{0} message(s) sent	{0} Nachricht(en) gesendet	{0} messaggio/i inviato/i	{0} mensaje(s) enviado(s)
+{0} perdu(s)	{0} lost	{0} verloren	{0} perso/i	{0} perdido(s)
+↓ Revenir au direct	↓ Back to live	↓ Zurück zu live	↓ Torna alla diretta	↓ Volver al directo
+⇩ PNG	⇩ PNG	⇩ PNG	⇩ PNG	⇩ PNG
+⇩ SVG	⇩ SVG	⇩ SVG	⇩ SVG	⇩ SVG
+≡ Journal	≡ Log	≡ Protokoll	≡ Registro	≡ Registro
+⤢ Ajuster	⤢ Fit	⤢ Einpassen	⤢ Adatta	⤢ Ajustar
+Export PNG impossible	PNG export failed	PNG-Export fehlgeschlagen	Esportazione PNG impossibile	Exportación PNG imposible
+aucun	none	keiner	nessuno	ninguno

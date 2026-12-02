@@ -25,6 +25,7 @@ from .discovery import DEVICE_COLS, device_row, discovery
 from .events import hub
 from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
+from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
 from .netutil import list_interfaces, normalize_mac
 from .wol import wake
@@ -55,7 +56,8 @@ def _set_cookie(resp: Response, request: Request, token: str, max_age: int):
 @public.get("/auth/state")
 async def auth_state(request: Request):
     user = await user_from_token(request.cookies.get(COOKIE))
-    return {"setup_required": await setup_required(), "user": user, "version": __version__}
+    return {"setup_required": await setup_required(), "user": user, "version": __version__,
+            "public_url": db.setting("public_url") or None}
 
 
 @public.post("/auth/setup")
@@ -70,6 +72,7 @@ async def auth_setup(body: Credentials, request: Request, response: Response):
                                         "role": "admin", "all_devices": 1, "created_at": time.time()})
     token, age = await create_session(uid)
     _set_cookie(response, request, token, age)
+    audit.info("Compte administrateur initial « %s » créé depuis %s", body.username.strip(), client_ip(request))
     return {"ok": True}
 
 
@@ -83,8 +86,11 @@ async def auth_login(body: Credentials, request: Request, response: Response):
     u = await db.one("SELECT id, pw_hash, role, totp_enabled FROM users WHERE username=?", (body.username.strip(),))
     if not await check_password(body.password, u["pw_hash"] if u else None) or not u:
         login_guard.failure(ip, body.username)
+        audit.warning("Échec de connexion pour « %s » depuis %s", body.username.strip()[:64], ip)
         raise HTTPException(401, "Identifiant ou mot de passe incorrect")
     login_guard.success(ip, body.username)
+    audit.info("Connexion de « %s » depuis %s%s", body.username.strip(), ip,
+               " (code MFA demandé)" if u["totp_enabled"] else "")
     if u["totp_enabled"]:
         # mot de passe correct : on attend maintenant le code à 6 chiffres (ou un code de secours)
         return {"ok": False, "mfa_required": True, "challenge": mfa.new_challenge(u["id"])}
@@ -118,10 +124,12 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
         remaining = mfa.use_recovery_code(u["recovery_codes"], body.code)
         if remaining is None:
             login_guard.failure(client_ip(request))
+            audit.warning("Code MFA incorrect (utilisateur %s) depuis %s", u["id"], client_ip(request))
             left = mfa.CHALLENGE_ATTEMPTS - ch["attempts"]
             raise HTTPException(401, f"Code incorrect ({left} essai(s) restant(s))" if left > 0
                                 else "Code incorrect : reconnectez-vous")
         await db.run("UPDATE users SET recovery_codes=? WHERE id=?", (remaining, u["id"]))
+        audit.warning("Code de secours MFA utilisé (utilisateur %s) depuis %s", u["id"], client_ip(request))
     mfa.drop_challenge(body.challenge)
     token, age = await create_session(u["id"])
     _set_cookie(response, request, token, age)
@@ -132,7 +140,10 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
 async def auth_logout(request: Request, response: Response):
     token = request.cookies.get(COOKIE)
     if token:
+        who = await user_from_token(token)
         await db.run("DELETE FROM sessions WHERE token=?", (token,))
+        if who:
+            audit.info("Déconnexion de « %s »", who["username"])
     response.delete_cookie(COOKIE)
     return {"ok": True}
 
@@ -162,6 +173,7 @@ async def change_password(body: PasswordChange, request: Request, user=Depends(r
     await db.run("UPDATE users SET pw_hash=? WHERE id=?", (await hash_password(body.new), user["id"]))
     # les autres sessions de ce compte (autres navigateurs, appareil perdu…) sont fermées
     await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], request.cookies.get(COOKIE)))
+    audit.info("Mot de passe changé par « %s »", user["username"])
     return {"ok": True}
 
 
@@ -247,10 +259,23 @@ async def device(did: int, scope: Scope = Depends(get_scope)):
     return d
 
 
+DEVICE_TYPES_ICONS = ("router", "switch", "ap", "server", "nas", "pc", "laptop", "phone", "tablet", "tv", "media",
+                      "printer", "camera", "iot", "console", "other")
+
+
 class DevicePatch(BaseModel):
     name: str | None = Field(None, max_length=100)
     notes: str | None = Field(None, max_length=2000)
-    icon: str | None = Field(None, max_length=32)
+    icon: str | None = Field(None, max_length=32)    # type d'appareil (schéma réseau) ; vide = deviné
+    map_x: float | None = Field(None, ge=-100000, le=100000)
+    map_y: float | None = Field(None, ge=-100000, le=100000)
+
+    @field_validator("icon")
+    @classmethod
+    def _icon(cls, v):
+        if v and v not in DEVICE_TYPES_ICONS:
+            raise ValueError("Type d'appareil inconnu")
+        return v or None
     known: bool | None = None
     favorite: bool | None = None
     groups: list[int] | None = None          # réservé aux administrateurs
@@ -408,6 +433,11 @@ class MonitorIn(BaseModel):
             self.target, self.device_id, self.wol_enabled = None, None, False
             return self
         self.members = None
+        if self.type == "push":                      # webhook : c'est la machine qui appelle
+            self.target, self.device_id = None, None
+            if self.wol_enabled and not self.wol_mac:
+                raise ValueError("Une adresse MAC est nécessaire pour le Wake-on-LAN")
+            return self
         if not self.target and not self.device_id:
             raise ValueError("Indiquez une cible (IP / nom d'hôte) ou un appareil")
         if self.wol_enabled and not self.wol_mac:
@@ -526,16 +556,23 @@ async def _scoped_monitor(mid: int, scope: Scope):
 
 
 @api.get("/monitors")
-async def monitors(scope: Scope = Depends(get_scope)):
+async def monitors(scope: Scope = Depends(get_scope), user=Depends(require_user)):
     w, p = _where(scope, "id", scope.monitors)
     ids = await db.all(f"SELECT id FROM monitors WHERE {w} ORDER BY name COLLATE NOCASE", p)
-    return [await _monitor_full(r["id"]) for r in ids]
+    return [_hide_token(await _monitor_full(r["id"]), user) for r in ids]
+
+
+def _hide_token(m: dict, user) -> dict:
+    """Le jeton d'un webhook permet d'envoyer de faux battements : réservé aux opérateurs."""
+    if m and ROLES.get(user["role"], 0) < ROLES["operator"]:
+        m.pop("push_token", None)
+    return m
 
 
 @api.get("/monitors/{mid}")
-async def monitor(mid: int, scope: Scope = Depends(get_scope)):
+async def monitor(mid: int, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     await _scoped_monitor(mid, scope)
-    m = await _monitor_full(mid)
+    m = _hide_token(await _monitor_full(mid), user)
     m["wol_log"] = await db.all("SELECT * FROM wol_log WHERE monitor_id=? ORDER BY ts DESC LIMIT 50", (mid,))
     return m
 
@@ -546,6 +583,8 @@ async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope)):
     await _check_group_links(None, body)
     data = _monitor_data(body)
     data["created_at"] = time.time()
+    if body.type == "push":
+        data["push_token"] = secrets.token_urlsafe(24)
     mid = await db.insert("monitors", data)
     await _save_monitor_notifiers(mid, body.notifiers)
     await _save_monitor_members(mid, body.members)
@@ -564,6 +603,11 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     old_parent = (await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,)))["parent_id"]
     data = _monitor_data(body)
     data["status"] = -1
+    if body.type == "push":
+        if not (await db.one("SELECT push_token FROM monitors WHERE id=?", (mid,)))["push_token"]:
+            data["push_token"] = secrets.token_urlsafe(24)
+    else:
+        data["push_token"] = None
     await db.update("monitors", mid, data)
     await _save_monitor_notifiers(mid, body.notifiers)
     await _save_monitor_members(mid, body.members)
@@ -680,7 +724,7 @@ def _public_settings() -> dict:
 async def get_settings():
     return {"values": _public_settings(), "defaults": DEFAULT_SETTINGS, "interfaces": list_interfaces(),
             "secrets_set": {k: bool(db.setting(k)) for k in SECRET_SETTINGS}, "influx": influx.status(),
-            "mqtt": mqtt.status()}
+            "mqtt": mqtt.status(), "syslog": log_center.syslog.status()}
 
 
 def _clean_settings(values: dict) -> dict:
@@ -719,7 +763,7 @@ def _clean_settings(values: dict) -> dict:
 
 
 @api.put("/settings", dependencies=[Depends(require_admin)])
-async def put_settings(values: dict):
+async def put_settings(values: dict, request: Request):
     clean = _clean_settings(values)
     if clean.get("scan_interval", 60) < 30:
         raise HTTPException(400, "L'intervalle de scan doit être d'au moins 30 s")
@@ -734,6 +778,14 @@ async def put_settings(values: dict):
             clean[k] = clean[k].strip().strip("/")
             if not TOPIC_RE.fullmatch(clean[k]) or "+" in clean[k] or "#" in clean[k]:
                 raise HTTPException(400, "Sujet MQTT invalide : lettres, chiffres, - _ et / uniquement")
+    if clean.get("syslog_protocol", "udp") not in ("udp", "tcp", "tls"):
+        raise HTTPException(400, "Protocole Syslog invalide")
+    if clean.get("syslog_format", "rfc5424") not in ("rfc5424", "rfc3164", "json"):
+        raise HTTPException(400, "Format Syslog invalide")
+    if clean.get("syslog_facility", "local0") not in FACILITIES or clean.get("syslog_level", "INFO") not in LEVELS:
+        raise HTTPException(400, "Catégorie ou niveau Syslog invalide")
+    if not 1 <= clean.get("syslog_port", 514) <= 65535:
+        raise HTTPException(400, "Le port Syslog doit être entre 1 et 65535")
     if clean.get("mqtt_devices", "favorites") not in ("none", "favorites", "known", "all"):
         raise HTTPException(400, "Valeur invalide pour mqtt_devices")
     if not 1 <= clean.get("mqtt_port", 1883) <= 65535:
@@ -755,6 +807,10 @@ async def put_settings(values: dict):
     influx.reconfigured()
     if any(k.startswith("mqtt_") or k in ("notify_lang", "public_url") for k in changed):
         mqtt.reconfigured()                          # reconnexion seulement si un réglage utile a changé
+    if any(k.startswith("syslog_") for k in changed):
+        log_center.syslog.reconfigured()
+    if changed:
+        audit.info("Paramètres modifiés par « %s » : %s", getattr(request.state, "username", "?"), ", ".join(sorted(changed)))
     return _public_settings()
 
 
@@ -951,7 +1007,7 @@ async def users():
 
 
 @api.post("/users", dependencies=[Depends(require_admin)])
-async def create_user(body: UserIn):
+async def create_user(body: UserIn, request: Request):
     if not body.username or not body.password:
         raise HTTPException(400, "Identifiant et mot de passe obligatoires")
     if await db.one("SELECT id FROM users WHERE username=?", (body.username,)):
@@ -961,6 +1017,7 @@ async def create_user(body: UserIn):
         "all_devices": int(body.all_devices or body.role == "admin"), "created_at": time.time()})
     await _save_user_groups(uid, body)
     access.invalidate()
+    audit.info("Utilisateur « %s » créé (rôle %s) par « %s »", body.username, body.role, getattr(request.state, "username", "?"))
     return await _user_full(uid)
 
 
@@ -986,6 +1043,7 @@ async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
         await hub.drop_user(uid)
     access.invalidate()
     await hub.publish("auth_changed", {}, user_id=uid)
+    audit.info("Utilisateur %s modifié (rôle %s%s) par « %s »", uid, body.role, ", mot de passe réinitialisé" if body.password else "", me["username"])
     return await _user_full(uid)
 
 
@@ -1001,6 +1059,7 @@ async def delete_user(uid: int, me=Depends(require_admin)):
     await db.run("DELETE FROM users WHERE id=?", (uid,))
     access.invalidate()
     await hub.drop_user(uid)
+    audit.warning("Utilisateur %s supprimé par « %s »", uid, me["username"])
     return {"ok": True}
 
 
@@ -1382,15 +1441,16 @@ async def _public_status(token: str):
 # Sauvegarde / export
 # =========================================================================
 @api.get("/backup/export", dependencies=[Depends(require_admin)])
-async def backup_export(with_secrets: bool = False):
+async def backup_export(request: Request, with_secrets: bool = False):
     data = await backup.export_config(include_secrets=with_secrets)
     name = f"wakemylan-config-{time.strftime('%Y-%m-%d')}.json"
+    audit.info("Configuration exportée%s par « %s »", " (avec secrets)" if with_secrets else "", getattr(request.state, "username", "?"))
     return Response(json.dumps(data, ensure_ascii=False, indent=2), media_type="application/json",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @api.post("/backup/import", dependencies=[Depends(require_admin)])
-async def backup_import(data: dict):
+async def backup_import(data: dict, request: Request):
     try:
         stats = await backup.import_config(data)
     except backup.ImportError_ as e:
@@ -1402,6 +1462,7 @@ async def backup_import(data: dict):
     for m in await db.all("SELECT id, enabled FROM monitors"):
         runner.reload(m["id"]) if m["enabled"] else runner.remove(m["id"])
     await hub.publish("devices_reload", {})
+    audit.warning("Configuration importée par « %s »", getattr(request.state, "username", "?"))
     return {"ok": True, "stats": stats}
 
 
@@ -1411,11 +1472,12 @@ async def backup_list():
 
 
 @api.get("/backup/database", dependencies=[Depends(require_admin)])
-async def backup_database():
+async def backup_database(request: Request):
     """Copie instantanée complète de la base (comptes compris)."""
     dest = backup.BACKUP_DIR / "download.db"
     await backup.snapshot_to(dest)
     name = f"wakemylan-{time.strftime('%Y-%m-%d-%H%M')}.db"
+    audit.warning("Base de données complète téléchargée par « %s »", getattr(request.state, "username", "?"))
     return FileResponse(dest, media_type="application/x-sqlite3", filename=name)
 
 
@@ -1462,6 +1524,7 @@ async def mfa_enable(body: MfaCode, request: Request, user=Depends(require_user)
     await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], token))
     await db.run("UPDATE sessions SET mfa_setup=0, expires=? WHERE token=?",
                  (time.time() + int(db.setting("session_days")) * 86400, token))
+    audit.info("MFA activée par « %s »", user["username"])
     return {"ok": True, "recovery_codes": codes}
 
 
@@ -1490,11 +1553,12 @@ async def mfa_disable(body: MfaDisable, user=Depends(require_user)):
         raise HTTPException(400, "Code incorrect")
     await db.run("UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_pending=NULL, recovery_codes=NULL, "
                  "totp_last_step=0 WHERE id=?", (user["id"],))
+    audit.warning("MFA désactivée par « %s »", user["username"])
     return {"ok": True}
 
 
 @api.post("/users/{uid}/mfa/reset", dependencies=[Depends(require_admin)])
-async def mfa_reset(uid: int):
+async def mfa_reset(uid: int, request: Request):
     """Téléphone perdu : désactive la MFA du compte et ferme ses sessions."""
     if not await db.one("SELECT id FROM users WHERE id=?", (uid,)):
         raise HTTPException(404, "Utilisateur introuvable")
@@ -1502,4 +1566,73 @@ async def mfa_reset(uid: int):
                  "totp_last_step=0 WHERE id=?", (uid,))
     await db.run("DELETE FROM sessions WHERE user_id=?", (uid,))
     await hub.drop_user(uid)
+    audit.warning("MFA de l'utilisateur %s réinitialisée par « %s »", uid, getattr(request.state, "username", "?"))
+    return {"ok": True}
+
+
+# =========================================================================
+# Journal (temps réel) et Syslog
+# =========================================================================
+@api.get("/logs", dependencies=[Depends(require_admin)])
+async def logs_list(after: int = 0, limit: int = 1000):
+    """Dernières lignes du journal (les suivantes arrivent par le flux temps réel)."""
+    return {"entries": log_center.since(after, min(max(limit, 1), log_center.MAX)), "max": log_center.MAX}
+
+
+@api.post("/settings/syslog/test", dependencies=[Depends(require_admin)])
+async def syslog_test(values: dict):
+    try:
+        return await log_center.syslog.test(_clean_settings(values))
+    except Exception as e:
+        raise HTTPException(400, f"Envoi Syslog impossible : {e or type(e).__name__}")
+
+
+@api.get("/settings/syslog/status", dependencies=[Depends(require_admin)])
+async def syslog_status():
+    return log_center.syslog.status()
+
+
+# =========================================================================
+# Moniteur Webhook : battements envoyés par la machine surveillée
+# =========================================================================
+@api.post("/monitors/{mid}/push-token", dependencies=[Depends(require_operator)])
+async def regenerate_push_token(mid: int, scope: Scope = Depends(get_scope), user=Depends(require_user)):
+    """Nouveau lien : l'ancien cesse immédiatement de fonctionner."""
+    await _scoped_monitor(mid, scope)
+    await db.run("UPDATE monitors SET push_token=? WHERE id=? AND type='push'", (secrets.token_urlsafe(24), mid))
+    audit.info("Lien webhook du moniteur %s régénéré par « %s »", mid, user["username"])
+    return await _monitor_full(mid)
+
+
+_last_push_call: dict[int, float] = {}
+
+
+@public.api_route("/push/{token}", methods=["GET", "POST"])
+async def push(token: str, status: str = "up", msg: str | None = None, ping: float | None = None):
+    """Battement de cœur : ?status=up|down, ?msg=texte, ?ping=millisecondes (tous facultatifs)."""
+    if len(token) > 64:
+        raise HTTPException(404, "Lien inconnu")
+    m = await db.one("SELECT * FROM monitors WHERE push_token=? AND type='push'", (token,))
+    if not m:
+        raise HTTPException(404, "Lien inconnu")
+    if not m["enabled"]:
+        return {"ok": False, "detail": "Moniteur en pause"}
+    now = time.time()
+    if now - _last_push_call.get(m["id"], 0) < 2:   # au plus un battement toutes les 2 s
+        raise HTTPException(429, "Trop de battements : un toutes les 2 secondes au maximum")
+    _last_push_call[m["id"]] = now
+    ok = status.lower() not in ("down", "0", "false", "ko", "error")
+    text = (msg or "").strip()[:200] or ("Battement reçu" if ok else "Problème signalé par la machine")
+    latency = round(ping, 2) if ping is not None and 0 <= ping < 3_600_000 else None
+    await db.run("UPDATE monitors SET last_push=? WHERE id=?", (now, m["id"]))
+    await runner.push_received(m, ok, latency, text)
+    return {"ok": True}
+
+
+@api.post("/devices/layout/reset", dependencies=[Depends(require_operator)])
+async def reset_layout(scope: Scope = Depends(get_scope)):
+    """Schéma réseau : retour à la disposition automatique."""
+    w, p = _where(scope, "id", scope.devices)
+    await db.run(f"UPDATE devices SET map_x=NULL, map_y=NULL WHERE {w}", p)
+    await hub.publish("devices_reload", {})
     return {"ok": True}

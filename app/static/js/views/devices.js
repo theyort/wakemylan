@@ -1,3 +1,4 @@
+import { TYPES, guessType } from './diagram.js';
 import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor } from '../store.js';
 
 const FILTERS = [
@@ -159,6 +160,7 @@ export const DeviceDetail = {
   data: () => ({ d: null, form: {}, saving: false, error: '' }),
   computed: {
     live() { return store.devices[this.id] || {}; },
+    gatewayId() { const gw = store.scan?.interface?.gateway; return Object.values(store.devices).find(x => x.ip === gw)?.id; },
     parentChoices() {
       const exclude = descendants(Number(this.id));
       return Object.values(store.devices).filter(d => !exclude.has(d.id)).sort((a, b) => ipKey(a.ip) - ipKey(b.ip));
@@ -180,14 +182,15 @@ export const DeviceDetail = {
       try {
         this.d = await api(`/devices/${this.id}`);
         this.form = { name: this.d.name || '', notes: this.d.notes || '', known: !!this.d.known, favorite: !!this.d.favorite,
-                      groups: [...this.d.groups], parent_id: this.d.parent_id || '', port: this.d.port || '' };
+                      groups: [...this.d.groups], parent_id: this.d.parent_id || '', port: this.d.port || '', icon: this.d.icon || '' };
       } catch (e) { this.error = e.message; }
     },
     async save() {
       this.saving = true; this.error = '';
       try {
         const body = { ...this.form, name: this.form.name.trim() || null,
-                       parent_id: this.form.parent_id ? Number(this.form.parent_id) : null, port: this.form.port.trim() || null };
+                       parent_id: this.form.parent_id ? Number(this.form.parent_id) : null, port: this.form.port.trim() || null,
+                       icon: this.form.icon || null };
         if (!can('admin')) delete body.groups;
         await api(`/devices/${this.id}`, { method: 'PATCH', body });
         toast('Appareil enregistré', 'up');
@@ -253,6 +256,12 @@ export const DeviceDetail = {
                 <option v-for="p in parentChoices" :key="p.id" :value="p.id">{{ deviceLabel(p) }} — {{ p.ip || p.mac }}</option>
               </select>
               <span class="hint">Box, switch ou borne Wi-Fi : sert à dessiner la <router-link to="/map" style="color:var(--accent)">carte du réseau</router-link>.</span></label>
+            <label class="field"><span>Type d'appareil</span>
+              <select v-model="form.icon">
+                <option value="">Automatique ({{ TYPES[guessType({ ...d, icon: null }, gatewayId)] }})</option>
+                <option v-for="(l, k) in TYPES" :key="k" :value="k">{{ l }}</option>
+              </select>
+              <span class="hint">Pictogramme du schéma réseau.</span></label>
             <label class="field"><span>Port / SSID (facultatif)</span><input type="text" v-model="form.port" maxlength="40" placeholder="ex. port 4, Wi-Fi 5 GHz"></label>
           </div>
           <div v-if="can('admin')" class="field"><span>Groupes</span>
@@ -303,5 +312,5 @@ export const DeviceDetail = {
     </div>
   </div>
   <div v-else-if="error" class="error-box">{{ error }}</div>`,
-  setup() { return { store }; },
+  setup() { return { store, TYPES, guessType }; },
 };

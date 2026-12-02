@@ -2,6 +2,7 @@
 // Réaffectation : glisser-déposer à la souris, ou bouton ✎ (menu « Branché sur… », utilisable au tactile).
 import { api, store, can, deviceLabel, shortHost, ipKey, groupColor, toast } from '../store.js';
 import { tx } from '../i18n.js';
+import NetworkDiagram from './diagram.js';
 
 const byIp = (a, b) => ipKey(a.ip) - ipKey(b.ip);
 const DRAG_TYPE = 'application/x-wolw-device';
@@ -80,7 +81,7 @@ const TreeNode = {
 };
 
 export default {
-  components: { TreeNode },
+  components: { TreeNode, NetworkDiagram },
   provide() { return { map: this }; },
   data: () => ({ view: 'tree', q: '', busy: {}, dnd: { dragId: null, overId: null, zone: null } }),
   computed: {
@@ -189,6 +190,7 @@ export default {
       <div class="actions chips">
         <button class="chip" :class="{ active: view === 'tree' }" @click="view = 'tree'">Topologie</button>
         <button class="chip" :class="{ active: view === 'groups' }" @click="view = 'groups'">Par groupe</button>
+        <button class="chip" :class="{ active: view === 'diagram' }" @click="view = 'diagram'">Schéma</button>
       </div>
     </div>
 
@@ -232,6 +234,9 @@ export default {
         </div>
       </div>
     </template>
+
+    <network-diagram v-else-if="view === 'diagram'" :devices="devices" :kids="kids" :roots="roots"
+                     :unplaced="unplaced" :gateway="gateway"></network-diagram>
 
     <div v-else class="grid group-grid">
       <div v-for="g in groups" :key="g.id" class="card">

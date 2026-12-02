@@ -32,6 +32,9 @@
  "(sinon, à cocher dans chaque moniteur)": [
   "notifications.js"
  ],
+ "*/{0} * * * * curl -fsS -m 10 --retry 3 \"{1}\" > /dev/null 2>&1": [
+  "monitors.js"
+ ],
  "+ Ajouter": [
   "dashboard.js"
  ],
@@ -60,6 +63,9 @@
  "+ {0} autres": [
   "groups.js"
  ],
+ ", elle est considérée hors ligne. Lien secret : ne le partagez pas.": [
+  "monitors.js"
+ ],
  ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
   "statuspages.js"
  ],
@@ -71,6 +77,9 @@
  ],
  "192.168.1.50 ou serveur.lan": [
   "monitors.js"
+ ],
+ "514 (UDP / TCP), 6514 (TLS).": [
+  "settings.js"
  ],
  "8 caractères minimum": [
   "auth.js"
@@ -84,6 +93,9 @@
  ],
  "ARP": [
   "mqtt.py"
+ ],
+ "AUDIT": [
+  "logs.js"
  ],
  "Accepter un certificat auto-signé": [
   "settings.js"
@@ -150,6 +162,9 @@
  ],
  "Afficher le temps de réponse": [
   "statuspages.js"
+ ],
+ "Afficher les appareils non placés ({0})": [
+  "diagram.js"
  ],
  "Ajouter": [
   "statuspages.js"
@@ -218,7 +233,13 @@
  "Appareil{0}": [
   "devices.js"
  ],
+ "Application": [
+  "logs.js"
+ ],
  "Après N échecs consécutifs": [
+  "monitors.js"
+ ],
+ "Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à reporter sur la machine (curl pour Linux, PowerShell pour Windows).": [
   "monitors.js"
  ],
  "Attention : vous allez perdre vos droits d'administrateur.": [
@@ -235,6 +256,12 @@
  ],
  "Aucun autre moniteur : créez d'abord les moniteurs à regrouper.": [
   "monitors.js"
+ ],
+ "Aucun battement depuis {0}": [
+  "monitors.py"
+ ],
+ "Aucun battement reçu": [
+  "monitors.py"
  ],
  "Aucun canal de notification configuré.": [
   "monitors.js"
@@ -286,6 +313,9 @@
  "Aucune interface réseau active trouvée": [
   "netutil.py"
  ],
+ "Aucune ligne ne correspond aux filtres.": [
+  "logs.js"
+ ],
  "Aucune machine": [
   "users.js"
  ],
@@ -304,13 +334,33 @@
  "Aucune réponse ARP ({0})": [
   "monitors.py"
  ],
+ "Aucune topologie : placez d'abord des appareils (vue « Topologie »), ou cochez « Afficher les appareils non placés ».": [
+  "diagram.js"
+ ],
  "Aucune topologie pour l'instant : glissez un appareil de la colonne « Non placés » sur un autre pour commencer.": [
   "map.js"
+ ],
+ "Audit": [
+  "logs.js"
  ],
  "Authentification requise": [
   "auth.py"
  ],
  "Automatique (route par défaut)": [
+  "settings.js"
+ ],
+ "Automatique ({0})": [
+  "devices.js",
+  "diagram.js"
+ ],
+ "Autre": [
+  "diagram.js"
+ ],
+ "Autre (box, NAS, script…)": [
+  "monitors.js"
+ ],
+ "Avertissement": [
+  "logs.js",
   "settings.js"
  ],
  "Basculer clair / sombre": [
@@ -319,8 +369,17 @@
  "Base de données": [
   "settings.js"
  ],
+ "Battement reçu": [
+  "api.py"
+ ],
  "Bearer {0}": [
   "notify.py"
+ ],
+ "Borne Wi-Fi": [
+  "diagram.js"
+ ],
+ "Box / routeur": [
+  "diagram.js"
  ],
  "Box, switch ou borne Wi-Fi : sert à dessiner la": [
   "devices.js"
@@ -350,6 +409,13 @@
   "checks.py",
   "monitors.js"
  ],
+ "CRITICAL": [
+  "logs.js",
+  "logs.py"
+ ],
+ "Caméra": [
+  "diagram.js"
+ ],
  "Canal actif": [
   "notifications.js"
  ],
@@ -361,6 +427,12 @@
  ],
  "Carte du réseau": [
   "map.js"
+ ],
+ "Catégorie (facility)": [
+  "settings.js"
+ ],
+ "Catégorie ou niveau Syslog invalide": [
+  "api.py"
  ],
  "Ce choix créerait une boucle dans la topologie du réseau": [
   "api.py"
@@ -430,6 +502,9 @@
  ],
  "Cible": [
   "monitors.js"
+ ],
+ "Clic droit : ne garder que celui-ci": [
+  "logs.js"
  ],
  "Clé :": [
   "mfa.js"
@@ -523,6 +598,9 @@
  "Conservez ces codes de secours": [
   "mfa.js"
  ],
+ "Console": [
+  "diagram.js"
+ ],
  "Consultation seule de son périmètre.": [
   "store.js"
  ],
@@ -541,6 +619,7 @@
  ],
  "Copier": [
   "mfa.js",
+  "monitors.js",
   "statuspages.js"
  ],
  "Copies présentes :": [
@@ -548,6 +627,9 @@
  ],
  "Copies quotidiennes conservées": [
   "settings.js"
+ ],
+ "Copié": [
+  "monitors.js"
  ],
  "Couleur": [
   "groups.js"
@@ -581,6 +663,9 @@
  ],
  "DATA_DIR": [
   "config.py"
+ ],
+ "DEBUG": [
+  "logs.py"
  ],
  "DELETE": [
   "devices.js",
@@ -643,6 +728,9 @@
  "Disponibilité 7 j": [
   "monitors.js"
  ],
+ "Disposition automatique": [
+  "diagram.js"
+ ],
  "Droits insuffisants pour cette action": [
   "access.py"
  ],
@@ -689,6 +777,9 @@
  "Délai entre réveils": [
   "monitors.js"
  ],
+ "Délai maximal sans battement (s)": [
+  "monitors.js"
+ ],
  "Déplier": [
   "map.js",
   "monitors.js"
@@ -701,6 +792,13 @@
  ],
  "Désactiver": [
   "settings.js"
+ ],
+ "ERROR": [
+  "logs.js",
+  "logs.py"
+ ],
+ "Effacer l'affichage": [
+  "logs.js"
  ],
  "Effacer la valeur enregistrée ?": [
   "settings.js"
@@ -725,6 +823,9 @@
  "En dessous : partiel.": [
   "monitors.js"
  ],
+ "En direct": [
+  "logs.js"
+ ],
  "En défaut": [
   "monitors.js"
  ],
@@ -740,7 +841,11 @@
   "monitors.js"
  ],
  "En pause": [
+  "logs.js",
   "store.js"
+ ],
+ "Enceinte / multimédia": [
+  "diagram.js"
  ],
  "English": [
   "i18n.js",
@@ -756,8 +861,18 @@
   "statuspages.js",
   "users.js"
  ],
+ "Envoi Syslog impossible : {0}": [
+  "api.py"
+ ],
  "Envoi…": [
-  "notifications.js"
+  "notifications.js",
+  "settings.js"
+ ],
+ "Envoyer aussi une ligne par requête HTTP": [
+  "settings.js"
+ ],
+ "Envoyer le journal vers un serveur Syslog ou un SIEM": [
+  "settings.js"
  ],
  "Envoyer le paquet magique": [
   "wol.js"
@@ -772,10 +887,14 @@
   "devices.js",
   "groups.js"
  ],
+ "Envoyer un message de test": [
+  "settings.js"
+ ],
  "Envoyer un test": [
   "notifications.js"
  ],
  "Erreur": [
+  "logs.js",
   "settings.js"
  ],
  "Erreur DNS : {0}": [
@@ -797,15 +916,27 @@
   "settings.js",
   "store.js"
  ],
+ "Escape": [
+  "logs.js"
+ ],
+ "Espace": [
+  "logs.js"
+ ],
  "Español": [
   "i18n.js",
   "i18n.py"
+ ],
+ "Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.": [
+  "monitors.js"
  ],
  "Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.": [
   "maintenances.js"
  ],
  "Export InfluxDB": [
   "settings.js"
+ ],
+ "Export PNG impossible": [
+  "diagram.js"
  ],
  "Fabricant": [
   "devices.js"
@@ -831,11 +962,20 @@
  "Favoris uniquement": [
   "settings.js"
  ],
+ "Filtrer (texte, IP, utilisateur…) — touche /": [
+  "logs.js"
+ ],
  "Fin": [
   "maintenances.js"
  ],
  "Fin prévue : {0}": [
   "maintenances.js"
+ ],
+ "Format": [
+  "settings.js"
+ ],
+ "Format Syslog invalide": [
+  "api.py"
  ],
  "Français": [
   "i18n.js",
@@ -845,6 +985,7 @@
   "monitors.js"
  ],
  "GET": [
+  "api.py",
   "checks.py",
   "monitors.js",
   "store.js"
@@ -889,6 +1030,9 @@
  "Générer": [
   "settings.js"
  ],
+ "Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.": [
+  "monitors.js"
+ ],
  "Générer un nouveau lien ? L'ancien lien cessera immédiatement de fonctionner.": [
   "statuspages.js"
  ],
@@ -898,6 +1042,9 @@
  ],
  "HOST": [
   "config.py"
+ ],
+ "HTTP": [
+  "logs.js"
  ],
  "HTTP {0}": [
   "influx.py"
@@ -945,6 +1092,11 @@
  ],
  "Hors service": [
   "status.html"
+ ],
+ "INFO": [
+  "config.py",
+  "logs.js",
+  "logs.py"
  ],
  "INTEGER NOT NULL DEFAULT 0": [
   "db.py"
@@ -1001,6 +1153,9 @@
  "Impossible de supprimer le dernier administrateur": [
   "api.py"
  ],
+ "Imprimante": [
+  "diagram.js"
+ ],
  "Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)": [
   "settings.js"
  ],
@@ -1024,6 +1179,10 @@
  "InfluxDB 2.x / 3.x": [
   "settings.js"
  ],
+ "Info": [
+  "logs.js",
+  "settings.js"
+ ],
  "Interface": [
   "settings.js"
  ],
@@ -1042,12 +1201,18 @@
  "Intervalle entre deux scans (s)": [
   "settings.js"
  ],
+ "Invoke-RestMethod -Uri \"{0}\"": [
+  "monitors.js"
+ ],
  "Italiano": [
   "i18n.js",
   "i18n.py"
  ],
  "J'ai conservé mes codes": [
   "mfa.js",
+  "settings.js"
+ ],
+ "JSON (SIEM, Graylog, Loki…)": [
   "settings.js"
  ],
  "Jeton d'accès (facultatif)": [
@@ -1058,6 +1223,9 @@
  ],
  "Jeu": [
   "maintenances.js"
+ ],
+ "Journal": [
+  "logs.js"
  ],
  "Journal des réveils": [
   "wol.js"
@@ -1101,6 +1269,12 @@
  ],
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
   "notify.py"
+ ],
+ "La machine surveillée appelle ce lien régulièrement. Sans appel pendant": [
+  "monitors.js"
+ ],
+ "La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).": [
+  "monitors.js"
  ],
  "La plage horaire WoL doit avoir un début et une fin": [
   "api.py"
@@ -1160,6 +1334,9 @@
  "Le port MQTT doit être entre 1 et 65535": [
   "api.py"
  ],
+ "Le port Syslog doit être entre 1 et 65535": [
+  "api.py"
+ ],
  "Le port TCP doit être entre 1 et 65535": [
   "checks.py"
  ],
@@ -1195,14 +1372,71 @@
  "Lien copié": [
   "statuspages.js"
  ],
+ "Lien inconnu": [
+  "api.py"
+ ],
  "Lien sélectionné : Ctrl+C pour le copier": [
   "statuspages.js"
+ ],
+ "Lien webhook": [
+  "monitors.js"
+ ],
+ "Lien à appeler (GET ou POST)": [
+  "monitors.js"
  ],
  "Limiter à une plage horaire": [
   "monitors.js"
  ],
+ "Linux / macOS": [
+  "monitors.js"
+ ],
  "Lun": [
   "maintenances.js"
+ ],
+ "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01": [
+  "diagram.js"
+ ],
+ "M3 14h18v5H3zM7 16.5h.01M11 16.5h.01M7 14l-2-6M17 14l2-6M9 6a4 4 0 0 1 6 0": [
+  "diagram.js"
+ ],
+ "M3 4h18v12H3zM8 20h8M12 16v4": [
+  "diagram.js"
+ ],
+ "M3 5h18v12H3zM8 21l4-4 4 4": [
+  "diagram.js"
+ ],
+ "M3 7h13v10H3zM16 10l5-3v10l-5-3": [
+  "diagram.js"
+ ],
+ "M3 9h18v6H3zM6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01": [
+  "diagram.js"
+ ],
+ "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01": [
+  "diagram.js"
+ ],
+ "M5 3h14v18H5zM12 18h.01": [
+  "diagram.js"
+ ],
+ "M5 5h14v10H5zM2 19h20": [
+  "diagram.js"
+ ],
+ "M6 3h12v18H6zM9 7h6M9 11h6M12 16h.01": [
+  "diagram.js"
+ ],
+ "M6 8h12a4 4 0 0 1 0 8H6a4 4 0 0 1 0-8zM8 11v2M7 12h2M16 12h.01M18 11h.01": [
+  "diagram.js"
+ ],
+ "M7 3h10v18H7zM12 15a2.5 2.5 0 1 0 0 .01M12 7h.01": [
+  "diagram.js"
+ ],
+ "M7 9V3h10v6M5 9h14v8H5zM7 14h10v7H7z": [
+  "diagram.js"
+ ],
+ "M8 2h8v20H8zM12 18h.01": [
+  "diagram.js"
+ ],
+ "M9 9h6v6H9zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3": [
+  "diagram.js"
  ],
  "MAC aléatoire": [
   "discovery.py"
@@ -1261,6 +1495,9 @@
  "Marquer les {0} appareils non reconnus comme connus ?": [
   "devices.js"
  ],
+ "Masquer les rafraîchissements automatiques": [
+  "logs.js"
+ ],
  "Masqué (MAC aléatoire)": [
   "devices.js"
  ],
@@ -1275,6 +1512,12 @@
  ],
  "Mer": [
   "maintenances.js"
+ ],
+ "Message de test WakeMyLAN": [
+  "logs.py"
+ ],
+ "Message de test envoyé : vérifiez sa réception sur le serveur.": [
+  "settings.js"
  ],
  "Mis à jour le {0}": [
   "status.html"
@@ -1303,6 +1546,9 @@
  "Modifier {0}": [
   "extra"
  ],
+ "Molette : zoom · glisser le fond : déplacer la vue · glisser un appareil : le repositionner (position enregistrée) · clic : détails et type d'appareil.": [
+  "diagram.js"
+ ],
  "Mon compte": [
   "app.js",
   "settings.js"
@@ -1312,6 +1558,9 @@
  ],
  "Moniteur actif": [
   "monitors.js"
+ ],
+ "Moniteur en pause": [
+  "api.py"
  ],
  "Moniteur enregistré": [
   "monitors.js"
@@ -1373,12 +1622,18 @@
  "Méthode HTTP non prise en charge": [
   "checks.py"
  ],
+ "NAS": [
+  "diagram.js"
+ ],
  "NS": [
   "checks.py",
   "monitors.js"
  ],
  "NULL": [
   "access.py"
+ ],
+ "Niveau minimal": [
+  "settings.js"
  ],
  "Nom": [
   "devices.js",
@@ -1425,6 +1680,7 @@
   "groups.js"
  ],
  "Nouveau lien généré": [
+  "monitors.js",
   "statuspages.js"
  ],
  "Nouveau moniteur": [
@@ -1463,6 +1719,9 @@
  "Nouvelle page de statut": [
   "statuspages.js"
  ],
+ "Objet connecté": [
+  "diagram.js"
+ ],
  "Obligatoire": [
   "monitors.js"
  ],
@@ -1474,6 +1733,9 @@
  ],
  "Opérationnel": [
   "status.html"
+ ],
+ "Ordinateur": [
+  "diagram.js"
  ],
  "Organisation": [
   "settings.js"
@@ -1487,11 +1749,15 @@
  "Ouvrir WakeMyLAN": [
   "notify.py"
  ],
+ "Ouvrir la fiche →": [
+  "diagram.js"
+ ],
  "Ouvrir ↗": [
   "statuspages.js"
  ],
  "PATCH": [
   "devices.js",
+  "diagram.js",
   "main.py",
   "map.js"
  ],
@@ -1499,11 +1765,13 @@
   "config.py"
  ],
  "POST": [
+  "api.py",
   "app.js",
   "auth.js",
   "checks.py",
   "dashboard.js",
   "devices.js",
+  "diagram.js",
   "groups.js",
   "main.py",
   "maintenances.js",
@@ -1561,6 +1829,9 @@
  "Paramètres enregistrés": [
   "settings.js"
  ],
+ "Paramètres facultatifs": [
+  "monitors.js"
+ ],
  "Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.": [
   "settings.js"
  ],
@@ -1595,6 +1866,9 @@
  ],
  "Peut passer minuit (ex. 22:00 → 06:00).": [
   "monitors.js"
+ ],
+ "Pictogramme du schéma réseau.": [
+  "devices.js"
  ],
  "Ping": [
   "mqtt.py",
@@ -1637,6 +1911,9 @@
  "Port {0} ouvert": [
   "checks.py"
  ],
+ "Portable": [
+  "diagram.js"
+ ],
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
  ],
@@ -1646,8 +1923,17 @@
  "Première utilisation : créez le compte administrateur.": [
   "auth.js"
  ],
+ "Problème signalé par la machine": [
+  "api.py"
+ ],
  "Prochaine : {0}": [
   "maintenances.js"
+ ],
+ "Protocole": [
+  "settings.js"
+ ],
+ "Protocole Syslog invalide": [
+  "api.py"
  ],
  "Préfixe InfluxDB : lettres, chiffres et _ uniquement (32 max.)": [
   "api.py"
@@ -1678,6 +1964,21 @@
   "notifications.js",
   "notify.py"
  ],
+ "REAL": [
+  "db.py"
+ ],
+ "RFC 3164 (BSD, classique)": [
+  "settings.js"
+ ],
+ "RFC 5424 (données structurées)": [
+  "settings.js"
+ ],
+ "Raccourci : Espace": [
+  "logs.js"
+ ],
+ "Raccourcis :": [
+  "logs.js"
+ ],
  "Rechercher (nom, IP, MAC, fabricant…)": [
   "devices.js",
   "groups.js"
@@ -1704,6 +2005,9 @@
  "Renseignez l'adresse du broker MQTT": [
   "mqtt.py"
  ],
+ "Renseignez l'adresse du serveur Syslog": [
+  "logs.py"
+ ],
  "Replier": [
   "map.js",
   "monitors.js"
@@ -1713,6 +2017,9 @@
  ],
  "Retirer des favoris": [
   "devices.js"
+ ],
+ "Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.": [
+  "diagram.js"
  ],
  "Réinitialiser": [
   "users.js"
@@ -1837,6 +2144,9 @@
  "Scannez ce QR code avec l'application.": [
   "mfa.js"
  ],
+ "Schéma": [
+  "map.js"
+ ],
  "Se connecter": [
   "auth.js"
  ],
@@ -1847,7 +2157,9 @@
   "settings.js"
  ],
  "Serveur": [
-  "notifications.js"
+  "diagram.js",
+  "notifications.js",
+  "settings.js"
  ],
  "Serveur DNS (facultatif)": [
   "monitors.js"
@@ -1879,11 +2191,17 @@
  "Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».": [
   "monitors.js"
  ],
+ "Signaler un problème": [
+  "monitors.js"
+ ],
  "Socket ARP impossible sur {0} : {1}": [
   "discovery.py"
  ],
  "Son (facultatif)": [
   "notifications.js"
+ ],
+ "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.": [
+  "settings.js"
  ],
  "Suivre les redirections": [
   "monitors.js"
@@ -1935,6 +2253,12 @@
  "Surveillance réseau et Wake-on-LAN": [
   "mqtt.py"
  ],
+ "Switch": [
+  "diagram.js"
+ ],
+ "Syslog / SIEM": [
+  "settings.js"
+ ],
  "Système": [
   "settings.js"
  ],
@@ -1942,7 +2266,8 @@
   "settings.js"
  ],
  "TCP": [
-  "mqtt.py"
+  "mqtt.py",
+  "settings.js"
  ],
  "TEXT": [
   "db.py"
@@ -1950,12 +2275,21 @@
  "TEXT NOT NULL DEFAULT 'viewer'": [
   "db.py"
  ],
+ "TLS (TCP chiffré)": [
+  "settings.js"
+ ],
+ "TV / box multimédia": [
+  "diagram.js"
+ ],
  "TXT": [
   "checks.py",
   "monitors.js"
  ],
  "Tableau de bord": [
   "dashboard.js"
+ ],
+ "Tablette": [
+  "diagram.js"
  ],
  "Temps de réponse": [
   "monitors.js",
@@ -1973,8 +2307,17 @@
  "Test en cours…": [
   "settings.js"
  ],
+ "Test immédiat": [
+  "monitors.js"
+ ],
+ "Test immédiat (PowerShell)": [
+  "monitors.js"
+ ],
  "Tester la connexion": [
   "settings.js"
+ ],
+ "Texte sélectionné : Ctrl+C pour le copier": [
+  "monitors.js"
  ],
  "Titre": [
   "maintenances.js",
@@ -2037,14 +2380,30 @@
  "Toutes les machines sont en ligne": [
   "groups.js"
  ],
+ "Toutes les {0} min (cron : crontab -e)": [
+  "monitors.js"
+ ],
+ "Toutes les {0} min (tâche planifiée, invite de commandes administrateur)": [
+  "monitors.js"
+ ],
  "Traductions indisponibles": [
   "i18n.js"
  ],
  "TreeNode": [
   "map.js"
  ],
+ "Trop de battements : un toutes les 2 secondes au maximum": [
+  "api.py"
+ ],
  "Trop de tentatives : réessayez dans {0} s": [
   "auth.py"
+ ],
+ "Type d'appareil": [
+  "devices.js",
+  "diagram.js"
+ ],
+ "Type d'appareil inconnu": [
+  "api.py"
  ],
  "Type d'enregistrement": [
   "monitors.js"
@@ -2070,8 +2429,14 @@
  "Téléchargement impossible :": [
   "settings.js"
  ],
+ "Téléphone": [
+  "diagram.js"
+ ],
  "Téléphone perdu : désactive la MFA et ferme les sessions": [
   "users.js"
+ ],
+ "UDP": [
+  "settings.js"
  ],
  "UP": [
   "netutil.py"
@@ -2195,6 +2560,10 @@
   "monitors.js",
   "settings.js"
  ],
+ "WARNING": [
+  "logs.js",
+  "logs.py"
+ ],
  "Wake-on-LAN": [
   "app.js",
   "notifications.js",
@@ -2226,6 +2595,16 @@
  "Watchdog Wake-on-LAN actif": [
   "dashboard.js"
  ],
+ "Webhook": [
+  "store.js"
+ ],
+ "Webhook (battement de cœur)": [
+  "monitors.js",
+  "monitors.py"
+ ],
+ "Windows": [
+  "monitors.js"
+ ],
  "WoL": [
   "dashboard.js",
   "devices.js",
@@ -2239,6 +2618,12 @@
  ],
  "WoL hors plage horaire": [
   "extra"
+ ],
+ "Zoom arrière": [
+  "diagram.js"
+ ],
+ "Zoom avant": [
+  "diagram.js"
  ],
  "activée": [
   "settings.js",
@@ -2322,8 +2707,17 @@
  "créés": [
   "backup.py"
  ],
+ "curl -fsS -m 10 \"{0}\"": [
+  "monitors.js"
+ ],
+ "curl -fsS -m 10 \"{0}?status=down&msg=Disque%20plein\"": [
+  "monitors.js"
+ ],
  "dans « {0} »": [
   "monitors.js"
+ ],
+ "data:image/svg+xml;charset=utf-8,": [
+  "diagram.js"
  ],
  "de nouveau en ligne": [
   "store.js"
@@ -2333,6 +2727,12 @@
  ],
  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
   "main.py"
+ ],
+ "dernier battement": [
+  "monitors.js"
+ ],
+ "dernier battement {0}": [
+  "store.js"
  ],
  "dernier envoi {0}": [
   "notifications.js",
@@ -2368,6 +2768,10 @@
  ],
  "détacher (non placé)": [
   "map.js"
+ ],
+ "en attente du premier battement": [
+  "monitors.js",
+  "store.js"
  ],
  "en attente du premier envoi": [
   "settings.js"
@@ -2411,7 +2815,13 @@
  "envoyés · {0} réussis": [
   "dashboard.js"
  ],
+ "erreurs seules": [
+  "logs.js"
+ ],
  "ex. 192.168.1.10": [
+  "settings.js"
+ ],
+ "ex. 192.168.1.20": [
   "settings.js"
  ],
  "ex. 192.168.1.50": [
@@ -2484,6 +2894,12 @@
   "extra",
   "store.js"
  ],
+ "image/svg+xml": [
+  "diagram.js"
+ ],
+ "input, textarea, select": [
+  "logs.js"
+ ],
  "jamais (les facultatifs seuls ne mettent pas en défaut)": [
   "monitors.js"
  ],
@@ -2507,6 +2923,9 @@
  ],
  "mardi": [
   "extra"
+ ],
+ "masquer les infos": [
+  "logs.js"
  ],
  "mercredi": [
   "extra"
@@ -2604,6 +3023,9 @@
  "sans compte": [
   "statuspages.js"
  ],
+ "schtasks /create /tn \"WakeMyLAN\" /sc minute /mo {0} /ru SYSTEM /f /tr \"powershell -NoProfile -WindowStyle Hidden -Command Invoke-RestMethod -Uri '{1}'\"": [
+  "monitors.js"
+ ],
  "scrypt$": [
   "auth.py"
  ],
@@ -2639,6 +3061,9 @@
   "maintenances.js",
   "notifications.js"
  ],
+ "tout afficher": [
+  "logs.js"
+ ],
  "toute la journée": [
   "maintenance.py"
  ],
@@ -2647,6 +3072,9 @@
  ],
  "toutes les {0}": [
   "monitors.js"
+ ],
+ "translate(": [
+  "diagram.js"
  ],
  "type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes": [
   "mfa.js"
@@ -2658,22 +3086,40 @@
   "settings.js"
  ],
  "utilisateur n": [
+  "diagram.js",
   "monitors.js"
  ],
  "utilisateur(s)": [
   "groups.js"
  ],
+ "var(--accent)": [
+  "diagram.js"
+ ],
+ "var(--border)": [
+  "diagram.js"
+ ],
  "var(--down)": [
+  "diagram.js",
   "settings.js"
  ],
+ "var(--muted)": [
+  "diagram.js"
+ ],
  "var(--up)": [
+  "diagram.js",
   "settings.js"
+ ],
+ "var({0})": [
+  "diagram.js"
  ],
  "vendredi": [
   "extra"
  ],
  "wakemylan-config-{0}.json": [
   "api.py"
+ ],
+ "wakemylan-journal-{0}.txt": [
+  "logs.js"
  ],
  "wakemylan-{0}.db": [
   "api.py",
@@ -2706,6 +3152,9 @@
  "{0} détaché": [
   "map.js"
  ],
+ "{0} en attente": [
+  "settings.js"
+ ],
  "{0} en ligne sur {1}": [
   "extra"
  ],
@@ -2715,11 +3164,17 @@
  "{0} h {1} min": [
   "store.js"
  ],
+ "{0} ligne(s) affichée(s) · {1} en mémoire": [
+  "logs.js"
+ ],
  "{0} machine(s) ne sont dans aucun groupe.": [
   "groups.js"
  ],
  "{0} membre(s) · {1}": [
   "store.js"
+ ],
+ "{0} message(s) envoyé(s)": [
+  "settings.js"
  ],
  "{0} moniteur(s)": [
   "maintenances.js",
@@ -2740,6 +3195,9 @@
  "{0} paquet(s) magique(s) envoyé(s) au groupe {1}": [
   "devices.js",
   "groups.js"
+ ],
+ "{0} perdu(s)": [
+  "settings.js"
  ],
  "{0} points envoyés · {1} en attente": [
   "settings.js"
@@ -2764,6 +3222,9 @@
  ],
  "{0}://{1}/ws": [
   "store.js"
+ ],
+ "{0}?status=up&msg=OK&ping=12": [
+  "monitors.js"
  ],
  "{0}_monitor, {1}_device, {2}_group, {3}_network, {4}_wol": [
   "settings.js"
@@ -2829,7 +3290,11 @@
  "← Retour": [
   "auth.js"
  ],
+ "↓ Revenir au direct": [
+  "logs.js"
+ ],
  "↻ Nouveau lien": [
+  "monitors.js",
   "statuspages.js"
  ],
  "↻ Scanner le réseau": [
@@ -2844,16 +3309,27 @@
  "⇩ Exporter la configuration": [
   "settings.js"
  ],
+ "⇩ PNG": [
+  "diagram.js"
+ ],
+ "⇩ SVG": [
+  "diagram.js"
+ ],
  "⇩ Télécharger": [
+  "logs.js",
   "mfa.js"
  ],
  "⇩ Télécharger la base maintenant": [
   "settings.js"
  ],
+ "≡ Journal": [
+  "app.js"
+ ],
  "⌘ Réseau": [
   "app.js"
  ],
  "⏸ Pause": [
+  "logs.js",
   "monitors.js"
  ],
  "▣ Carte du réseau": [
@@ -2866,6 +3342,7 @@
   "app.js"
  ],
  "▶ Reprendre": [
+  "logs.js",
   "monitors.js"
  ],
  "◉ Pages de statut": [
@@ -2906,6 +3383,9 @@
  ],
  "✓ Tout marquer connu": [
   "devices.js"
+ ],
+ "⤢ Ajuster": [
+  "diagram.js"
  ],
  "🆕 Nouvel appareil sur le réseau": [
   "discovery.py"
