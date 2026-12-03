@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.13.1 — 3 décembre 2026
+- **Correctif : QR code de la MFA tronqué, impossible à scanner.** Il était généré à taille fixe
+  (265 px) puis affiché dans un cadre de 220 px : le navigateur le coupait au lieu de le réduire.
+  Il est désormais vectoriel à l'échelle de son cadre (240 px), avec la marge blanche de 4 modules
+  recommandée par la norme QR. Vérifié par décodage automatique de l'image affichée.
+
 ## 0.13.0 — 3 décembre 2026
 - **Pages de statut personnalisables** (bouton « Personnaliser ») :
   - **durée d'observation** : 24 heures (48 tranches de 30 min), 7 jours (56 tranches de 3 h),

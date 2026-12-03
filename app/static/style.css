@@ -337,7 +337,8 @@ tbody tr.selected { background: var(--accent-soft); }
 .otp-input { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 1.4rem !important;
   letter-spacing: .3em; text-align: center; }
 .qr { display: flex; justify-content: center; }
-.qr svg { width: 220px; height: 220px; background: #fff; border-radius: 10px; padding: 6px; }
+.qr svg { width: 240px; max-width: 100%; height: auto; aspect-ratio: 1; display: block; background: #fff; border-radius: 10px;
+  shape-rendering: crispEdges; }
 .secret { word-break: break-all; font-size: 1rem; }
 .recovery-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding: 12px 16px;
   border: 1px dashed var(--border); border-radius: 9px; background: var(--panel-2); font-size: 1rem; }

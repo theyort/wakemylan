@@ -54,10 +54,13 @@ def provisioning_uri(secret: str, account: str) -> str:
 
 
 def qr_svg(uri: str) -> str:
-    """QR code en SVG (couleurs explicites : lisible quel que soit le thème)."""
+    """QR code en SVG (couleurs explicites : lisible quel que soit le thème).
+
+    Sans taille fixe (viewBox seule) : l'image s'adapte à son cadre au lieu d'être coupée quand le lien
+    est long ; marge blanche de 4 modules, comme le recommande la norme QR pour les lecteurs."""
     buf = io.BytesIO()
-    segno.make(uri, error="m").save(buf, kind="svg", scale=5, border=2, dark="#000000", light="#ffffff",
-                                    xmldecl=False, svgns=True)
+    segno.make(uri, error="m").save(buf, kind="svg", scale=1, border=4, dark="#000000", light="#ffffff",
+                                    xmldecl=False, svgns=True, omitsize=True)
     return buf.getvalue().decode()
 
 
