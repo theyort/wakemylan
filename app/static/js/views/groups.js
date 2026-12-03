@@ -1,4 +1,4 @@
-import { api, store, can, deviceLabel, shortHost, ipKey, toast, groupColor, GROUP_COLORS } from '../store.js';
+import { api, store, can, deviceLabel, shortHost, ipKey, toast, groupColor, GROUP_COLORS, freeGroupColor } from '../store.js';
 
 // ======================================================================= liste
 export const GroupsList = {
@@ -91,12 +91,19 @@ export const GroupForm = {
       this.members = new Set(g.device_ids);
       this.onlySelected = g.device_ids.length > 0;
     } else {
-      const used = new Set(Object.values(store.groups).map(g => g.color));
-      this.f.color = GROUP_COLORS.find(c => !used.has(c)) || GROUP_COLORS[0];
+      this.f.color = freeGroupColor(store.groups);
     }
   },
   methods: {
     deviceLabel, shortHost, groupColor,
+    // groupes (autres que celui-ci) qui utilisent déjà cette couleur
+    usedBy(c) {
+      return Object.values(store.groups).filter(g => g.id !== Number(this.id) && (g.color || '').toLowerCase() === c).map(g => g.name);
+    },
+    swatchTitle(c) {
+      const names = this.usedBy(c);
+      return names.length ? `${c} — déjà utilisée : ${names.join(', ')}` : c;
+    },
     toggle(id) {
       const s = new Set(this.members);
       s.has(id) ? s.delete(id) : s.add(id);
@@ -139,9 +146,14 @@ export const GroupForm = {
           <label class="field"><span>Nom</span><input type="text" v-model="f.name" maxlength="60" required placeholder="ex. Salle informatique"></label>
           <div class="field"><span>Couleur</span>
             <div class="swatches">
-              <button v-for="c in GROUP_COLORS" :key="c" type="button" class="swatch-btn" :class="{ active: f.color === c }"
-                :style="{ background: c }" :title="c" @click="f.color = c"></button>
-            </div></div>
+              <button v-for="c in GROUP_COLORS" :key="c" type="button" class="swatch-btn"
+                :class="{ active: f.color === c, used: usedBy(c).length }"
+                :style="{ background: c }" :title="swatchTitle(c)" @click="f.color = c"></button>
+              <label class="swatch-custom" :class="{ active: !GROUP_COLORS.includes(f.color) }" title="Autre couleur…"
+                :style="!GROUP_COLORS.includes(f.color) ? { background: f.color } : {}">
+                <input type="color" v-model="f.color"><span v-if="GROUP_COLORS.includes(f.color)">+</span></label>
+            </div>
+            <span class="hint">Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.</span></div>
         </div>
         <label class="field"><span>Description (facultatif)</span><input type="text" v-model="f.description" maxlength="500"></label>
       </div>

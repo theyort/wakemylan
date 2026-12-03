@@ -369,6 +369,9 @@
  "Autre (box, NAS, script…)": [
   "monitors.js"
  ],
+ "Autre couleur…": [
+  "groups.js"
+ ],
  "Avertissement": [
   "logs.js",
   "settings.js"
@@ -1431,6 +1434,9 @@
  ],
  "Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.": [
   "settings.js"
+ ],
+ "Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.": [
+  "groups.js"
  ],
  "Les groupes servent à classer les machines (bureau, serveurs, salle informatique…), à les réveiller toutes d'un coup et à limiter ce que chaque utilisateur voit.": [
   "groups.js"
@@ -3499,6 +3505,9 @@
  ],
  "{0} échec(s) consécutif(s) · {1} tentative(s) en cours": [
   "monitors.js"
+ ],
+ "{0} — déjà utilisée : {1}": [
+  "groups.js"
  ],
  "{0} — le mot-clé « {1} » est présent": [
   "checks.py"

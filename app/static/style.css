@@ -228,9 +228,16 @@ legend { padding: 0 6px; font-weight: 700; }
 .member { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: var(--panel-2); font-size: .85rem; }
 .member .dot { width: 8px; height: 8px; }
 .member:hover { background: var(--border); }
-.swatches { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; max-width: 360px; }
 .swatch-btn { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
 .swatch-btn.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--panel) inset; }
+.swatch-btn.used { position: relative; }
+.swatch-btn.used::after { content: ''; position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: rgba(255, 255, 255, .85); }
+.swatch-custom { position: relative; width: 28px; height: 28px; border-radius: 8px; border: 2px dashed var(--border); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; }
+.swatch-custom.active { border: 2px solid var(--text); box-shadow: 0 0 0 2px var(--panel) inset; }
+.swatch-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: none; padding: 0; }
 .pick-list { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; }
 .pick { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 110px 150px 170px; gap: 10px; align-items: center;
   padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }

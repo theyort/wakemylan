@@ -1010,3 +1010,6 @@ Passif et regroupement	Passive and grouping	Passiv und Gruppierung	Passivo e rag
 Sécurité	Security	Sicherheit	Sicurezza	Seguridad
 Aucune	None	Keine	Nessuna	Ninguna
 Type de contenu attendu : application/json	Expected content type: application/json	Erwarteter Inhaltstyp: application/json	Tipo di contenuto atteso: application/json	Tipo de contenido esperado: application/json
+{0} — déjà utilisée : {1}	{0} — already used: {1}	{0} — bereits verwendet: {1}	{0} — già usato: {1}	{0} — ya usado: {1}
+Autre couleur…	Other colour…	Andere Farbe…	Altro colore…	Otro color…
+Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.	Colours marked with a dot are already used by another group.	Mit einem Punkt markierte Farben werden bereits von einer anderen Gruppe verwendet.	I colori segnati con un punto sono già usati da un altro gruppo.	Los colores marcados con un punto ya los usa otro grupo.

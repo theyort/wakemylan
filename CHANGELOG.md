@@ -4,6 +4,11 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.12.4 — 3 décembre 2026
+- **Couleurs des groupes** : palette de 24 couleurs (au lieu de 8) et sélecteur de couleur libre ;
+  les couleurs déjà prises sont marquées d'un point (le survol indique par quels groupes). Un nouveau
+  groupe reçoit par défaut une couleur encore inutilisée, sinon la moins utilisée.
+
 ## 0.12.3 — 3 décembre 2026
 - L'interface réseau est surveillée toutes les 5 s : en cas de bascule (Ethernet <-> Wi-Fi, nouvelle
   IP), le moteur ARP est relancé aussitôt sur la bonne interface au lieu d'attendre le scan suivant

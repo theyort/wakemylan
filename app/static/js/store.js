@@ -71,7 +71,19 @@ export const ROLES = {
 /** L'utilisateur connecté a-t-il au moins ce rôle ? */
 export const can = (role) => (ROLES[store.user?.role]?.rank || 0) >= ROLES[role].rank;
 
-export const GROUP_COLORS = ['#16a34a', '#2563eb', '#9333ea', '#db2777', '#ea580c', '#ca8a04', '#0891b2', '#64748b'];
+// palette des groupes : les plus distinctes d'abord (une couleur libre est proposée par défaut)
+export const GROUP_COLORS = [
+  '#16a34a', '#2563eb', '#9333ea', '#db2777', '#ea580c', '#ca8a04', '#0891b2', '#64748b',
+  '#dc2626', '#0d9488', '#4f46e5', '#65a30d', '#c026d3', '#d97706', '#0284c7', '#059669',
+  '#7c3aed', '#e11d48', '#92400e', '#1e3a8a', '#4d7c0f', '#78716c', '#9f1239', '#334155',
+];
+/** Couleur proposée pour un nouveau groupe : la première encore libre, sinon la moins utilisée. */
+export function freeGroupColor(groups) {
+  const count = new Map();
+  for (const g of Object.values(groups || {})) if (g.color) count.set(g.color.toLowerCase(), (count.get(g.color.toLowerCase()) || 0) + 1);
+  return GROUP_COLORS.find(c => !count.has(c))
+    || GROUP_COLORS.reduce((best, c) => ((count.get(c) || 0) < (count.get(best) || 0) ? c : best), GROUP_COLORS[0]);
+}
 export const groupColor = (g) => g?.color || '#64748b';
 
 export async function refreshMonitors() {
