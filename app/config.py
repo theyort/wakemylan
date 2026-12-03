@@ -17,6 +17,8 @@ STATIC_DIR = BASE_DIR / "static"
 
 HOST = _env("HOST", "0.0.0.0")
 PORT = int(_env("PORT", "8088"))
+# reverse proxys dont on accepte les en-têtes X-Forwarded-* (liste d'IP séparées par des virgules)
+TRUSTED_PROXIES = _env("TRUSTED_PROXIES", "127.0.0.1")
 
 # Paramètres éditables depuis l'interface (table `settings`).
 DEFAULT_SETTINGS = {
@@ -50,7 +52,7 @@ DEFAULT_SETTINGS = {
     "mqtt_base_topic": "wakemylan",
     "mqtt_discovery_prefix": "homeassistant",
     "mqtt_devices": "favorites",  # machines exposées : none | favorites | known | all          # langue des notifications ntfy / Pushover
-    "mfa_required_roles": "",     # rôles qui doivent utiliser la MFA, ex. "admin,operator"
+    "mfa_required_roles": "admin,operator",     # rôles qui doivent utiliser la MFA ("" = aucun)
     "backup_keep": 7,             # copies quotidiennes de la base gardées (0 = désactivé)
     "public_url": "",             # adresse de l'interface, pour les liens des notifications
     # export InfluxDB

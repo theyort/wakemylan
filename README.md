@@ -76,8 +76,12 @@ Tout se règle dans l'interface. Variables d'environnement (facultatives) :
 | `WAKEMYLAN_DATA_DIR` | `./data` | Dossier des données |
 | `WAKEMYLAN_PORT` | `8088` | Port de l'interface |
 | `WAKEMYLAN_HOST` | `0.0.0.0` | Adresse d'écoute |
+| `WAKEMYLAN_TRUSTED_PROXIES` | `127.0.0.1` | IP des reverse proxys dont les en-têtes `X-Forwarded-*` sont suivis (séparées par des virgules) |
 
-Exposé sur Internet, placez WakeMyLAN derrière un reverse proxy **HTTPS**.
+Exposé sur Internet, placez WakeMyLAN derrière un reverse proxy **HTTPS**, renseignez l'**adresse
+publique** (`https://…`) dans les paramètres et imposez la **MFA** aux administrateurs et opérateurs
+(Paramètres › Sécurité). Le cookie de session est alors marqué `Secure` ; il est toujours `HttpOnly`
+et `SameSite=Strict`.
 
 ## Développement
 

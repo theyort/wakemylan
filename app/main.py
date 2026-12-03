@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__, backup
 from .api import api, public
 from .auth import COOKIE, user_from_token
-from .config import HOST, PORT, STATIC_DIR
+from .config import HOST, PORT, STATIC_DIR, TRUSTED_PROXIES
 from .db import db
 from .discovery import discovery
 from .events import hub
@@ -61,9 +61,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="WakeMyLAN", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
 
-# Vue compile les modèles dans le navigateur : 'unsafe-eval' est nécessaire ; tout le reste est servi
-# par l'application elle-même (aucune ressource externe).
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+# Aucun script écrit dans les pages ('unsafe-inline' interdit) ni ressource externe. Vue compile les
+# modèles dans le navigateur (pas d'étape de construction, modèles traduits au démarrage) : 'unsafe-eval'
+# reste nécessaire pour cela.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; "
        "frame-ancestors 'none'; form-action 'self'")
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -78,6 +79,15 @@ def same_origin(origin: str | None, *hosts: str | None) -> bool:
     return any(h and netloc == h.split(",")[0].strip().lower() for h in hosts)
 
 
+def _has_body(request: Request) -> bool:
+    if request.headers.get("transfer-encoding"):
+        return True
+    try:
+        return int(request.headers.get("content-length") or 0) > 0
+    except ValueError:
+        return True
+
+
 @app.middleware("http")
 async def security(request: Request, call_next):
     # anti-CSRF : une écriture sur l'API doit venir d'une page servie par l'application
@@ -85,6 +95,11 @@ async def security(request: Request, call_next):
             and not same_origin(request.headers.get("origin"), request.headers.get("host"),
                                 request.headers.get("x-forwarded-host")):
         return JSONResponse({"detail": "Origine de la requête refusée"}, status_code=403)
+    # écritures sur l'API : corps JSON uniquement (le lien Push HTTP accepte tout, il ignore le corps)
+    if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/") \
+            and not request.url.path.startswith("/api/push/") and _has_body(request) \
+            and request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        return JSONResponse({"detail": "Type de contenu attendu : application/json"}, status_code=415)
     resp = await call_next(request)
     h = resp.headers
     h["X-Content-Type-Options"] = "nosniff"
@@ -159,7 +174,9 @@ async def index():
 
 
 def run():
-    uvicorn.run(app, host=HOST, port=PORT, log_level="info", proxy_headers=True)
+    # en-têtes X-Forwarded-* (https, IP du client) acceptés seulement des proxys de confiance
+    uvicorn.run(app, host=HOST, port=PORT, log_level="info", proxy_headers=True,
+                forwarded_allow_ips=TRUSTED_PROXIES)
 
 
 if __name__ == "__main__":

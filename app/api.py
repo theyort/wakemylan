@@ -1,6 +1,7 @@
 """API REST de l'interface."""
 import asyncio
 import json
+from urllib.parse import urlsplit
 import re
 import secrets
 import time
@@ -49,14 +50,24 @@ class Credentials(BaseModel):
 
 
 def _set_cookie(resp: Response, request: Request, token: str, max_age: int):
-    resp.set_cookie(COOKIE, token, max_age=max_age, httponly=True, samesite="lax",
-                    secure=request.url.scheme == "https")
+    resp.set_cookie(COOKIE, token, max_age=max_age, httponly=True, samesite="strict",
+                    secure=_is_https(request))
+
+
+def _is_https(request: Request) -> bool:
+    """Connexion HTTPS côté navigateur : directe, via un proxy de confiance (X-Forwarded-Proto), ou
+    par l'adresse publique https configurée (proxy distant dont les en-têtes ne sont pas suivis)."""
+    if request.url.scheme == "https":
+        return True
+    public = urlsplit(db.setting("public_url") or "")
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
+    return public.scheme == "https" and bool(host) and public.netloc.lower() == host
 
 
 @public.get("/auth/state")
 async def auth_state(request: Request):
     user = await user_from_token(request.cookies.get(COOKIE))
-    return {"setup_required": await setup_required(), "user": user, "version": __version__,
+    return {"setup_required": await setup_required(), "user": user, "version": __version__ if user else None,
             "public_url": db.setting("public_url") or None}
 
 
@@ -207,7 +218,7 @@ async def dashboard(scope: Scope = Depends(get_scope)):
     return {"devices": nz(d), "monitors": nz(m), "wol_24h": nz(w), "events": events, "scan": discovery.status()}
 
 
-@api.get("/system")
+@api.get("/system", dependencies=[Depends(require_admin)])
 async def system():
     return {"version": __version__, "uptime": time.time() - STARTED, "interfaces": list_interfaces(),
             "scan": discovery.status(), "ws_clients": len(hub.clients)}

@@ -712,6 +712,7 @@
 "Type d'appareil inconnu": "Tipo de dispositivo desconocido",
 "Type d'enregistrement": "Tipo de registro",
 "Type d'enregistrement DNS non pris en charge": "Tipo de registro DNS no admitido",
+"Type de contenu attendu : application/json": "Tipo de contenido esperado: application/json",
 "Type de maintenance inconnu": "Tipo de mantenimiento desconocido",
 "Type de moniteur inconnu": "Tipo de monitor desconocido",
 "Type de moniteur inconnu : {0}": "Tipo de monitor desconocido: {0}",

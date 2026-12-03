@@ -17,7 +17,7 @@ export const MfaWizard = {
       try {
         const r = await api('/auth/mfa/enable', { method: 'POST', body: { code: this.code } });
         this.codes = r.recovery_codes; this.step = 'codes';
-        const st = await api('/auth/state'); store.user = st.user;
+        const st = await api("/auth/state"); store.user = st.user; store.version = st.version;
       } catch (e) { this.error = e.message; this.code = ''; }
       this.busy = false;
     },

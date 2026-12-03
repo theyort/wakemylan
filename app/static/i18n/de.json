@@ -713,6 +713,7 @@
 "Type d'appareil inconnu": "Unbekannter Gerätetyp",
 "Type d'enregistrement": "Eintragstyp",
 "Type d'enregistrement DNS non pris en charge": "DNS-Eintragstyp nicht unterstützt",
+"Type de contenu attendu : application/json": "Erwarteter Inhaltstyp: application/json",
 "Type de maintenance inconnu": "Unbekannter Wartungstyp",
 "Type de moniteur inconnu": "Unbekannter Monitortyp",
 "Type de moniteur inconnu : {0}": "Unbekannter Monitortyp: {0}",

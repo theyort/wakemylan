@@ -24,7 +24,7 @@
   "monitors.js"
  ],
  "(maintenance)": [
-  "status.html"
+  "status.js"
  ],
  "(obligatoires en ligne ; un obligatoire hors ligne = en défaut)": [
   "monitors.js"
@@ -305,7 +305,7 @@
   "wol.js"
  ],
  "Aucun service sur cette page.": [
-  "status.html"
+  "status.js"
  ],
  "Aucun événement pour l'instant.": [
   "dashboard.js"
@@ -376,10 +376,11 @@
  "Basculer clair / sombre": [
   "app.js"
  ],
- "Base d": [
+ "Base d'authentification": [
   "monitors.js"
  ],
  "Base de données": [
+  "monitors.js",
   "settings.js"
  ],
  "Bases de données": [
@@ -481,7 +482,7 @@
   "extra"
  ],
  "Cette page de statut n'existe pas ou n'est plus accessible.": [
-  "status.html"
+  "status.js"
  ],
  "Changement d'adresse IP": [
   "store.js"
@@ -737,7 +738,7 @@
   "dashboard.js"
  ],
  "Dernières données affichées ci-dessous.": [
-  "status.html"
+  "status.js"
  ],
  "Descendre": [
   "statuspages.js"
@@ -1141,7 +1142,7 @@
   "monitors.js"
  ],
  "Hors service": [
-  "status.html"
+  "status.js"
  ],
  "IMAP": [
   "monitors.py",
@@ -1206,7 +1207,7 @@
   "backup.py"
  ],
  "Impossible de charger la page (erreur {0}).": [
-  "status.html"
+  "status.js"
  ],
  "Impossible de retirer le rôle du dernier administrateur": [
   "api.py"
@@ -1225,7 +1226,7 @@
  ],
  "Inconnu": [
   "devices.js",
-  "status.html",
+  "status.js",
   "store.js"
  ],
  "Indiquez un début et une fin (la fin après le début)": [
@@ -1554,7 +1555,7 @@
   "settings.js"
  ],
  "Maintenance": [
-  "status.html",
+  "status.js",
   "store.js"
  ],
  "Maintenance : {0}": [
@@ -1565,7 +1566,7 @@
   "maintenances.js"
  ],
  "Maintenance en cours": [
-  "status.html"
+  "status.js"
  ],
  "Maintenance enregistrée": [
   "maintenances.js"
@@ -1619,7 +1620,7 @@
   "monitors.js"
  ],
  "Mis à jour le {0}": [
-  "status.html"
+  "status.js"
  ],
  "Mo": [
   "settings.js"
@@ -1855,7 +1856,7 @@
   "store.js"
  ],
  "Opérationnel": [
-  "status.html"
+  "status.js"
  ],
  "Ordinateur": [
   "diagram.js"
@@ -1954,7 +1955,7 @@
   "statuspages.js"
  ],
  "Panne générale": [
-  "status.html"
+  "status.js"
  ],
  "Paquet magique envoyé à {0}": [
   "wol.js"
@@ -1977,7 +1978,7 @@
  ],
  "Partiel": [
   "monitors.js",
-  "status.html",
+  "status.js",
   "store.js"
  ],
  "Pas de réponse au ping ({0})": [
@@ -1999,10 +2000,10 @@
   "devices.js"
  ],
  "Perturbations sur certains services": [
-  "status.html"
+  "status.js"
  ],
  "Perturbé": [
-  "status.html"
+  "status.js"
  ],
  "Peut passer minuit (23:00 → 07:00 : le jour coché est celui du début). Même heure de début et de fin = toute la journée.": [
   "maintenances.js"
@@ -2542,6 +2543,9 @@
  "TLS (TCP chiffré)": [
   "settings.js"
  ],
+ "TRUSTED_PROXIES": [
+  "config.py"
+ ],
  "TV / box multimédia": [
   "diagram.js"
  ],
@@ -2624,7 +2628,7 @@
   "maintenances.js"
  ],
  "Tous les services fonctionnent": [
-  "status.html"
+  "status.js"
  ],
  "Tout brancher sur la box": [
   "map.js"
@@ -2674,6 +2678,9 @@
  ],
  "Type d'enregistrement DNS non pris en charge": [
   "checks.py"
+ ],
+ "Type de contenu attendu : application/json": [
+  "main.py"
  ],
  "Type de maintenance inconnu": [
   "api.py"
@@ -2794,7 +2801,7 @@
   "devices.js"
  ],
  "Vérification en cours": [
-  "status.html"
+  "status.js"
  ],
  "Vérification en deux étapes": [
   "auth.js"
@@ -2902,7 +2909,10 @@
   "users.js"
  ],
  "actualisation automatique chaque minute": [
-  "status.html"
+  "status.js"
+ ],
+ "admin,operator": [
+  "config.py"
  ],
  "adresses IP": [
   "devices.js"
@@ -2938,7 +2948,7 @@
   "users.js"
  ],
  "aujourd'hui": [
-  "status.html"
+  "status.js"
  ],
  "authentification refusée (token / identifiants)": [
   "influx.py"
@@ -3001,7 +3011,7 @@
  "de {0} à {1}": [
   "maintenance.py"
  ],
- "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
+ "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
   "main.py"
  ],
  "dernier battement": [
@@ -3025,7 +3035,7 @@
  ],
  "du {0} au {1}": [
   "maintenance.py",
-  "status.html"
+  "status.js"
  ],
  "déconnecté": [
   "settings.js"
@@ -3057,7 +3067,7 @@
  ],
  "en cours": [
   "maintenances.js",
-  "status.html"
+  "status.js"
  ],
  "en défaut sous {0} facultatif(s)": [
   "store.js"
@@ -3156,10 +3166,10 @@
   "extra"
  ],
  "il y a 30 jours": [
-  "status.html"
+  "status.js"
  ],
  "il y a 90 jours": [
-  "status.html"
+  "status.js"
  ],
  "il y a {0} h": [
   "extra",
@@ -3189,7 +3199,7 @@
   "extra"
  ],
  "jusqu'au {0}": [
-  "status.html"
+  "status.js"
  ],
  "lundi": [
   "extra"
@@ -3237,7 +3247,7 @@
   "extra"
  ],
  "muted small": [
-  "status.html"
+  "status.js"
  ],
  "non précisé": [
   "devices.js"
@@ -3267,11 +3277,11 @@
   "settings.js"
  ],
  "pas de données": [
-  "status.html"
+  "status.js"
  ],
  "planifiée": [
   "maintenances.js",
-  "status.html"
+  "status.js"
  ],
  "pour le surveiller et activer le Wake-on-LAN.": [
   "dashboard.js"
@@ -3497,7 +3507,7 @@
   "checks.py"
  ],
  "{0} — état des services": [
-  "status.html"
+  "status.js"
  ],
  "{0}/{1} en ligne": [
   "extra"
@@ -3546,7 +3556,7 @@
   "settings.js"
  ],
  "État inconnu": [
-  "status.html"
+  "status.js"
  ],
  "Événements": [
   "notifications.js"

@@ -4,6 +4,21 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.12.2 — 3 décembre 2026
+Durcissement suite aux tests de sécurité de la connexion :
+- **CSP** : plus aucun script écrit dans les pages (thème et page de statut déplacés dans des
+  fichiers) ; `'unsafe-inline'` retiré de `script-src`. `'unsafe-eval'` reste nécessaire tant que
+  Vue compile les modèles dans le navigateur (pas d'étape de construction).
+- **MFA imposée par défaut** aux administrateurs et opérateurs sur les nouvelles installations
+  (réglage existant conservé sur une installation en place).
+- `GET /api/system` (interfaces réseau, état du scan) réservé aux administrateurs.
+- La **version** n'est plus communiquée avant la connexion.
+- **Cookie de session** `SameSite=Strict` ; marqué `Secure` en HTTPS direct, derrière un proxy de
+  confiance (`WAKEMYLAN_TRUSTED_PROXIES`, en-tête `X-Forwarded-Proto`) ou quand la requête arrive
+  par l'adresse publique `https://` configurée.
+- **Écritures sur l'API en JSON uniquement** : un autre type de contenu est refusé d'emblée (415) ;
+  le lien Push HTTP accepte toujours n'importe quel corps.
+
 ## 0.12.1 — 3 décembre 2026
 - **Correctif important : moniteurs bloqués hors ligne après une coupure réseau** quand l'adresse
   MAC du Pi change sans que son IP change (agrégation de liens Ethernet + Wi-Fi en mode

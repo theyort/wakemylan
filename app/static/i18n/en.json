@@ -698,6 +698,7 @@
 "Type d'appareil inconnu": "Unknown device type",
 "Type d'enregistrement": "Record type",
 "Type d'enregistrement DNS non pris en charge": "DNS record type not supported",
+"Type de contenu attendu : application/json": "Expected content type: application/json",
 "Type de maintenance inconnu": "Unknown maintenance type",
 "Type de moniteur inconnu": "Unknown monitor type",
 "Type de moniteur inconnu : {0}": "Unknown monitor type: {0}",

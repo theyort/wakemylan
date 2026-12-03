@@ -9,7 +9,7 @@ export default {
   methods: {
     async finish(r) {
       const st = await api('/auth/state');
-      store.user = st.user; store.setupRequired = false;
+      store.user = st.user; store.setupRequired = false; store.version = st.version;
       // langue du compte : enregistrée à la première connexion, sinon appliquée (rechargement)
       const cur = currentLang();
       if (st.user && !st.user.lang) await api('/auth/lang', { method: 'PUT', body: { lang: cur } }).catch(() => {});
