@@ -437,3 +437,18 @@ tbody tr.selected { background: var(--accent-soft); }
 .svc .size { position: absolute; right: 24px; bottom: 4px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .svc .label-in { flex: 1; min-width: 80px; font-weight: 600; padding: 3px 6px; }
 .svc .tools { display: flex; gap: 4px; align-items: center; }
+
+/* frise de disponibilité et régularité des battements (détail d'un moniteur) */
+.sub-title { font-size: .9rem; font-weight: 600; margin: 18px 0 8px; color: var(--text); }
+.sub-title:first-child { margin-top: 0; }
+.tl-band { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--panel-2); }
+.tl-seg { flex: none; height: 100%; background: var(--panel-2); }
+.tl-seg.up { background: var(--up); } .tl-seg.down { background: var(--down); min-width: 2px; }
+.tl-seg.pending { background: var(--pending); } .tl-seg.maint { background: var(--maint); }
+.tl-seg.partial { background: var(--partial); min-width: 2px; }
+.tl-seg:hover { filter: brightness(1.15); }
+.tl-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tl-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: .85rem; }
+.tl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; background: var(--muted); }
+.tl-dot.up { background: var(--up); } .tl-dot.down { background: var(--down); }
+.tl-dot.partial { background: var(--partial); } .tl-dot.maint { background: var(--maint); }

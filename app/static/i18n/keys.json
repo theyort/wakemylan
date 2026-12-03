@@ -83,6 +83,9 @@
  ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
   "statuspages.js"
  ],
+ "- - - délai maximal : {0}": [
+  "components.js"
+ ],
  "0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.": [
   "settings.js"
  ],
@@ -373,6 +376,9 @@
  "Aucune topologie pour l'instant : glissez un appareil de la colonne « Non placés » sur un autre pour commencer.": [
   "map.js"
  ],
+ "Aucune vérification sur la période.": [
+  "components.js"
+ ],
  "Audit": [
   "logs.js"
  ],
@@ -521,6 +527,9 @@
  ],
  "Changer le mot de passe": [
   "settings.js"
+ ],
+ "Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la ligne pointillée (délai maximal), le moniteur passe hors ligne.": [
+  "monitors.js"
  ],
  "Chaque code de secours ne fonctionne qu'une seule fois.": [
   "auth.js"
@@ -781,6 +790,9 @@
  "Dim": [
   "maintenances.js"
  ],
+ "Disponibilité": [
+  "monitors.js"
+ ],
  "Disponibilité 24 h": [
   "monitors.js"
  ],
@@ -836,6 +848,9 @@
  "Délai d'attente (s)": [
   "monitors.js"
  ],
+ "Délai depuis le battement précédent": [
+  "components.js"
+ ],
  "Délai dépassé ({0} s)": [
   "checks.py"
  ],
@@ -850,6 +865,9 @@
  ],
  "Délai entre réveils": [
   "monitors.js"
+ ],
+ "Délai maximal": [
+  "components.js"
  ],
  "Délai maximal sans battement (s)": [
   "monitors.js"
@@ -884,6 +902,7 @@
   "settings.js"
  ],
  "En attente": [
+  "components.js",
   "monitors.js",
   "store.js",
   "wol.js"
@@ -907,12 +926,16 @@
   "monitors.js"
  ],
  "En ligne": [
+  "components.js",
   "devices.js",
   "monitors.js",
   "store.js"
  ],
  "En ligne si au moins … facultatifs répondent": [
   "monitors.js"
+ ],
+ "En ligne {0}": [
+  "components.js"
  ],
  "En pause": [
   "logs.js",
@@ -1151,7 +1174,8 @@
   "api.py"
  ],
  "Historique": [
-  "devices.js"
+  "devices.js",
+  "monitors.js"
  ],
  "Historique des moniteurs (jours)": [
   "settings.js"
@@ -1185,6 +1209,9 @@
  "Hors ligne si le mot-clé est": [
   "monitors.js"
  ],
+ "Hors ligne {0} · {1} coupure(s)": [
+  "components.js"
+ ],
  "Hors service": [
   "status.js"
  ],
@@ -1206,6 +1233,9 @@
   "config.py",
   "logs.js",
   "logs.py"
+ ],
+ "INTEGER": [
+  "db.py"
  ],
  "INTEGER NOT NULL DEFAULT 0": [
   "db.py"
@@ -1275,6 +1305,7 @@
   "settings.js"
  ],
  "Inconnu": [
+  "components.js",
   "devices.js",
   "status.js",
   "store.js"
@@ -1620,6 +1651,7 @@
   "settings.js"
  ],
  "Maintenance": [
+  "components.js",
   "status.js",
   "store.js"
  ],
@@ -1638,6 +1670,9 @@
  ],
  "Maintenance introuvable": [
   "api.py"
+ ],
+ "Maintenance {0}": [
+  "components.js"
  ],
  "Maintenances": [
   "maintenances.js"
@@ -2039,15 +2074,25 @@
   "settings.js"
  ],
  "Partiel": [
+  "components.js",
   "monitors.js",
   "status.js",
   "store.js"
+ ],
+ "Partiel {0}": [
+  "components.js"
+ ],
+ "Pas de données": [
+  "components.js"
  ],
  "Pas de réponse au ping ({0})": [
   "monitors.py"
  ],
  "Pas de temps de réponse mesuré pour cette sonde sur la période": [
   "statuspages.js"
+ ],
+ "Pas encore deux battements reçus sur la période : rien à comparer.": [
+  "components.js"
  ],
  "Passerelle": [
   "settings.js"
@@ -2274,6 +2319,9 @@
  ],
  "Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.": [
   "diagram.js"
+ ],
+ "Régularité des battements": [
+  "monitors.js"
  ],
  "Réinitialiser": [
   "users.js"
@@ -3178,6 +3226,12 @@
  "en pause": [
   "monitors.js"
  ],
+ "en retard": [
+  "components.js"
+ ],
+ "en retard : {0}": [
+  "components.js"
+ ],
  "en {0}": [
   "extra"
  ],
@@ -3384,6 +3438,9 @@
  "pour le surveiller et activer le Wake-on-LAN.": [
   "dashboard.js"
  ],
+ "problème signalé": [
+  "components.js"
+ ],
  "présent": [
   "monitors.js"
  ],
@@ -3536,11 +3593,17 @@
  "{0} : tentatives WoL épuisées, la machine ne se réveille pas": [
   "store.js"
  ],
+ "{0} battement(s) reçu(s)": [
+  "components.js"
+ ],
  "{0} branché sur {1}": [
   "map.js"
  ],
  "{0} code(s) de secours restant(s)": [
   "settings.js"
+ ],
+ "{0} depuis le battement précédent (maximum {1})": [
+  "components.js"
  ],
  "{0} détaché": [
   "map.js"
@@ -3668,6 +3731,9 @@
  "Événements réseau et WoL (jours)": [
   "settings.js"
  ],
+ "à l'heure": [
+  "components.js"
+ ],
  "à l'instant": [
   "store.js"
  ],
@@ -3676,6 +3742,9 @@
  ],
  "écran de connexion s": [
   "app.js"
+ ],
+ "état jusqu": [
+  "components.js"
  ],
  "•••••••• (enregistré)": [
   "settings.js"

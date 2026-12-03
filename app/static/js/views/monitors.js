@@ -127,15 +127,18 @@ export const MonitorDetail = {
   components: { PushHelp },
   props: ['id'],
   setup() { return { MONITOR_LABELS, store }; },
-  data: () => ({ full: null, hours: 24, history: [], error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
+  data: () => ({ full: null, hours: 24, history: [], gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
   computed: {
     m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
     st() { return statusOf(this.m); },
     members() { return Object.values(store.monitors).filter(x => x.parent_id === Number(this.id)).sort((a, b) => a.name.localeCompare(b.name)); },
+    // courbe de latence : sondes qui mesurent un temps de réponse (Push HTTP : seulement si ?ping= est utilisé)
+    showLatency() { return this.m.type !== 'group' && (this.m.type !== 'push' || this.history.some(b => b.latency != null)); },
   },
   watch: {
     id: { immediate: true, handler() { this.load(); } },
     hours() { this.loadHistory(); },
+    'm.last_push'(v, old) { if (v && old && this.m.type === 'push') this.loadGaps(); },
     'm.last_check'(v, old) {
       if (!old || !v || !this.m) return;
       const last = this.m.beats?.at(-1);
@@ -147,7 +150,11 @@ export const MonitorDetail = {
     async load() {
       try { this.full = await api(`/monitors/${this.id}`); this.loadHistory(); } catch (e) { this.error = e.message; }
     },
-    async loadHistory() { this.history = await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`); },
+    async loadHistory() {
+      this.history = await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`);
+      if (this.m?.type === 'push') this.loadGaps(); else this.gaps = null;
+    },
+    async loadGaps() { this.gaps = await api(`/monitors/${this.id}/push-gaps?hours=${this.hours}`); },
     async toggle() { store.monitors[this.id] = await api(`/monitors/${this.id}/toggle`, { method: 'POST' }); },
     async wake() {
       try { await api(`/monitors/${this.id}/wake`, { method: 'POST' }); setTimeout(this.load, 800); }
@@ -195,12 +202,25 @@ export const MonitorDetail = {
       <div class="card stat"><div class="label">Disponibilité 30 j</div><div class="value">{{ pct(m.uptime_30d) }}</div></div>
     </div>
 
-    <div v-if="m.type !== 'group'" class="card" style="margin-bottom:16px">
-      <div class="card-head"><h2>Temps de réponse</h2>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Historique</h2>
         <div class="actions chips">
           <button v-for="[h, l] in PERIODS" :key="h" class="chip" :class="{ active: hours === h }" @click="hours = h">{{ l }}</button>
         </div></div>
-      <latency-chart :beats="history"></latency-chart>
+      <div class="card-pad">
+        <h3 class="sub-title">Disponibilité</h3>
+        <state-timeline :beats="history" :hours="hours" :interval="m.interval"></state-timeline>
+        <template v-if="m.type === 'push'">
+          <h3 class="sub-title">Régularité des battements</h3>
+          <p class="muted small" style="margin:-4px 0 8px">Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la
+            ligne pointillée (délai maximal), le moniteur passe hors ligne.</p>
+          <beat-gaps :data="gaps"></beat-gaps>
+        </template>
+        <template v-if="showLatency">
+          <h3 class="sub-title">Temps de réponse</h3>
+          <latency-chart :beats="history" :hours="hours"></latency-chart>
+        </template>
+      </div>
     </div>
 
     <div v-if="m.type === 'push' && m.push_token" class="card" style="margin-bottom:16px">

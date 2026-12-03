@@ -1,6 +1,6 @@
 import { api, store, connectWs, disconnectWs, loadAll, can, ROLES } from './store.js';
 import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
-import { Beats, StatusBadge, LatencyChart } from './components.js';
+import { Beats, StatusBadge, LatencyChart, StateTimeline, BeatGaps } from './components.js';
 import Login from './views/auth.js';
 import { MfaWizard, MfaSetupPage } from './views/mfa.js';
 import Dashboard from './views/dashboard.js';
@@ -133,7 +133,7 @@ const Shell = {
 
 // traduit les modèles avant leur compilation par Vue
 for (const r of routes) localizeComponent(r.component);
-[Shell, Beats, MfaWizard, StatusBadge, LatencyChart].forEach(localizeComponent);
+[Shell, Beats, MfaWizard, StatusBadge, LatencyChart, StateTimeline, BeatGaps].forEach(localizeComponent);
 
 const app = createApp(Shell);
 app.config.globalProperties.$tx = tx;
@@ -142,5 +142,7 @@ app.component('beats', Beats);
 app.component('mfa-wizard', MfaWizard);
 app.component('status-badge', StatusBadge);
 app.component('latency-chart', LatencyChart);
+app.component('state-timeline', StateTimeline);
+app.component('beat-gaps', BeatGaps);
 app.use(router);
 app.mount('#app');

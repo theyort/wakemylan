@@ -1045,3 +1045,22 @@ il y a 7 jours	7 days ago	vor 7 Tagen	7 giorni fa	hace 7 días
 moy. {0} ms · max {1} ms	avg {0} ms · max {1} ms	Ø {0} ms · max. {1} ms	media {0} ms · max {1} ms	media {0} ms · máx. {1} ms
 maintenant	now	jetzt	adesso	ahora
 Nom public — moniteur :	Public name — monitor:	Öffentlicher Name — Monitor:	Nome pubblico — monitor:	Nombre público — monitor:
+- - - délai maximal : {0}	- - - maximum delay: {0}	- - - maximale Verzögerung: {0}	- - - ritardo massimo: {0}	- - - retraso máximo: {0}
+Aucune vérification sur la période.	No check during the period.	Keine Prüfung im Zeitraum.	Nessuna verifica nel periodo.	Ninguna comprobación en el periodo.
+Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la ligne pointillée (délai maximal), le moniteur passe hors ligne.	Each bar: time elapsed since the previous heartbeat. Beyond the dotted line (maximum delay), the monitor goes offline.	Jeder Balken: seit dem vorherigen Heartbeat vergangene Zeit. Jenseits der gestrichelten Linie (maximale Verzögerung) geht der Monitor offline.	Ogni barra: tempo trascorso dal battito precedente. Oltre la linea tratteggiata (ritardo massimo), il monitor va offline.	Cada barra: tiempo transcurrido desde el latido anterior. Más allá de la línea punteada (retraso máximo), el monitor pasa a desconectado.
+Disponibilité	Availability	Verfügbarkeit	Disponibilità	Disponibilidad
+Délai depuis le battement précédent	Time since the previous heartbeat	Zeit seit dem vorherigen Heartbeat	Tempo dal battito precedente	Tiempo desde el latido anterior
+Délai maximal	Maximum delay	Maximale Verzögerung	Ritardo massimo	Retraso máximo
+En ligne {0}	Online {0}	Online {0}	Online {0}	En línea {0}
+Hors ligne {0} · {1} coupure(s)	Offline {0} · {1} outage(s)	Offline {0} · {1} Ausfall/Ausfälle	Offline {0} · {1} interruzione/i	Desconectado {0} · {1} corte(s)
+Maintenance {0}	Maintenance {0}	Wartung {0}	Manutenzione {0}	Mantenimiento {0}
+Partiel {0}	Partial {0}	Teilweise {0}	Parziale {0}	Parcial {0}
+Pas de données	No data	Keine Daten	Nessun dato	Sin datos
+Pas encore deux battements reçus sur la période : rien à comparer.	Fewer than two heartbeats received during the period: nothing to compare yet.	Noch keine zwei Heartbeats im Zeitraum empfangen: nichts zu vergleichen.	Meno di due battiti ricevuti nel periodo: niente da confrontare.	Aún no se han recibido dos latidos en el periodo: nada que comparar.
+Régularité des battements	Heartbeat regularity	Regelmäßigkeit der Heartbeats	Regolarità dei battiti	Regularidad de los latidos
+en retard	late	verspätet	in ritardo	con retraso
+en retard : {0}	late: {0}	verspätet: {0}	in ritardo: {0}	con retraso: {0}
+problème signalé	problem reported	Problem gemeldet	problema segnalato	problema notificado
+{0} battement(s) reçu(s)	{0} heartbeat(s) received	{0} Heartbeat(s) empfangen	{0} battito/i ricevuto/i	{0} latido(s) recibido(s)
+{0} depuis le battement précédent (maximum {1})	{0} since the previous heartbeat (maximum {1})	{0} seit dem vorherigen Heartbeat (maximal {1})	{0} dal battito precedente (massimo {1})	{0} desde el latido anterior (máximo {1})
+à l'heure	on time	pünktlich	puntuale	a tiempo

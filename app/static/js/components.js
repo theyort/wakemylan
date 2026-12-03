@@ -1,5 +1,5 @@
 // Composants partagés.
-import { STATUS, dateTime, ms } from './store.js';
+import { STATUS, dateTime, ms, duration, store } from './store.js';
 import { locale, tx } from './i18n.js';
 
 export const Beats = {
@@ -23,7 +23,8 @@ export const StatusBadge = {
 };
 
 export const LatencyChart = {
-  props: { beats: { type: Array, default: () => [] } },
+  // hours : fenêtre affichée (alignée sur la frise de disponibilité) ; sans valeur, l'étendue des données
+  props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 0 } },
   // l'instance Chart.js ne doit pas être réactive (sinon récursion infinie)
   created() { this.chart = null; },
   watch: { beats() { this.draw(); } },
@@ -35,14 +36,14 @@ export const LatencyChart = {
       const c = n => css.getPropertyValue(n).trim();
       const beats = Vue.toRaw(this.beats);
       const pts = beats.map(b => ({ x: b.ts * 1000, y: b.status === 1 ? b.latency : null }));
-      const downs = beats.filter(b => b.status === 0).map(b => ({ x: b.ts * 1000, y: 0 }));
-      const span = beats.length ? (beats.at(-1).ts - beats[0].ts) : 0;
+      const now = Date.now() / 1000;
+      const span = this.hours ? this.hours * 3600 : beats.length ? (beats.at(-1).ts - beats[0].ts) : 0;
       const fmt = span > 2 * 86400 ? { day: '2-digit', month: '2-digit', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
+      const xRange = this.hours ? { min: (now - this.hours * 3600) * 1000, max: now * 1000 } : {};
       const data = {
         datasets: [
           { label: tx('Latence (ms)'), data: pts, borderColor: c('--accent'), backgroundColor: c('--accent-soft'),
             fill: true, pointRadius: 0, borderWidth: 1.6, tension: .25, spanGaps: false },
-          { label: tx('Hors ligne'), data: downs, type: 'scatter', pointRadius: 3, pointBackgroundColor: c('--down'), borderColor: c('--down') },
         ],
       };
       const options = {
@@ -52,11 +53,11 @@ export const LatencyChart = {
           legend: { display: false },
           tooltip: { callbacks: {
             title: items => new Date(items[0].parsed.x).toLocaleString(locale()),
-            label: it => it.datasetIndex === 1 ? tx('Hors ligne') : `${it.parsed.y?.toFixed(1)} ms`,
+            label: it => `${it.parsed.y?.toFixed(1)} ms`,
           } },
         },
         scales: {
-          x: { type: 'linear', grid: { color: c('--border') }, ticks: { color: c('--muted'), maxTicksLimit: 8,
+          x: { type: 'linear', ...xRange, grid: { color: c('--border') }, ticks: { color: c('--muted'), maxTicksLimit: 8,
                callback: v => new Date(v).toLocaleString(locale(), fmt) } },
           y: { beginAtZero: true, grid: { color: c('--border') }, ticks: { color: c('--muted'), callback: v => v + ' ms' } },
         },
@@ -66,4 +67,143 @@ export const LatencyChart = {
     },
   },
   template: `<div class="chart-box"><canvas ref="canvas"></canvas></div>`,
+};
+
+// ------------------------------------------------------------------ frise de disponibilité
+// Bande continue : chaque vérification fixe l'état jusqu'à la suivante. Lecture immédiate des
+// périodes en ligne / hors ligne, quel que soit le type de sonde (y compris Push HTTP et groupes).
+const TL_LABEL = { 1: 'En ligne', 0: 'Hors ligne', 2: 'En attente', 3: 'Maintenance', 4: 'Partiel', [-1]: 'Inconnu' };
+
+export const StateTimeline = {
+  props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
+           interval: { type: Number, default: 60 } },
+  computed: {
+    // au-delà, un état n'est plus prolongé (moniteur en pause, service arrêté…) : « pas de données ».
+    // Longue période : l'historique est agrégé par tranches, la limite suit la taille des tranches.
+    gapLimit() { return Math.max(this.interval * 2.5 + 30, this.hours * 3600 / 1500 * 1.6); },
+    win() { const to = store.now; return { from: to - this.hours * 3600, to }; },
+    segs() {
+      const { from, to } = this.win, total = to - from;
+      const beats = Vue.toRaw(this.beats).filter(b => b.ts <= to).slice().sort((a, b) => a.ts - b.ts);
+      const out = [];
+      const push = (status, start, end) => {
+        if (end <= start) return;
+        const last = out[out.length - 1];
+        if (last && last.status === status) last.end = end;
+        else out.push({ status, start, end });
+      };
+      if (!beats.length) return [{ status: null, start: from, end: to, pct: 100 }];
+      if (beats[0].ts > from) push(null, from, beats[0].ts);
+      beats.forEach((b, i) => {
+        const start = Math.max(b.ts, from), next = i + 1 < beats.length ? beats[i + 1].ts : to;
+        const end = Math.min(next, b.ts + this.gapLimit);
+        push(b.status ?? -1, start, end);
+        if (end < next) push(null, end, next);
+      });
+      return out.map(s => ({ ...s, pct: (s.end - s.start) / total * 100 }));
+    },
+    summary() {
+      const t = { 1: 0, 0: 0, 4: 0, 3: 0, known: 0 };
+      let outages = 0;
+      for (const s of this.segs) {
+        if (s.status == null) continue;
+        const d = s.end - s.start;
+        t.known += d;
+        if (t[s.status] !== undefined) t[s.status] += d;
+        if (s.status === 0) outages++;
+      }
+      return { ...t, outages };
+    },
+    ticks() {
+      const { from, to } = this.win;
+      const opts = this.hours > 48 ? { day: '2-digit', month: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
+      return [0, 0.25, 0.5, 0.75].map(f => new Date((from + (to - from) * f) * 1000).toLocaleString(locale(), opts));
+    },
+  },
+  methods: {
+    cls: s => s.status == null ? '' : (STATUS[s.status]?.cls || ''),
+    tip(s) {
+      const what = s.status == null ? tx('Pas de données') : tx(TL_LABEL[s.status] || 'Inconnu');
+      return `${what} — ${dateTime(s.start)} → ${s.end >= this.win.to - 1 ? tx('maintenant') : dateTime(s.end)} (${duration(s.end - s.start)})`;
+    },
+    share(v) { return this.summary.known ? (v / this.summary.known * 100).toFixed(v === this.summary.known ? 0 : 1) + ' %' : '—'; },
+    duration,
+  },
+  template: `
+  <div class="tl">
+    <div class="tl-band"><span v-for="(s, i) in segs" :key="i" :class="['tl-seg', cls(s)]" :style="{ width: s.pct + '%' }" :title="tip(s)"></span></div>
+    <div class="tl-axis"><span v-for="(t, i) in ticks" :key="i">{{ t }}</span><span>maintenant</span></div>
+    <div class="tl-sum" v-if="summary.known">
+      <span><i class="tl-dot up"></i> En ligne {{ share(summary[1]) }}</span>
+      <span v-if="summary[0]"><i class="tl-dot down"></i> Hors ligne {{ duration(summary[0]) }} · {{ summary.outages }} coupure(s)</span>
+      <span v-if="summary[4]"><i class="tl-dot partial"></i> Partiel {{ duration(summary[4]) }}</span>
+      <span v-if="summary[3]"><i class="tl-dot maint"></i> Maintenance {{ duration(summary[3]) }}</span>
+    </div>
+    <div class="tl-sum muted" v-else>Aucune vérification sur la période.</div>
+  </div>`,
+};
+
+// ------------------------------------------------------------------ régularité des battements (Push HTTP)
+export const BeatGaps = {
+  props: { data: { type: Object, default: null } },
+  created() { this.chart = null; },
+  watch: { data() { this.draw(); } },
+  mounted() { this.draw(); },
+  beforeUnmount() { this.chart?.destroy(); },
+  computed: {
+    empty() { return !this.data || !this.data.gaps.length; },
+    late() { return this.data ? this.data.gaps.filter(g => g.gap > this.data.deadline).length : 0; },
+  },
+  methods: {
+    draw() {
+      if (!this.$refs.canvas || this.empty) { this.chart?.destroy(); this.chart = null; return; }
+      const css = getComputedStyle(document.documentElement);
+      const c = n => css.getPropertyValue(n).trim();
+      const { gaps, deadline } = Vue.toRaw(this.data);
+      const unit = deadline >= 180 ? 60 : 1, uname = unit === 60 ? 'min' : 's';
+      const color = g => g.gap > deadline ? c('--down') : g.ok ? c('--up') : c('--pending');
+      const xs = gaps.map(g => g.t * 1000);
+      const span = (xs.at(-1) - xs[0]) / 1000;
+      const fmt = span > 2 * 86400 ? { day: '2-digit', month: '2-digit', hour: '2-digit' }
+        : span < 3600 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
+      const data = {
+        datasets: [
+          { type: 'bar', label: tx('Délai depuis le battement précédent'), data: gaps.map(g => ({ x: g.t * 1000, y: g.gap / unit })),
+            backgroundColor: gaps.map(color), maxBarThickness: 8, minBarLength: 2, barPercentage: 0.9, categoryPercentage: 1 },
+          { type: 'line', label: tx('Délai maximal'), data: [{ x: xs[0], y: deadline / unit }, { x: xs.at(-1), y: deadline / unit }],
+            borderColor: c('--down'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 },
+        ],
+      };
+      const options = {
+        responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+        interaction: { mode: 'nearest', intersect: false, axis: 'x' },
+        plugins: { legend: { display: false }, tooltip: { filter: it => it.datasetIndex === 0, callbacks: {
+          title: items => new Date(items[0].parsed.x).toLocaleString(locale()),
+          label: it => { const g = gaps[it.dataIndex];
+            return tx(`${duration(g.gap)} depuis le battement précédent (maximum ${duration(deadline)})`)
+              + (g.gap > deadline ? ' — ' + tx('en retard') : '') + (g.ok ? '' : ' — ' + tx('problème signalé')); },
+        } } },
+        scales: {
+          x: { type: 'linear', offset: true, grid: { color: c('--border') }, ticks: { color: c('--muted'), maxTicksLimit: 8,
+               callback: v => new Date(v).toLocaleString(locale(), fmt) } },
+          y: { beginAtZero: true, suggestedMax: deadline / unit * 1.25, grid: { color: c('--border') },
+               ticks: { color: c('--muted'), callback: v => `${Math.round(v * 10) / 10} ${uname}` } },
+        },
+      };
+      if (this.chart) { this.chart.data = data; this.chart.options = options; this.chart.update('none'); }
+      else this.chart = Vue.markRaw(new Chart(this.$refs.canvas, { type: 'bar', data, options }));
+    },
+  },
+  template: `
+  <div>
+    <div v-if="empty" class="empty">Pas encore deux battements reçus sur la période : rien à comparer.</div>
+    <div v-show="!empty" class="chart-box"><canvas ref="canvas"></canvas></div>
+    <div v-if="!empty" class="tl-sum">
+      <span>{{ data.received }} battement(s) reçu(s)</span>
+      <span><i class="tl-dot up"></i> à l'heure</span>
+      <span><i class="tl-dot down"></i> en retard : {{ late }}</span>
+      <span class="muted">- - - délai maximal : {{ duration(data.deadline) }}</span>
+    </div>
+  </div>`,
+  setup() { return { duration }; },
 };

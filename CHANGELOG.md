@@ -4,6 +4,21 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.13.2 — 3 décembre 2026
+- **Détail d'un moniteur : nouvelle carte « Historique »** (1 h à 30 j) :
+  - **frise de disponibilité** pour toutes les sondes, groupes compris : bande continue en ligne /
+    hors ligne / partiel / maintenance, durée de chaque période au survol, part du temps en ligne,
+    durée et nombre de coupures ; une absence de vérification (pause, service arrêté) apparaît en
+    « pas de données » au lieu de prolonger le dernier état ;
+  - **Push HTTP : régularité des battements** à la place de la courbe de latence vide : délai écoulé
+    entre deux battements reçus, comparé au délai maximal (ligne pointillée), barres en retard en
+    rouge et battements signalant un problème en orange ;
+  - la courbe du temps de réponse n'est affichée que si la sonde en mesure un (Push HTTP : avec
+    `?ping=`), sur la même fenêtre de temps que la frise ; les pannes n'y sont plus figurées par des
+    points rouges sur la ligne 0.
+- Les battements réellement reçus sont distingués des échecs constatés faute de battement
+  (historique existant compris).
+
 ## 0.13.1 — 3 décembre 2026
 - **Correctif : QR code de la MFA tronqué, impossible à scanner.** Il était généré à taille fixe
   (265 px) puis affiché dans un cadre de 220 px : le navigateur le coupait au lieu de le réduire.

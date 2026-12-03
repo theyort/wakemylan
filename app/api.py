@@ -694,6 +694,43 @@ async def heartbeats(mid: int, hours: float = 24, scope: Scope = Depends(get_sco
         (mid, since, since, bucket))
 
 
+GAP_POINTS = 600               # points au plus pour le graphique de régularité des battements
+
+
+@api.get("/monitors/{mid}/push-gaps")
+async def push_gaps(mid: int, hours: float = 24, scope: Scope = Depends(get_scope)):
+    """Push HTTP : délai écoulé entre deux battements reçus, comparé au délai maximal autorisé.
+    Longue période : regroupement par tranche (délai le plus long de la tranche)."""
+    await _scoped_monitor(mid, scope)
+    m = await db.one("SELECT interval FROM monitors WHERE id=?", (mid,))
+    hours = min(max(hours, 0.1), 24 * 90)
+    since = time.time() - hours * 3600
+    # battements reçus ; avant la 0.13.2 la colonne « received » n'existait pas : les échecs constatés
+    # faute de battement se reconnaissent alors à leur message
+    rows = await db.all(
+        "SELECT ts, status FROM heartbeats WHERE monitor_id=? AND ts > ? AND (received=1 OR "
+        "(received IS NULL AND status != 3 AND msg NOT LIKE 'Aucun battement%')) ORDER BY ts", (mid, since))
+    prev = await db.one(
+        "SELECT MAX(ts) AS ts FROM heartbeats WHERE monitor_id=? AND ts <= ? AND (received=1 OR "
+        "(received IS NULL AND status != 3 AND msg NOT LIKE 'Aucun battement%'))", (mid, since))
+    last = prev["ts"] if prev else None
+    gaps = []
+    for r in rows:
+        if last is not None:
+            gaps.append({"t": r["ts"], "gap": round(r["ts"] - last, 1), "ok": r["status"] == 1})
+        last = r["ts"]
+    if len(gaps) > GAP_POINTS:
+        size = hours * 3600 / GAP_POINTS
+        grouped: dict[int, dict] = {}
+        for g in gaps:
+            k = int((g["t"] - since) // size)
+            cur = grouped.get(k)
+            if not cur or g["gap"] > cur["gap"]:
+                grouped[k] = {**g, "ok": g["ok"] and (cur["ok"] if cur else True)}
+        gaps = [grouped[k] for k in sorted(grouped)]
+    return {"deadline": max(10, int(m["interval"])), "received": len(rows), "gaps": gaps}
+
+
 @api.post("/monitors/{mid}/wake", dependencies=[Depends(require_operator)])
 async def wake_monitor(mid: int, user=Depends(require_user), scope: Scope = Depends(get_scope)):
     await _scoped_monitor(mid, scope)

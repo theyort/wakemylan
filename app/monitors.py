@@ -252,7 +252,7 @@ class MonitorRunner:
                 log.exception("Moniteur %s : traitement du résultat impossible", mid)
             await self._sleep(mid, max(10, int(m["interval"])))
 
-    async def _process(self, m, ok, latency, msg):
+    async def _process(self, m, ok, latency, msg, received=False):
         mid = m["id"]
         now = time.time()
         st = self.state.setdefault(mid, {"fails": 0, "wol_attempts": 0, "exhausted": False})
@@ -277,7 +277,7 @@ class MonitorRunner:
                 msg = await self._watchdog(m, st, now, msg)
 
         hb = {"monitor_id": mid, "ts": now, "status": status, "latency": latency, "msg": msg}
-        await db.insert("heartbeats", hb)
+        await db.insert("heartbeats", {**hb, "received": 1} if received else hb)
         await record_daily(mid, now, status, latency)
         await db.update("monitors", mid, {"status": status, "last_check": now, "last_latency": latency, "last_msg": msg})
         if prev in (UP, DOWN) and status in (UP, DOWN) and prev != status:
@@ -318,7 +318,7 @@ class MonitorRunner:
         self.state.setdefault(m["id"], {"fails": 0, "wol_attempts": 0, "exhausted": False}).pop("last_fail", None)
         if await maintenance.current_for(m["id"]):
             return
-        await self._process(m, ok, latency, msg)
+        await self._process(m, ok, latency, msg, received=True)
         self.poke(m["id"])                           # nouveau délai d'attente à partir de maintenant
 
     async def _maintenance_beat(self, m, mt):
