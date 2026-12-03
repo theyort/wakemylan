@@ -26,6 +26,38 @@ async def add_device_event(device_id, kind, detail=None):
     await hub.publish("device_event", {"id": eid, "device_id": device_id, "ts": ts, "type": kind, "detail": detail})
 
 
+# Appareils à MAC aléatoire (téléphones, tablettes : nouvelle adresse par réseau ou périodiquement)
+# qui peuvent être supprimés sans rien perdre : jamais reconnus, ni nommés, ni annotés, ni favoris,
+# hors ligne depuis longtemps, et utilisés nulle part (moniteur, groupe, parent d'un autre appareil).
+_RANDOM_PURGE_WHERE = """
+    random_mac=1 AND known=0 AND favorite=0 AND is_self=0 AND online=0
+    AND COALESCE(name, '')='' AND COALESCE(notes, '')='' AND COALESCE(last_seen, 0) < ?
+    AND id NOT IN (SELECT device_id FROM monitors WHERE device_id IS NOT NULL)
+    AND id NOT IN (SELECT device_id FROM machine_group_members)
+    AND id NOT IN (SELECT parent_id FROM devices WHERE parent_id IS NOT NULL)"""
+
+
+async def random_purge_candidates(days: int) -> list[dict]:
+    return await db.all(f"SELECT id, mac, ip, hostname, vendor, last_seen FROM devices WHERE {_RANDOM_PURGE_WHERE} "
+                        "ORDER BY last_seen", (time.time() - days * 86400,))
+
+
+async def purge_random_macs(days: int, reason: str) -> int:
+    """Supprime les vieux appareils à MAC aléatoire (voir _RANDOM_PURGE_WHERE). Retourne leur nombre."""
+    ids = [r["id"] for r in await random_purge_candidates(days)]
+    if not ids:
+        return 0
+    async with db.transaction():
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            await db.run(f"DELETE FROM devices WHERE id IN ({','.join('?' * len(chunk))})", tuple(chunk))
+    log.info("%d appareil(s) à MAC aléatoire supprimé(s) (hors ligne depuis plus de %d jours, %s)", len(ids), days, reason)
+    from . import access
+    access.invalidate()
+    await hub.publish("devices_reload", {})
+    return len(ids)
+
+
 def _default_route_iface() -> str | None:
     """Interface de la route par défaut, lue dans /proc/net/route (aucun programme lancé)."""
     try:

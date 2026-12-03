@@ -7,7 +7,8 @@ const FILTERS = [
 
 export const DevicesList = {
   data() {
-    return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', sortKey: 'ip', sortDir: 1, FILTERS };
+    return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', sortKey: 'ip', sortDir: 1, FILTERS,
+      purge: null };   // panneau « vieux appareils à MAC aléatoire » : { days, auto, preview, busy }
   },
   computed: {
     rows() {
@@ -70,6 +71,37 @@ export const DevicesList = {
       try { await api(`/devices/${d.id}/wake`, { method: 'POST' }); } catch (e) { toast(e.message, 'down'); }
     },
     async scanNow() { store.scan = await api('/scan', { method: 'POST' }); },
+    // ---- vieux appareils à MAC aléatoire
+    async openPurge() {
+      if (this.purge) { this.purge = null; return; }
+      const s = (await api('/settings')).values;
+      this.purge = { days: s.random_mac_purge_days || 30, auto: !!s.random_mac_auto_purge, preview: null, busy: false };
+      this.loadPurgePreview();
+    },
+    async loadPurgePreview() {
+      const p = this.purge;
+      if (!p || !(p.days >= 1)) return;
+      p.preview = await api(`/devices/random-purge?days=${p.days}`);
+    },
+    daysChanged() {
+      this.loadPurgePreview();
+      if (this.purge.auto && this.purge.days >= 1) this.savePurgeSettings();   // durée de la suppression automatique
+    },
+    async savePurgeSettings() {
+      const p = this.purge;
+      await api('/settings', { method: 'PUT', body: { random_mac_auto_purge: p.auto, random_mac_purge_days: p.days } });
+      toast(p.auto ? `Suppression automatique activée (hors ligne depuis plus de ${p.days} jours)` : 'Suppression automatique désactivée', 'up');
+    },
+    async purgeNow() {
+      const p = this.purge;
+      if (!confirm(`Supprimer ${p.preview.count} appareil(s) à MAC aléatoire hors ligne depuis plus de ${p.days} jours ?`)) return;
+      p.busy = true;
+      try {
+        const r = await api('/devices/random-purge', { method: 'POST', body: { days: p.days } });
+        toast(`${r.deleted} appareil(s) supprimé(s)`, 'up');
+        await this.loadPurgePreview();
+      } finally { p.busy = false; }
+    },
     async ackAll() {
       if (!confirm(`Marquer les ${this.counts.new} appareils non reconnus comme connus ?`)) return;
       await api('/devices/ack-all', { method: 'POST' });
@@ -83,9 +115,32 @@ export const DevicesList = {
       <div class="actions" v-if="can('operator')">
         <button v-if="currentGroup" class="btn" @click="wakeGroup" :disabled="!sleeping"><i class="i-power"></i> Réveiller le groupe ({{ sleeping }})</button>
         <button v-if="counts.new" class="btn" @click="ackAll">✓ Tout marquer connu</button>
+        <button v-if="can('admin')" class="btn" :class="{ active: purge }" @click="openPurge"
+                title="Supprimer les vieux appareils à adresse MAC aléatoire">Purger les MAC aléatoires</button>
         <button class="btn primary" @click="scanNow" :disabled="scan && scan.scanning">
           {{ scan && scan.scanning ? 'Scan en cours…' : '↻ Scanner maintenant' }}</button>
       </div>
+    </div>
+    <div v-if="purge" class="card card-pad form" style="margin-bottom:16px">
+      <h2 style="margin:0">Vieux appareils à MAC aléatoire</h2>
+      <p class="muted small" style="margin:0">Téléphones et tablettes changent d'adresse MAC (confidentialité) : chaque
+        nouvelle adresse crée un appareil. Seuls sont supprimés ceux qui ne sont ni reconnus, ni favoris, ni nommés,
+        ni annotés, ni utilisés par un moniteur, un groupe ou comme parent d'un autre appareil.</p>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <label class="field" style="max-width:260px"><span>Hors ligne depuis plus de (jours)</span>
+          <input type="number" v-model.number="purge.days" min="1" max="3650" @change="daysChanged"></label>
+        <button type="button" class="btn danger" @click="purgeNow" :disabled="purge.busy || !purge.preview?.count">
+          Supprimer maintenant ({{ purge.preview ? purge.preview.count : '…' }})</button>
+      </div>
+      <details v-if="purge.preview?.count" class="small">
+        <summary class="muted">Voir les appareils concernés</summary>
+        <div class="mono muted" style="max-height:180px;overflow:auto;margin-top:6px">
+          <div v-for="d in purge.preview.devices" :key="d.id">{{ d.mac }} · {{ d.ip || '—' }} · {{ d.vendor || '' }} · {{ ago(d.last_seen) }}</div>
+          <div v-if="purge.preview.count > purge.preview.devices.length">… {{ purge.preview.count - purge.preview.devices.length }} de plus</div>
+        </div>
+      </details>
+      <label class="check"><input type="checkbox" v-model="purge.auto" @change="savePurgeSettings">
+        Supprimer automatiquement (vérification chaque heure, avec la durée ci-dessus)</label>
     </div>
     <div class="card">
       <div class="toolbar">

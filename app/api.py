@@ -23,7 +23,7 @@ from .auth import (COOKIE, check_password, client_ip, create_session, hash_passw
                    setup_required, user_from_token)
 from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
-from .discovery import DEVICE_COLS, device_row, discovery
+from .discovery import DEVICE_COLS, device_row, discovery, purge_random_macs, random_purge_candidates
 from .events import hub
 from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
@@ -258,6 +258,24 @@ async def devices(scope: Scope = Depends(get_scope)):
     for r in rows:
         r["groups"] = mem.get(r["id"], [])
     return rows
+
+
+@api.get("/devices/random-purge", dependencies=[Depends(require_admin)])
+async def random_purge_preview(days: int = Query(30, ge=1, le=3650)):
+    """Appareils à MAC aléatoire qui seraient supprimés (aperçu)."""
+    rows = await random_purge_candidates(days)
+    return {"days": days, "count": len(rows), "devices": rows[:200]}
+
+
+class RandomPurgeIn(BaseModel):
+    days: int = Field(30, ge=1, le=3650)
+
+
+@api.post("/devices/random-purge", dependencies=[Depends(require_admin)])
+async def random_purge(body: RandomPurgeIn, request: Request):
+    n = await purge_random_macs(body.days, f"par « {getattr(request.state, 'username', '?')} »")
+    audit.warning("%d appareil(s) à MAC aléatoire supprimé(s) par « %s »", n, getattr(request.state, "username", "?"))
+    return {"deleted": n}
 
 
 @api.get("/devices/{did}")

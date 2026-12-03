@@ -4,6 +4,22 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.14.0 — 3 décembre 2026
+- **Logo de l'application** : barre latérale, écran de connexion, icône d'onglet (interface et pages
+  de statut publiques), icône d'écran d'accueil (iPhone, Android) et README.
+- **Vue Réseau — purge des vieux appareils à MAC aléatoire** (administrateurs) : aperçu, suppression
+  immédiate et suppression automatique horaire au choix, au-delà d'une durée hors ligne (30 jours par
+  défaut). Ne sont supprimés que les appareils ni reconnus, ni favoris, ni nommés, ni annotés, ni
+  utilisés par un moniteur, un groupe ou comme parent d'un autre appareil.
+- **Home Assistant (MQTT)** : changer de broker, de port, de préfixe de découverte ou de sujet de base
+  retire les anciennes entités (plus de doublons) ; les états conservés des moniteurs supprimés et des
+  appareils retirés sont effacés du broker ; un moniteur créé apparaît tout de suite dans Home
+  Assistant (jusqu'à 10 min auparavant).
+- **Dépendances Python figées** : `constraints.txt` fixe la version exacte des 37 bibliothèques ;
+  l'installation et l'image Docker n'installent que ces versions testées. Mise à jour :
+  `tools/freeze_deps.py` (voir README, « Dépendances »).
+- Installation : plus de message d'erreur curl pendant la vérification du démarrage.
+
 ## 0.13.4 — 3 décembre 2026
 Audit complet de fiabilité et de sécurité (5 audits en parallèle : moteur, réseau, API, données, interface).
 

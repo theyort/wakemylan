@@ -91,7 +91,7 @@ export const MfaSetupPage = {
   template: `
   <div class="auth-wrap">
     <div class="card auth-card" style="max-width:460px">
-      <div class="brand"><span class="logo"><i class="i-power"></i></span> WakeMyLAN</div>
+      <div class="brand"><img class="logo" src="/static/img/logo.png" alt=""> WakeMyLAN</div>
       <h2 style="text-align:center;margin-bottom:10px">Vérification en deux étapes obligatoire</h2>
       <p class="muted small" style="text-align:center;margin-top:0">L'administrateur l'impose pour votre rôle : configurez-la pour continuer.</p>
       <mfa-wizard forced @done="done"></mfa-wizard>

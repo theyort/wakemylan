@@ -14,8 +14,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install -r requirements.txt -c constraints.txt
 
 # base OUI de l'IEEE (fabricants) livrée dans l'image ; une copie plus récente dans /data est prioritaire
 RUN mkdir -p share && (curl -fsSL --retry 3 -o share/oui.csv https://standards-oui.ieee.org/oui/oui.csv \

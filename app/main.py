@@ -44,6 +44,12 @@ async def housekeeping():
             await backup.daily_backup()
         except Exception:
             log.exception("Sauvegarde quotidienne impossible")
+        if db.setting("random_mac_auto_purge"):
+            try:
+                from .discovery import purge_random_macs
+                await purge_random_macs(int(db.setting("random_mac_purge_days")), "suppression automatique")
+            except Exception:
+                log.exception("Suppression des vieux appareils à MAC aléatoire impossible")
         await asyncio.sleep(3600)
 
 

@@ -107,7 +107,7 @@ const Shell = {
     <div class="mobile-bar"><button class="btn ghost icon" @click="menu = !menu">☰</button><b>WakeMyLAN</b>
       <span class="live" :class="{ on: store.wsOnline }" style="margin-left:auto"></span></div>
     <aside class="sidebar" :class="{ open: menu }">
-      <div class="brand"><span class="logo"><i class="i-power"></i></span> WakeMyLAN</div>
+      <div class="brand"><img class="logo" src="/static/img/logo.png" alt=""> WakeMyLAN</div>
       <nav class="nav">
         <router-link to="/">▦ Tableau de bord</router-link>
         <router-link to="/devices">⌘ Réseau <span v-if="newCount" class="count info">{{ newCount }}</span></router-link>

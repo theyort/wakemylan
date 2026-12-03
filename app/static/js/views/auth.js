@@ -53,7 +53,7 @@ export default {
   template: `
   <div class="auth-wrap">
     <form v-if="!challenge" class="card auth-card form" @submit.prevent="submit">
-      <div class="brand"><span class="logo"><i class="i-power"></i></span> WakeMyLAN</div>
+      <div class="brand"><img class="logo" src="/static/img/logo.png" alt=""> WakeMyLAN</div>
       <p v-if="setup" class="note">Première utilisation : créez le compte administrateur.</p>
       <label class="field"><span>Identifiant</span><input type="text" v-model="username" autocomplete="username" required></label>
       <label class="field"><span>Mot de passe</span>
@@ -67,7 +67,7 @@ export default {
     </form>
 
     <form v-else class="card auth-card form" @submit.prevent="submitCode">
-      <div class="brand"><span class="logo"><i class="i-power"></i></span> WakeMyLAN</div>
+      <div class="brand"><img class="logo" src="/static/img/logo.png" alt=""> WakeMyLAN</div>
       <h2 style="text-align:center">Vérification en deux étapes</h2>
       <label v-if="!recovery" class="field"><span>Code de l'application d'authentification</span>
         <input ref="code" type="text" class="otp-input" v-model="code" inputmode="numeric" autocomplete="one-time-code"

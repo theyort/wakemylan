@@ -11,7 +11,8 @@ LEGACY_UNIT=/etc/systemd/system/wol-watchdog.service
 
 echo "→ Environnement Python"
 [ -x "$DIR/.venv/bin/python" ] || python3 -m venv "$DIR/.venv"
-"$DIR/.venv/bin/python" -m pip install -q --upgrade -r "$DIR/requirements.txt"
+# versions exactes et testées (constraints.txt) : une mise à jour ne tire jamais une version inconnue
+"$DIR/.venv/bin/python" -m pip install -q -r "$DIR/requirements.txt" -c "$DIR/constraints.txt"
 
 echo "→ Base des fabricants (OUI IEEE)"
 mkdir -p "$DIR/data"
@@ -51,7 +52,7 @@ sudo systemctl restart wakemylan
 ok=0
 for _ in $(seq 1 30); do
   sleep 2
-  if curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:8088/api/auth/state; then ok=1; break; fi
+  if curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:8088/api/auth/state 2>/dev/null; then ok=1; break; fi
   systemctl is-active --quiet wakemylan || break
 done
 if [ "$ok" != 1 ]; then

@@ -1213,6 +1213,9 @@
  "Hors ligne après (s)": [
   "settings.js"
  ],
+ "Hors ligne depuis plus de (jours)": [
+  "devices.js"
+ ],
  "Hors ligne si aucune réponse ne contient ce texte.": [
   "monitors.js"
  ],
@@ -2079,6 +2082,7 @@
  ],
  "PUT": [
   "auth.js",
+  "devices.js",
   "groups.js",
   "main.py",
   "maintenances.js",
@@ -2284,6 +2288,9 @@
  ],
  "Publier vers Home Assistant par MQTT (auto-découverte)": [
   "settings.js"
+ ],
+ "Purger les MAC aléatoires": [
+  "devices.js"
  ],
  "Push HTTP": [
   "monitors.js",
@@ -2609,6 +2616,9 @@
  "Serveur SQL Server {0}.{1}.{2} répond": [
   "probes.py"
  ],
+ "Serveur injoignable : nouvel essai dans quelques secondes": [
+  "app.js"
+ ],
  "Serveur {0} répond": [
   "probes.py"
  ],
@@ -2619,6 +2629,7 @@
   "settings.js"
  ],
  "Session expirée": [
+  "app.js",
   "store.js"
  ],
  "Seuil de membres invalide": [
@@ -2666,6 +2677,12 @@
  "Sujet de base": [
   "settings.js"
  ],
+ "Suppression automatique activée (hors ligne depuis plus de {0} jours)": [
+  "devices.js"
+ ],
+ "Suppression automatique désactivée": [
+  "devices.js"
+ ],
  "Supprimer": [
   "devices.js",
   "maintenances.js",
@@ -2673,6 +2690,9 @@
   "notifications.js",
   "statuspages.js",
   "users.js"
+ ],
+ "Supprimer automatiquement (vérification chaque heure, avec la durée ci-dessus)": [
+  "devices.js"
  ],
  "Supprimer cet appareil ? Il réapparaîtra comme nouveau s'il est de nouveau détecté.": [
   "devices.js"
@@ -2697,6 +2717,15 @@
  ],
  "Supprimer le moniteur « {0} » et son historique ?": [
   "monitors.js"
+ ],
+ "Supprimer les vieux appareils à adresse MAC aléatoire": [
+  "devices.js"
+ ],
+ "Supprimer maintenant ({0})": [
+  "devices.js"
+ ],
+ "Supprimer {0} appareil(s) à MAC aléatoire hors ligne depuis plus de {1} jours ?": [
+  "devices.js"
  ],
  "Sur ntfy.sh, choisissez un nom difficile à deviner : le sujet sert de mot de passe.": [
   "notifications.js"
@@ -2905,6 +2934,9 @@
  "Téléphone perdu : désactive la MFA et ferme les sessions": [
   "users.js"
  ],
+ "Téléphones et tablettes changent d'adresse MAC (confidentialité) : chaque nouvelle adresse crée un appareil. Seuls sont supprimés ceux qui ne sont ni reconnus, ni favoris, ni nommés, ni annotés, ni utilisés par un moniteur, un groupe ou comme parent d'un autre appareil.": [
+  "devices.js"
+ ],
  "UDP": [
   "settings.js"
  ],
@@ -2989,6 +3021,12 @@
  ],
  "Version d'InfluxDB invalide": [
   "api.py"
+ ],
+ "Vieux appareils à MAC aléatoire": [
+  "devices.js"
+ ],
+ "Voir les appareils concernés": [
+  "devices.js"
  ],
  "Voir les machines": [
   "groups.js"
@@ -3235,6 +3273,12 @@
  "dev_{0}_{1}": [
   "mqtt.py"
  ],
+ "device/+/attributes": [
+  "mqtt.py"
+ ],
+ "device/+/presence": [
+  "mqtt.py"
+ ],
  "dimanche": [
   "extra"
  ],
@@ -3475,6 +3519,9 @@
  "moniteurs": [
   "extra"
  ],
+ "monitor/+/state": [
+  "mqtt.py"
+ ],
  "moy. {0} ms · max {1} ms": [
   "status-common.js"
  ],
@@ -3504,6 +3551,9 @@
  ],
  "pages de statut": [
   "backup.py"
+ ],
+ "par « {0} »": [
+  "api.py"
  ],
  "pas d'adresse": [
   "settings.js"
@@ -3561,6 +3611,9 @@
  ],
  "session(s) ouverte(s)": [
   "users.js"
+ ],
+ "suppression automatique": [
+  "main.py"
  ],
  "tentatives WoL épuisées": [
   "extra",
@@ -3620,6 +3673,15 @@
  ],
  "un fichier servi par l": [
   "settings.js"
+ ],
+ "un événement, lu au moment de l": [
+  "dashboard.js"
+ ],
+ "une coque vide ; la navigation suivante refait l": [
+  "app.js"
+ ],
+ "utilisateur (et non à l": [
+  "notifications.js"
  ],
  "utilisateur n": [
   "diagram.js",
@@ -3687,6 +3749,9 @@
  ],
  "{0} : valeur attendue entre {1} et {2}": [
   "config.py"
+ ],
+ "{0} appareil(s) supprimé(s)": [
+  "devices.js"
  ],
  "{0} battement(s) reçu(s)": [
   "components.js"
@@ -3841,6 +3906,9 @@
  "écran de connexion s": [
   "app.js"
  ],
+ "écran de connexion si elle n": [
+  "store.js"
+ ],
  "état jusqu": [
   "components.js"
  ],
@@ -3853,6 +3921,9 @@
  ],
  "… et {0} autre(s)": [
   "discovery.py"
+ ],
+ "… {0} de plus": [
+  "devices.js"
  ],
  "← Retour": [
   "auth.js"

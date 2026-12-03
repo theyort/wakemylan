@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="WakeMyLAN" width="280"></p>
+
 # WakeMyLAN
 
 Surveillance du réseau local, découverte des appareils en temps réel et réveil automatique
@@ -90,3 +92,15 @@ et `SameSite=Strict`.
 - Traductions : `tools/i18n/translations.tsv`, puis
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
 - Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+
+### Dépendances
+
+`requirements.txt` liste les bibliothèques utilisées ; `constraints.txt` fige la version exacte de
+chacune et de leurs dépendances. L'installation (`deploy/install.sh`) et l'image Docker n'installent
+que ces versions testées. Pour passer à des versions plus récentes :
+
+```bash
+.venv/bin/pip install -U -r requirements.txt     # dans un environnement de test
+# … tester l'application …
+.venv/bin/python tools/freeze_deps.py            # régénère constraints.txt
+```

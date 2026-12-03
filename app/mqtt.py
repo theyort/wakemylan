@@ -52,6 +52,8 @@ class MqttBridge:
         self.existing: set[str] = set()           # configurations conservées trouvées sur le broker
         self.commands = 0
         self._last_cmd: dict[str, float] = {}     # anti-rafale des commandes reçues
+        self._conn: tuple | None = None           # (broker, port, préfixe, base) de la connexion en cours
+        self.states: set[str] = set()             # états conservés (retain) publiés ou trouvés sur le broker
         self._task: asyncio.Task | None = None
         self._dirty = asyncio.Event()             # la liste des entités a changé
 
@@ -74,6 +76,11 @@ class MqttBridge:
     @property
     def prefix(self) -> str:
         return (db.setting("mqtt_discovery_prefix") or "homeassistant").strip("/")
+
+    def identity(self, cfg: dict | None = None) -> tuple:
+        """Ce qui situe nos entités : broker, port, préfixe de découverte et sujet de base."""
+        cfg = cfg or self.config()
+        return (cfg["mqtt_host"], int(cfg["mqtt_port"] or 1883), self.prefix, self.base)
 
     def status(self) -> dict:
         return {"enabled": self.enabled, "connected": self.connected, "last_error": self.last_error,
@@ -128,6 +135,7 @@ class MqttBridge:
                 self.connected = False
                 return
             cfg = self.config()
+            ident_now = self.identity(cfg)
             avail = f"{self.base}/status"
             ident = f"wakemylan-{socket.gethostname()}"
             try:
@@ -140,8 +148,14 @@ class MqttBridge:
                     await client.subscribe(f"{self.prefix}/+/{NODE}/+/config")
                     await client.subscribe(f"{self.base}/+/+/wake")
                     await client.subscribe(f"{self.base}/scan")
+                    # états conservés laissés par une exécution précédente : repérés pour pouvoir effacer
+                    # ceux des appareils et moniteurs supprimés depuis
+                    for pattern in ("device/+/presence", "device/+/attributes", "monitor/+/state"):
+                        await client.subscribe(f"{self.base}/{pattern}")
+                    self._conn = ident_now
                     self.published.clear()
                     self.existing.clear()
+                    self.states.clear()
                     self._dirty.set()
                     worker = asyncio.create_task(self._worker(client))
                     try:
@@ -168,15 +182,32 @@ class MqttBridge:
             backoff = min(backoff * 2, 300)
 
     async def _goodbye(self, c):
-        """Arrêt du service ou intégration désactivée : entités « indisponibles » dans Home Assistant ;
-        si l'intégration est désactivée, ses entités sont retirées."""
+        """Fin de la connexion.
+        - Arrêt du service : entités « indisponibles » dans Home Assistant (elles reviendront).
+        - Intégration désactivée, ou broker / port / préfixe de découverte / sujet de base modifiés :
+          tout ce que cette connexion a publié est effacé du broker (configurations des entités, états
+          conservés, disponibilité). Home Assistant retire alors les anciennes entités, et la nouvelle
+          connexion recrée les entités au nouvel emplacement, sans doublons."""
+        conn = self._conn
+        if not conn:
+            return
+        base = conn[3]
         try:
-            if not self.enabled:
-                for topic in set(self.published) | self.existing:
+            if not self.enabled or conn != self.identity():
+                for topic in set(self.published) | self.existing | self.states:
                     await c.publish(topic, b"", qos=1, retain=True)
-            await c.publish(f"{self.base}/status", "offline", qos=1, retain=True)
-        except Exception:
-            pass
+                await c.publish(f"{base}/status", b"", qos=1, retain=True)
+                log.info("MQTT : %d entité(s) retirée(s) de %s (%s)", len(set(self.published) | self.existing),
+                         conn[2], "intégration désactivée" if not self.enabled else "configuration modifiée")
+            else:
+                await c.publish(f"{base}/status", "offline", qos=1, retain=True)
+        except Exception as e:
+            log.warning("MQTT : nettoyage incomplet à la déconnexion (%s)", e)
+        finally:
+            self.published.clear()
+            self.existing.clear()
+            self.states.clear()
+            self._conn = None
 
     async def _worker(self, client):
         """Synchronise les entités (au changement + toutes les 10 min) et les états (toutes les 60 s)."""
@@ -213,6 +244,10 @@ class MqttBridge:
                 self.existing.add(topic)
             else:
                 self.existing.discard(topic)
+            return
+        if topic.startswith(self.base + "/") and topic.endswith(("/presence", "/attributes", "/state")):
+            if retain and payload:
+                self.states.add(topic)                 # état conservé d'une exécution précédente
             return
         from .discovery import discovery
         from .wol import wake
@@ -255,6 +290,9 @@ class MqttBridge:
             if kind == "heartbeat":
                 m = await self._monitor_row(data["monitor_id"])
                 if m:
+                    # moniteur pas encore publié (tout juste créé) : ses entités sont créées tout de suite
+                    if self._cfg_topic("binary_sensor", f"mon_{m['id']}_online") not in self.published:
+                        self._dirty.set()
                     await self._publish_monitor_state(c, m)
                 await self._publish_network(c)
             elif kind == "device" and isinstance(data, dict) and data.get("mac"):
@@ -381,6 +419,25 @@ class MqttBridge:
             await client.publish(topic, b"", qos=1, retain=True)
             self.published.pop(topic, None)
             self.existing.discard(topic)
+        # états conservés des moniteurs supprimés et des appareils qui ne sont plus publiés
+        keep = await self._state_topics()
+        for topic in self.states - keep:
+            await client.publish(topic, b"", qos=1, retain=True)
+            self.states.discard(topic)
+
+    async def _state_topics(self) -> set[str]:
+        """États conservés qui doivent exister sur le broker."""
+        out = {f"{self.base}/network/state"}
+        out |= {f"{self.base}/monitor/{r['id']}/state" for r in await db.all("SELECT id FROM monitors")}
+        for d in await self._exposed_devices():
+            b = f"{self.base}/device/{mac_id(d['mac'])}"
+            out |= {f"{b}/presence", f"{b}/attributes"}
+        return out
+
+    async def _retain(self, client, topic: str, payload, qos: int = 0):
+        """Publie un état conservé, en le notant pour pouvoir l'effacer plus tard."""
+        await client.publish(topic, payload, qos=qos, retain=True)
+        self.states.add(topic)
 
     # ------------------------------------------------------------------ états
     async def publish_all_states(self, client):
@@ -396,21 +453,20 @@ class MqttBridge:
         payload = {"status": status, "online": bool(m["enabled"]) and m["status"] in (1, 2, 4),
                    "latency_ms": m["last_latency"], "message": self.t(m["last_msg"] or ""),
                    "last_check": m["last_check"]}
-        await client.publish(f"{self.base}/monitor/{m['id']}/state", json.dumps(payload, ensure_ascii=False),
-                             qos=0, retain=True)
+        await self._retain(client, f"{self.base}/monitor/{m['id']}/state", json.dumps(payload, ensure_ascii=False))
 
     async def _publish_device_state(self, client, d: dict):
         base = f"{self.base}/device/{mac_id(d['mac'])}"
-        await client.publish(f"{base}/presence", "home" if d.get("online") else "not_home", qos=0, retain=True)
+        await self._retain(client, f"{base}/presence", "home" if d.get("online") else "not_home")
         attrs = {"ip": d.get("ip"), "mac": d["mac"], "host_name": d.get("hostname"), "vendor": d.get("vendor"),
                  "last_seen": d.get("last_seen")}
-        await client.publish(f"{base}/attributes", json.dumps(attrs, ensure_ascii=False), qos=0, retain=True)
+        await self._retain(client, f"{base}/attributes", json.dumps(attrs, ensure_ascii=False))
 
     async def _publish_network(self, client):
         d = await db.one("SELECT COALESCE(SUM(online), 0) AS online, COALESCE(SUM(known = 0), 0) AS new FROM devices")
         m = await db.one("SELECT COALESCE(SUM(status = 0 AND enabled = 1), 0) AS down FROM monitors")
         payload = {"devices_online": d["online"], "devices_new": d["new"], "monitors_down": m["down"]}
-        await client.publish(f"{self.base}/network/state", json.dumps(payload), qos=0, retain=True)
+        await self._retain(client, f"{self.base}/network/state", json.dumps(payload))
 
     # ------------------------------------------------------------------ test depuis les paramètres
     async def test(self, overrides: dict) -> dict:

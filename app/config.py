@@ -30,6 +30,8 @@ DEFAULT_SETTINGS = {
     "heartbeat_retention_days": 30,
     "event_retention_days": 180,
     "session_days": 30,
+    "random_mac_auto_purge": False,   # suppression automatique des vieux appareils à MAC aléatoire
+    "random_mac_purge_days": 30,      # … hors ligne depuis plus de N jours
     "notify_lang": "fr",          # langue des notifications ntfy / Pushover et des entités Home Assistant
     # Syslog / SIEM
     "syslog_enabled": False,
@@ -72,7 +74,7 @@ DEFAULT_SETTINGS = {
 # bornes des paramètres numériques (valeurs hors bornes refusées, y compris à l'import d'une sauvegarde)
 SETTING_RANGES = {
     "scan_interval": (30, 86400), "offline_after": (60, 30 * 86400),
-    "heartbeat_retention_days": (1, 3650), "event_retention_days": (1, 3650), "session_days": (1, 365),
+    "heartbeat_retention_days": (1, 3650), "event_retention_days": (1, 3650), "session_days": (1, 365), "random_mac_purge_days": (1, 3650),
     "syslog_port": (1, 65535), "mqtt_port": (1, 65535), "backup_keep": (0, 365), "influx_interval": (10, 86400),
 }
 
