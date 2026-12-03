@@ -48,7 +48,24 @@ class Discovery:
             asyncio.create_task(self._scan_loop(), name="scan"),
             asyncio.create_task(self._flush_loop(), name="flush"),
             asyncio.create_task(self._resolver_loop(), name="resolver"),
+            asyncio.create_task(self._iface_watch(), name="iface-watch"),
         ]
+
+    async def _iface_watch(self):
+        """Suit l'interface réseau : bascule Ethernet <-> Wi-Fi, nouvelle IP, nouvelle MAC… Le moteur ARP
+        est relancé sur la bonne interface en quelques secondes, sans attendre le prochain scan."""
+        while True:
+            await asyncio.sleep(5)
+            if not self.iface:
+                continue
+            try:
+                info = await asyncio.to_thread(interface_info, db.setting("interface") or None)
+            except Exception:
+                continue                       # aucune interface active pour l'instant (bascule en cours)
+            if (info.name, info.ip, info.prefix) != (self.iface.name, self.iface.ip, self.iface.prefix):
+                log.warning("Interface réseau modifiée : %s (%s) -> %s (%s)",
+                            self.iface.name, self.iface.ip, info.name, info.ip)
+                self.trigger_scan()
 
     async def stop(self):
         for t in self._tasks:

@@ -4,6 +4,11 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.12.3 — 3 décembre 2026
+- L'interface réseau est surveillée toutes les 5 s : en cas de bascule (Ethernet <-> Wi-Fi, nouvelle
+  IP), le moteur ARP est relancé aussitôt sur la bonne interface au lieu d'attendre le scan suivant
+  (jusqu'à 2 min). Le changement est signalé dans le journal.
+
 ## 0.12.2 — 3 décembre 2026
 Durcissement suite aux tests de sécurité de la connexion :
 - **CSP** : plus aucun script écrit dans les pages (thème et page de statut déplacés dans des
