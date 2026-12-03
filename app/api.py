@@ -617,11 +617,18 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     _check_monitor_scope(body, scope)
     await _check_group_links(mid, body)
     old_parent = (await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,)))["parent_id"]
-    old = await db.one("SELECT type, config FROM monitors WHERE id=?", (mid,))
+    old = await db.one("SELECT type, config, target, device_id FROM monitors WHERE id=?", (mid,))
     if old and old["type"] == body.type:
         prev = json.loads(old["config"] or "{}")
+        # mot de passe laissé vide : celui enregistré est conservé, mais seulement si la sonde vise
+        # toujours le même serveur (sinon il serait envoyé à une autre machine : à ressaisir)
+        same_target = ((old["target"] or None) == (body.target or None) and old["device_id"] == body.device_id
+                       and prev.get("port") == body.config.get("port")
+                       and prev.get("username") == body.config.get("username"))
         for k in SECRET_CONFIG_KEYS:
             if k in body.config and not body.config[k] and prev.get(k):
+                if not same_target:
+                    raise HTTPException(400, "La cible de la sonde a changé : ressaisissez le mot de passe")
                 body.config[k] = prev[k]
     data = _monitor_data(body)
     data["status"] = -1

@@ -4,6 +4,27 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.13.3 — 3 décembre 2026
+Revue de code (fiabilité, sécurité, performances) :
+- **Fiabilité — boucle des moniteurs** : une erreur imprévue (base occupée, cas non prévu…) arrêtait
+  définitivement la surveillance du moniteur jusqu'au redémarrage ; elle est désormais journalisée
+  et la surveillance reprend 30 s plus tard.
+- **Fiabilité — fils dédiés** : les sondes à pilote bloquant (bases de données, SMTP / IMAP / POP3)
+  ont leurs propres fils, et le hachage des mots de passe (scrypt) les siens (2, mémoire bornée) :
+  des serveurs qui ne répondent plus ne peuvent plus retarder la connexion des utilisateurs.
+- **Sécurité — mot de passe des sondes** : laissé vide lors d'une modification, il n'est conservé
+  que si la sonde vise toujours le même serveur (machine, port, identifiant) ; sinon il faut le
+  ressaisir. Un opérateur ne peut plus rediriger une sonde pour récupérer le mot de passe enregistré.
+- **Sécurité — anti force brute** : le garde-fou mémoire effaçait tous les compteurs au-delà de
+  10 000 entrées (une attaque répartie pouvait lever les blocages) ; seuls les échecs anciens et les
+  blocages expirés sont oubliés, au plus une fois par minute (pas de coût quadratique en rafale).
+- **Sondes** : Redis lit la réponse complète (AUTH + PING en plusieurs paquets) ; une réponse
+  malformée (MariaDB, SQL Server…) donne « réponse inattendue » au lieu d'une erreur interne ;
+  NTP : nom inconnu ou réseau injoignable signalés proprement.
+- **Performances** : la surveillance de l'interface réseau lit la table de routage du noyau toutes
+  les 5 s au lieu de lancer deux fois `ip` (≈ 34 000 processus par jour en moins) ; contrôle complet
+  chaque minute ou dès que la route par défaut change.
+
 ## 0.13.2 — 3 décembre 2026
 - **Détail d'un moniteur : nouvelle carte « Historique »** (1 h à 30 j) :
   - **frise de disponibilité** pour toutes les sondes, groupes compris : bande continue en ligne /

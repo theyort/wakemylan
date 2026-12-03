@@ -26,6 +26,22 @@ async def add_device_event(device_id, kind, detail=None):
     await hub.publish("device_event", {"id": eid, "device_id": device_id, "ts": ts, "type": kind, "detail": detail})
 
 
+def _default_route_iface() -> str | None:
+    """Interface de la route par défaut, lue dans /proc/net/route (aucun programme lancé)."""
+    try:
+        with open("/proc/net/route") as f:
+            best = None
+            for line in f.readlines()[1:]:
+                parts = line.split()
+                if len(parts) > 6 and parts[1] == "00000000" and int(parts[3], 16) & 2:   # destination 0, passerelle
+                    metric = int(parts[6])
+                    if best is None or metric < best[0]:
+                        best = (metric, parts[0])
+            return best[1] if best else None
+    except (OSError, ValueError):
+        return None
+
+
 class Discovery:
     def __init__(self):
         self.engine = ArpEngine(self._on_sighting)
@@ -54,9 +70,15 @@ class Discovery:
     async def _iface_watch(self):
         """Suit l'interface réseau : bascule Ethernet <-> Wi-Fi, nouvelle IP, nouvelle MAC… Le moteur ARP
         est relancé sur la bonne interface en quelques secondes, sans attendre le prochain scan."""
+        tick = 0
         while True:
             await asyncio.sleep(5)
             if not self.iface:
+                continue
+            # contrôle léger toutes les 5 s (lecture de la table de routage, sans lancer de programme) ;
+            # contrôle complet (adresse IP…) seulement si la route par défaut change, ou chaque minute
+            tick += 1
+            if tick % 12 and (db.setting("interface") or _default_route_iface()) == self.iface.name:
                 continue
             try:
                 info = await asyncio.to_thread(interface_info, db.setting("interface") or None)
@@ -194,7 +216,7 @@ class Discovery:
             name = d["name"] or (d["hostname"] or "").split(".")[0] or "appareil inconnu"
             vendor = d["vendor"] or ("MAC aléatoire" if d["random_mac"] else "fabricant inconnu")
             return f"{name} — {d['ip']} — {d['mac']} ({vendor})"
-        title = (f"🆕 Nouvel appareil sur le réseau" if len(rows) == 1
+        title = ("🆕 Nouvel appareil sur le réseau" if len(rows) == 1
                  else f"🆕 {len(rows)} nouveaux appareils sur le réseau")
         link = notify.link_for(f"/devices/{rows[0]['id']}" if len(rows) == 1 else "/devices?filter=new")
         notify.dispatch("new_device", title, "\n".join(line(d) for d in rows[:15]), "normal", None, link)

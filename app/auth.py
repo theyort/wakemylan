@@ -6,6 +6,7 @@ import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import HTTPException, Request
 
@@ -29,15 +30,19 @@ def _check_sync(pw: str, stored: str) -> bool:
         return False
 
 
-# scrypt est volontairement coûteux (~0,1 s sur un Pi) : calculé hors de la boucle asynchrone
-# pour ne pas figer les moniteurs et le temps réel pendant une connexion.
+# scrypt est volontairement coûteux (~0,1 s et 16 Mo sur un Pi) : calculé hors de la boucle asynchrone
+# pour ne pas figer les moniteurs et le temps réel pendant une connexion, dans des fils réservés
+# (jamais bloqués par une sonde lente) et limités à 2 (mémoire bornée en cas de rafale de tentatives).
+_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="scrypt")
+
+
 async def hash_password(pw: str) -> str:
-    return await asyncio.to_thread(_hash_sync, pw)
+    return await asyncio.get_running_loop().run_in_executor(_POOL, _hash_sync, pw)
 
 
 async def check_password(pw: str, stored: str | None) -> bool:
     # identifiant inconnu : on calcule quand même un hachage, pour un temps de réponse identique
-    return await asyncio.to_thread(_check_sync, pw, stored or _DUMMY_HASH)
+    return await asyncio.get_running_loop().run_in_executor(_POOL, _check_sync, pw, stored or _DUMMY_HASH)
 
 
 _DUMMY_HASH = _hash_sync(secrets.token_urlsafe(16))
@@ -51,6 +56,7 @@ class LoginGuard:
     def __init__(self):
         self.fails: dict[str, deque] = defaultdict(deque)
         self.locked: dict[str, float] = {}
+        self._pruned = 0.0
 
     def _keys(self, ip: str, username: str | None):
         return [f"ip:{ip}"] + ([f"user:{username.strip().lower()}"] if username else [])
@@ -72,8 +78,21 @@ class LoginGuard:
             if len(q) >= self.MAX_FAILS:
                 self.locked[k] = now + self.LOCK
                 q.clear()
-        if len(self.fails) > 10000:                      # garde-fou mémoire
-            self.fails.clear()
+        # au plus un nettoyage par minute : le relancer à chaque échec coûterait O(n²) en cas de rafale
+        if (len(self.fails) > 10000 or len(self.locked) > 10000) and now - self._pruned > 60:
+            self._pruned = now
+            self._prune(now)
+
+    def _prune(self, now: float):
+        """Garde-fou mémoire : on oublie seulement les échecs trop anciens et les blocages expirés
+        (tout effacer permettrait à une attaque répartie de lever les blocages en cours)."""
+        for k in [k for k, q in self.fails.items() if not q or q[-1] < now - self.WINDOW]:
+            del self.fails[k]
+        for k in [k for k, until in self.locked.items() if until <= now]:
+            del self.locked[k]
+        if len(self.fails) > 50000:                      # attaque massive : on garde les plus récents
+            for k in sorted(self.fails, key=lambda k: self.fails[k][-1])[:len(self.fails) - 50000]:
+                del self.fails[k]
 
     def success(self, ip: str, username: str | None = None):
         for k in self._keys(ip, username):

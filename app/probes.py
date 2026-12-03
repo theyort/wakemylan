@@ -14,6 +14,11 @@ import socket
 import ssl
 import struct
 import time
+from concurrent.futures import ThreadPoolExecutor
+
+# Pilotes bloquants (bases de données, smtplib…) : fils dédiés, pour qu'un serveur qui ne répond plus
+# n'occupe pas les fils partagés du programme (connexion des utilisateurs, résolution de noms…).
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="sonde")
 
 # --------------------------------------------------------------------------------- outils
 def _ms(t0: float) -> float:
@@ -29,14 +34,22 @@ def _tls_context(verify: bool) -> ssl.SSLContext:
 
 
 async def _exchange(host: str, port: int, payload: bytes | None, timeout: float, read: int = 4096,
-                    tls: ssl.SSLContext | None = None) -> bytes:
-    """Connexion TCP, envoi facultatif, première réponse."""
+                    tls: ssl.SSLContext | None = None, until=None) -> bytes:
+    """Connexion TCP, envoi facultatif, première réponse. until(données) -> bool : continuer à lire
+    jusqu'à ce que la réponse soit complète (une réponse peut arriver en plusieurs paquets)."""
     reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port, ssl=tls), timeout)
     try:
         if payload:
             writer.write(payload)
             await writer.drain()
-        return await asyncio.wait_for(reader.read(read), timeout)
+        deadline = time.monotonic() + timeout
+        data = await asyncio.wait_for(reader.read(read), timeout)
+        while until and data and not until(data) and len(data) < 65536:
+            chunk = await asyncio.wait_for(reader.read(read), max(0.1, deadline - time.monotonic()))
+            if not chunk:
+                break
+            data += chunk
+        return data
     finally:
         writer.close()
         try:
@@ -57,7 +70,7 @@ def _err(e: Exception) -> str:
 
 
 async def _thread(fn, timeout: float):
-    return await asyncio.wait_for(asyncio.to_thread(fn), timeout + 2)
+    return await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, fn), timeout + 2)
 
 
 # ================================================================================ bases de données
@@ -225,7 +238,10 @@ async def redis(host, cfg, timeout):
         payload += _resp("AUTH", *([cfg["username"]] if cfg["username"] else []), cfg["password"])
     payload += _resp("PING")
     try:
-        data = await _exchange(host, port, payload, timeout, tls=_tls_context(False) if cfg["tls"] else None)
+        # une réponse par commande envoyée (AUTH puis PING) ; une erreur peut arriver seule
+        replies = payload.count(b"\r\n*") + 1
+        data = await _exchange(host, port, payload, timeout, tls=_tls_context(False) if cfg["tls"] else None,
+                               until=lambda d: d.count(b"\r\n") >= replies or d.startswith(b"-"))
     except Exception as e:
         return False, None, f"Redis : {_err(e)}"
     latency, text = _ms(t0), data.decode(errors="replace")
@@ -266,7 +282,11 @@ async def ntp(host, cfg, timeout):
                 fut.set_result((data, time.time()))
 
     t0 = time.perf_counter()
-    transport, _ = await loop.create_datagram_endpoint(Proto, remote_addr=(host, int(cfg["port"])))
+    try:
+        transport, _ = await asyncio.wait_for(
+            loop.create_datagram_endpoint(Proto, remote_addr=(host, int(cfg["port"]))), timeout)
+    except Exception as e:                            # nom inconnu, réseau injoignable…
+        return False, None, f"NTP : {_err(e)}"
     try:
         sent = time.time()
         transport.sendto(b"\x23" + bytes(47))          # LI=0, version 4, mode client
@@ -368,3 +388,16 @@ async def pop(host, cfg, timeout):
 
 PROBES = {"mysql": mysql, "mssql": mssql, "mongodb": mongodb, "postgres": postgres, "redis": redis,
           "mqtt": mqtt, "ntp": ntp, "smtp": smtp, "imap": imap, "pop": pop}
+LABELS = {"mysql": "MariaDB / MySQL", "mssql": "SQL Server", "mongodb": "MongoDB", "postgres": "PostgreSQL",
+          "redis": "Redis", "mqtt": "MQTT", "ntp": "NTP", "smtp": "SMTP", "imap": "IMAP", "pop": "POP3"}
+
+
+async def run(mtype: str, host: str, cfg: dict, timeout: float):
+    """Exécute une sonde. Une réponse malformée (ou un cas imprévu) donne un message clair au lieu
+    d'une « erreur interne »."""
+    try:
+        return await PROBES[mtype](host, cfg, timeout)
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:
+        return False, None, f"{LABELS[mtype]} : réponse inattendue ({_err(e)})"

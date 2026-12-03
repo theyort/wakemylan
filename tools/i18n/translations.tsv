@@ -1064,3 +1064,5 @@ problème signalé	problem reported	Problem gemeldet	problema segnalato	problema
 {0} battement(s) reçu(s)	{0} heartbeat(s) received	{0} Heartbeat(s) empfangen	{0} battito/i ricevuto/i	{0} latido(s) recibido(s)
 {0} depuis le battement précédent (maximum {1})	{0} since the previous heartbeat (maximum {1})	{0} seit dem vorherigen Heartbeat (maximal {1})	{0} dal battito precedente (massimo {1})	{0} desde el latido anterior (máximo {1})
 à l'heure	on time	pünktlich	puntuale	a tiempo
+La cible de la sonde a changé : ressaisissez le mot de passe	The probe target has changed: enter the password again	Das Ziel der Sonde hat sich geändert: Passwort erneut eingeben	La destinazione della sonda è cambiata: reinserisci la password	El destino de la sonda ha cambiado: vuelva a introducir la contraseña
+{0} : réponse inattendue ({1})	{0}: unexpected answer ({1})	{0}: unerwartete Antwort ({1})	{0}: risposta inattesa ({1})	{0}: respuesta inesperada ({1})

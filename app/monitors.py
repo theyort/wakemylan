@@ -9,7 +9,7 @@ from icmplib import async_ping
 
 from . import maintenance, notify
 from .checks import SERVICE_TYPES, check_dns, check_http, check_tcp, clean_config
-from .probes import PROBES
+from . import probes
 from .db import db
 from .discovery import discovery
 from .events import hub
@@ -136,7 +136,7 @@ async def run_check(m) -> tuple[bool, float | None, str]:
             cfg = clean_config(m["type"], json.loads(m["config"] or "{}"))
         except ValueError as e:
             return False, None, f"Configuration invalide : {e}"
-        return await PROBES[m["type"]](target, cfg, timeout)
+        return await probes.run(m["type"], target, cfg, timeout)
     if m["type"] in ("http", "tcp", "dns"):
         try:
             cfg = clean_config(m["type"], json.loads(m["config"] or "{}"))
@@ -199,58 +199,72 @@ class MonitorRunner:
         return {"fails": st.get("fails", 0), "wol_attempts": st.get("wol_attempts", 0)}
 
     async def _loop(self, mid: int):
+        """Boucle d'un moniteur. Une erreur imprévue (base occupée, bogue…) ne doit jamais l'arrêter :
+        elle est journalisée et la surveillance reprend après une courte pause."""
         await asyncio.sleep(0.5)
         while True:
-            m = await db.one("SELECT * FROM monitors WHERE id=?", (mid,))
-            if not m or not m["enabled"]:
-                self.tasks.pop(mid, None)
-                return
-            mt = await maintenance.current_for(mid)
-            if mt:
-                try:
-                    await self._maintenance_beat(m, mt)
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    log.exception("Moniteur %s : enregistrement de la maintenance impossible", mid)
-                await self._sleep(mid, max(10, int(m["interval"])))
-                continue
-            if m["type"] == "push":
-                await self._push_watch(m)
-                continue
-            if m["type"] == "group":
-                state, gmsg = await evaluate_group(m)
-                if state == "wait":
-                    await self._sleep(mid, 5)
-                    continue
-                if state in ("maint", "empty"):
-                    try:
-                        if state == "maint":
-                            await self._maintenance_beat(m, {"title": gmsg})
-                        elif m["status"] != UNKNOWN or m["last_msg"] != gmsg:
-                            await db.update("monitors", mid, {"status": UNKNOWN, "last_check": time.time(),
-                                                              "last_latency": None, "last_msg": gmsg})
-                            await hub.publish("monitor_state", {"id": mid, "status": UNKNOWN, "msg": gmsg})
-                    except asyncio.CancelledError:
-                        raise
-                    except Exception:
-                        log.exception("Groupe %s : mise à jour impossible", mid)
-                    await self._sleep(mid, max(10, int(m["interval"])))
-                    continue
             try:
-                ok, latency, msg = await run_check(m)
-            except asyncio.CancelledError:
-                raise
-            except Exception as e:
-                log.exception("Moniteur %s : erreur", mid)
-                ok, latency, msg = False, None, f"Erreur interne : {e}"
-            try:
-                await self._process(m, ok, latency, msg)
+                if not await self._iteration(mid):
+                    return
             except asyncio.CancelledError:
                 raise
             except Exception:
-                log.exception("Moniteur %s : traitement du résultat impossible", mid)
+                log.exception("Moniteur %s : erreur inattendue, nouvel essai dans 30 s", mid)
+                await self._sleep(mid, 30)
+
+    async def _iteration(self, mid: int) -> bool:
+        """Un cycle de surveillance. Retourne False quand le moniteur est supprimé ou en pause."""
+        m = await db.one("SELECT * FROM monitors WHERE id=?", (mid,))
+        if not m or not m["enabled"]:
+            self.tasks.pop(mid, None)
+            return False
+        mt = await maintenance.current_for(mid)
+        if mt:
+            try:
+                await self._maintenance_beat(m, mt)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("Moniteur %s : enregistrement de la maintenance impossible", mid)
             await self._sleep(mid, max(10, int(m["interval"])))
+            return True
+        if m["type"] == "push":
+            await self._push_watch(m)
+            return True
+        if m["type"] == "group":
+            state, gmsg = await evaluate_group(m)
+            if state == "wait":
+                await self._sleep(mid, 5)
+                return True
+            if state in ("maint", "empty"):
+                try:
+                    if state == "maint":
+                        await self._maintenance_beat(m, {"title": gmsg})
+                    elif m["status"] != UNKNOWN or m["last_msg"] != gmsg:
+                        await db.update("monitors", mid, {"status": UNKNOWN, "last_check": time.time(),
+                                                          "last_latency": None, "last_msg": gmsg})
+                        await hub.publish("monitor_state", {"id": mid, "status": UNKNOWN, "msg": gmsg})
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    log.exception("Groupe %s : mise à jour impossible", mid)
+                await self._sleep(mid, max(10, int(m["interval"])))
+                return True
+        try:
+            ok, latency, msg = await run_check(m)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.exception("Moniteur %s : erreur", mid)
+            ok, latency, msg = False, None, f"Erreur interne : {e}"
+        try:
+            await self._process(m, ok, latency, msg)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Moniteur %s : traitement du résultat impossible", mid)
+        await self._sleep(mid, max(10, int(m["interval"])))
+        return True
 
     async def _process(self, m, ok, latency, msg, received=False):
         mid = m["id"]

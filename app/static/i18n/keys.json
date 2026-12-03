@@ -1218,6 +1218,7 @@
  "IMAP": [
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "IMAP (boîte aux lettres)": [
@@ -1414,6 +1415,9 @@
   "api.py"
  ],
  "La MFA n'est pas activée": [
+  "api.py"
+ ],
+ "La cible de la sonde a changé : ressaisissez le mot de passe": [
   "api.py"
  ],
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
@@ -1626,6 +1630,7 @@
  "MQTT": [
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "MQTT (broker)": [
@@ -1684,6 +1689,7 @@
   "monitors.js",
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "MariaDB / MySQL : {0}": [
@@ -1754,6 +1760,7 @@
   "monitors.js",
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "MongoDB : {0}": [
@@ -1836,12 +1843,16 @@
  "NTP": [
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "NTP (serveur de temps)": [
   "monitors.js"
  ],
  "NTP : pas de réponse": [
+  "probes.py"
+ ],
+ "NTP : {0}": [
   "probes.py"
  ],
  "NULL": [
@@ -1988,6 +1999,7 @@
  "POP3": [
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "POP3 (boîte aux lettres)": [
@@ -2178,6 +2190,7 @@
   "monitors.js",
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "PostgreSQL : {0}": [
@@ -2281,6 +2294,7 @@
   "monitors.js",
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "Redis : {0}": [
@@ -2429,6 +2443,7 @@
  "SMTP": [
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "SMTP (envoi de courriel)": [
@@ -2448,6 +2463,7 @@
   "monitors.js",
   "monitors.py",
   "mqtt.py",
+  "probes.py",
   "store.js"
  ],
  "SQL Server : {0}": [
@@ -3589,6 +3605,9 @@
  ],
  "{0} / {1} en ligne": [
   "extra"
+ ],
+ "{0} : réponse inattendue ({1})": [
+  "probes.py"
  ],
  "{0} : tentatives WoL épuisées, la machine ne se réveille pas": [
   "store.js"
