@@ -9,12 +9,13 @@ import asyncio
 import json
 import logging
 import secrets
+import shutil
 import sqlite3
 import time
 from pathlib import Path
 
 from . import __version__
-from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS
+from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
 from .notify import TYPES as NOTIFIER_TYPES
 
@@ -98,11 +99,88 @@ class ImportError_(Exception):
     pass
 
 
+_MAX_TS = 4102444800                     # 1er janvier 2100
+
+
+def _validate(data: dict) -> dict:
+    """Vérifie toute la sauvegarde AVANT d'écrire quoi que ce soit. Retourne les moniteurs nettoyés
+    (par nom). Lève ImportError_ avec un message clair au premier élément invalide."""
+    from pydantic import ValidationError
+    from .api import MonitorIn                 # import local : api importe ce module
+    from .netutil import normalize_mac
+
+    def lst(key):
+        v = data.get(key) or []
+        if not isinstance(v, list) or not all(isinstance(x, dict) for x in v):
+            raise ImportError_(f"Sauvegarde invalide : « {key} » doit être une liste d'objets")
+        return v
+
+    st = data.get("settings") or {}
+    if not isinstance(st, dict):
+        raise ImportError_("Sauvegarde invalide : « settings »")
+    for k, v in st.items():
+        if k in DEFAULT_SETTINGS and k not in SECRET_SETTINGS:
+            try:
+                normalize_setting(k, v)
+            except (TypeError, ValueError, OverflowError):
+                raise ImportError_(f"Paramètre « {k} » invalide : {v!r}")
+    for d in lst("devices"):
+        if d.get("mac"):
+            try:
+                normalize_mac(str(d["mac"]))
+            except Exception:
+                raise ImportError_(f"Appareil : adresse MAC invalide ({d['mac']!r})")
+    for g in lst("groups"):
+        if not isinstance(g.get("members") or [], list):
+            raise ImportError_(f"Groupe « {g.get('name')} » : membres invalides")
+    lst("notifiers")
+    monitors = {}
+    for m in lst("monitors"):
+        name = m.get("name")
+        if not name:
+            continue
+        if not m.get("target") and not m.get("device_mac") and m.get("type") not in ("group", "push"):
+            continue                               # ignoré à l'import (aucune cible)
+        fields = {k: m[k] for k in MONITOR_FIELDS if m.get(k) is not None}
+        try:
+            mi = MonitorIn(name=str(name), config=m.get("config") or {}, group_required=bool(m.get("group_required", True)),
+                           device_id=1 if m.get("device_mac") else None, **fields)
+        except (ValidationError, TypeError, ValueError) as e:
+            msg = e.errors()[0]["msg"] if isinstance(e, ValidationError) else str(e)
+            raise ImportError_(f"Moniteur « {name} » invalide : {msg}")
+        monitors[str(name).lower()] = mi
+    for mt in lst("maintenances"):
+        for k in ("start_ts", "end_ts"):
+            v = mt.get(k)
+            if v is not None and (not isinstance(v, (int, float)) or not 0 <= v <= _MAX_TS):
+                raise ImportError_(f"Maintenance « {mt.get('title')} » : date invalide")
+        if mt.get("kind") not in (None, "once", "daily", "weekly"):
+            raise ImportError_(f"Maintenance « {mt.get('title')} » : type inconnu")
+    for p in lst("status_pages"):
+        if not isinstance(p.get("monitors") or [], list):
+            raise ImportError_(f"Page de statut « {p.get('title')} » invalide")
+    return monitors
+
+
+from .netutil import normalize_mac  # noqa: E402
+
+
 async def import_config(data: dict) -> dict:
-    """Fusionne une sauvegarde. Retourne le nombre d'éléments créés / mis à jour par catégorie."""
+    """Fusionne une sauvegarde, en une seule transaction : en cas d'erreur, rien n'est modifié.
+    Retourne le nombre d'éléments créés / mis à jour par catégorie."""
     # "nexora" (0.8.0) et "wol-watchdog" (0.7.0 et antérieures) : sauvegardes faites sous les anciens noms
     if not isinstance(data, dict) or data.get("app") not in ("wakemylan", "nexora", "wol-watchdog") or data.get("format") != FORMAT:
         raise ImportError_("Ce fichier n'est pas une sauvegarde WakeMyLAN compatible")
+    checked = _validate(data)
+    try:
+        async with db.transaction():
+            return await _import(data, checked)
+    except BaseException:
+        await db._load_settings()                  # paramètres annulés avec le reste
+        raise
+
+
+async def _import(data: dict, checked: dict) -> dict:
     stats = {}
 
     def count(cat, created):
@@ -122,6 +200,7 @@ async def import_config(data: dict) -> dict:
         mac = (d.get("mac") or "").lower()
         if not mac:
             continue
+        mac = normalize_mac(mac)
         values = {k: d[k] for k in DEVICE_FIELDS if k in d}
         for k in ("known", "favorite"):
             if k in values:
@@ -134,6 +213,7 @@ async def import_config(data: dict) -> dict:
             count("appareils", True)
     for d in data.get("devices") or []:
         mac, parent = (d.get("mac") or "").lower(), (d.get("parent_mac") or "").lower()
+        mac = normalize_mac(mac) if mac else mac
         if mac in dev_id:
             await db.update("devices", dev_id[mac], {"parent_id": dev_id.get(parent)})
 
@@ -153,7 +233,7 @@ async def import_config(data: dict) -> dict:
                                                                            "created_at": time.time()})
             count("groupes", True)
         for mac in g.get("members") or []:
-            if mac.lower() in dev_id:
+            if isinstance(mac, str) and mac.lower() in dev_id:
                 await db.run("INSERT OR IGNORE INTO machine_group_members(group_id, device_id) VALUES(?, ?)",
                              (gid, dev_id[mac.lower()]))
 
@@ -188,12 +268,16 @@ async def import_config(data: dict) -> dict:
     # moniteurs (par nom)
     mon_id = {m["name"].lower(): m["id"] for m in await db.all("SELECT id, name FROM monitors")}
     for m in data.get("monitors") or []:
-        if not m.get("name"):
+        mi = checked.get(str(m.get("name") or "").lower())
+        if not mi:
             continue
-        # un champ absent garde sa valeur (ou la valeur par défaut de la base)
-        values = {k: m[k] for k in MONITOR_FIELDS if m.get(k) is not None or k in ("target", "wol_mac",
-                                                                                     "wol_window_start", "wol_window_end")}
-        cfg = dict(m.get("config") or {})
+        # valeurs vérifiées et nettoyées ; un champ absent garde sa valeur (ou la valeur par défaut)
+        values = {k: getattr(mi, k) for k in MONITOR_FIELDS
+                  if m.get(k) is not None or k in ("target", "wol_mac", "wol_window_start", "wol_window_end")}
+        for k in ("enabled", "wol_enabled"):
+            if k in values:
+                values[k] = int(values[k])
+        cfg = dict(mi.config)
         if m["name"].lower() in mon_id and not cfg.get("password"):
             # export sans secrets : le mot de passe déjà enregistré pour la sonde est conservé
             prev = await db.one("SELECT config FROM monitors WHERE id=?", (mon_id[m["name"].lower()],))
@@ -214,7 +298,7 @@ async def import_config(data: dict) -> dict:
             count("moniteurs", True)
         await db.run("DELETE FROM monitor_notifiers WHERE monitor_id=?", (mid,))
         for name in m.get("notifiers") or []:
-            if name in notif_id:
+            if isinstance(name, str) and name in notif_id:
                 await db.run("INSERT OR IGNORE INTO monitor_notifiers(monitor_id, notifier_id) VALUES(?, ?)",
                              (mid, notif_id[name]))
 
@@ -240,7 +324,7 @@ async def import_config(data: dict) -> dict:
             count("maintenances", True)
         await db.run("DELETE FROM maintenance_monitors WHERE maintenance_id=?", (xid,))
         for name in mt.get("monitors") or []:
-            if name.lower() in mon_id:
+            if isinstance(name, str) and name.lower() in mon_id:
                 await db.run("INSERT OR IGNORE INTO maintenance_monitors(maintenance_id, monitor_id) VALUES(?, ?)",
                              (xid, mon_id[name.lower()]))
 
@@ -263,7 +347,7 @@ async def import_config(data: dict) -> dict:
             count("pages de statut", True)
         await db.run("DELETE FROM status_page_monitors WHERE page_id=?", (pid,))
         for pos, m in enumerate(p.get("monitors") or []):
-            if (m.get("name") or "").lower() in mon_id:
+            if isinstance(m, dict) and str(m.get("name") or "").lower() in mon_id:
                 size = lambda k, lo, hi, d: min(hi, max(lo, int(m.get(k) or d))) if str(m.get(k) or d).isdigit() else d
                 await db.run("INSERT OR IGNORE INTO status_page_monitors(page_id, monitor_id, label, position, w, h, "
                              "show_chart) VALUES(?,?,?,?,?,?,?)",
@@ -277,14 +361,25 @@ def _snapshot(dest: Path):
     """Copie cohérente de la base (API de sauvegarde SQLite, sans bloquer le service)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".tmp")
+    tmp.unlink(missing_ok=True)                      # reste d'une copie interrompue : on repart de zéro
+    # place libre : au moins deux fois la taille de la base (sinon la carte SD serait remplie et la
+    # base principale ne pourrait plus écrire)
+    need = 2 * sum(p.stat().st_size for p in (DB_PATH, DB_PATH.with_name(DB_PATH.name + "-wal")) if p.exists())
+    if shutil.disk_usage(dest.parent).free < need:
+        raise OSError(f"Espace disque insuffisant pour copier la base ({need // 1048576} Mo nécessaires)")
     src = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
-    dst = sqlite3.connect(tmp)
     try:
-        src.backup(dst)
+        dst = sqlite3.connect(tmp)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+        tmp.replace(dest)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     finally:
-        dst.close()
         src.close()
-    tmp.replace(dest)
 
 
 async def snapshot_to(dest: Path):
@@ -317,3 +412,7 @@ async def daily_backup():
         log.info("Sauvegarde quotidienne : %s", dest.name)
     for old in _daily_files()[keep:]:
         old.unlink(missing_ok=True)
+    # copies temporaires abandonnées (arrêt brutal pendant une copie, ancien téléchargement)
+    for stale in [*BACKUP_DIR.glob("*.tmp"), *BACKUP_DIR.glob("download*.db")]:
+        if time.time() - stale.stat().st_mtime > 3600:
+            stale.unlink(missing_ok=True)

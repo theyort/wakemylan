@@ -7,8 +7,9 @@ import secrets
 import time
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Query, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import __version__
@@ -20,7 +21,7 @@ from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
                    require_user,
                    setup_required, user_from_token)
-from .config import DEFAULT_SETTINGS, SECRET_SETTINGS
+from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
 from .discovery import DEVICE_COLS, device_row, discovery
 from .events import hub
@@ -153,6 +154,7 @@ async def auth_logout(request: Request, response: Response):
     if token:
         who = await user_from_token(token)
         await db.run("DELETE FROM sessions WHERE token=?", (token,))
+        await hub.drop_token(token)
         if who:
             audit.info("Déconnexion de « %s »", who["username"])
     response.delete_cookie(COOKIE)
@@ -184,6 +186,7 @@ async def change_password(body: PasswordChange, request: Request, user=Depends(r
     await db.run("UPDATE users SET pw_hash=? WHERE id=?", (await hash_password(body.new), user["id"]))
     # les autres sessions de ce compte (autres navigateurs, appareil perdu…) sont fermées
     await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], request.cookies.get(COOKIE)))
+    await hub.drop_user(user["id"], keep_token=request.cookies.get(COOKIE))
     audit.info("Mot de passe changé par « %s »", user["username"])
     return {"ok": True}
 
@@ -482,6 +485,9 @@ async def _group_ancestors(gid: int | None) -> set[int]:
 
 async def _check_group_links(mid: int | None, body: MonitorIn):
     """Le parent doit être un groupe ; pas de boucle (un groupe ne peut pas se contenir lui-même)."""
+    if mid is not None and "parent_id" not in body.model_fields_set:   # champ absent : parent inchangé
+        row = await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,))
+        body.parent_id = row["parent_id"] if row else None
     if body.parent_id:
         parent = await db.one("SELECT type FROM monitors WHERE id=?", (body.parent_id,))
         if not parent or parent["type"] != "group":
@@ -564,6 +570,8 @@ def _check_monitor_scope(body: MonitorIn, scope: Scope):
         raise HTTPException(403, "Vous ne pouvez surveiller que les machines de vos groupes")
     if body.wol_mac and not scope.mac(body.wol_mac):
         raise HTTPException(403, "Cette adresse MAC n'appartient pas à une machine de vos groupes")
+    if body.parent_id and not scope.monitor(body.parent_id):
+        raise HTTPException(403, "Ce groupe de moniteurs ne fait pas partie de votre périmètre")
 
 
 async def _scoped_monitor(mid: int, scope: Scope):
@@ -768,7 +776,7 @@ async def wol_send(body: WakeIn, user=Depends(require_user), scope: Scope = Depe
 
 
 @api.get("/wol/log")
-async def wol_log(limit: int = 200, scope: Scope = Depends(get_scope)):
+async def wol_log(limit: int = Query(200, ge=1, le=1000), scope: Scope = Depends(get_scope)):
     w, p = _where(scope, "w.mac", scope.macs)
     return await db.all(
         "SELECT w.*, m.name AS monitor_name, COALESCE(d.name, d.hostname, d.ip) AS device_label, d.id AS device_id "
@@ -805,16 +813,10 @@ def _clean_settings(values: dict) -> dict:
             elif v != "":
                 clean[k] = str(v)
             continue
-        default = DEFAULT_SETTINGS[k]
         try:
-            if isinstance(default, bool):
-                v = bool(v)
-            elif isinstance(default, int):
-                v = int(v)
-            else:
-                v = str(v or "")
-        except (TypeError, ValueError):
-            raise HTTPException(400, f"Valeur invalide pour {k}")
+            v = normalize_setting(k, v)
+        except (TypeError, ValueError, OverflowError) as e:
+            raise HTTPException(400, f"Valeur invalide pour {k}" if str(e) == k else f"Valeur invalide : {e}")
         clean[k] = v
     if clean.get("influx_version", "2") not in ("1", "2"):
         raise HTTPException(400, "Version d'InfluxDB invalide")
@@ -1107,6 +1109,7 @@ async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
         # mot de passe réinitialisé par un administrateur : on ferme les sessions ouvertes
         await db.run("DELETE FROM sessions WHERE user_id=?", (uid,))
         await hub.drop_user(uid)
+    hub.set_role(uid, body.role)
     access.invalidate()
     await hub.publish("auth_changed", {}, user_id=uid)
     audit.info("Utilisateur %s modifié (rôle %s%s) par « %s »", uid, body.role, ", mot de passe réinitialisé" if body.password else "", me["username"])
@@ -1158,6 +1161,13 @@ async def _notifier_body(body: NotifierIn, nid: int | None = None) -> dict:
             raise HTTPException(404, "Canal de notification introuvable")
         if row["type"] == body.type:
             prev = json.loads(row["config"] or "{}")
+            # secret laissé vide : conservé seulement s'il part toujours vers le même serveur / compte
+            if body.type == "ntfy":
+                new = {k: str((body.config or {}).get(k) or "").strip() for k in ("server", "username")}
+                new["server"] = (new["server"] or "https://ntfy.sh").rstrip("/")
+                moved = new["server"] != prev.get("server") or new["username"] != prev.get("username", "")
+                if moved and any(prev.get(k) and not (body.config or {}).get(k) for k in ("token", "password")):
+                    raise HTTPException(400, "Le serveur ou le compte ntfy a changé : ressaisissez le jeton / mot de passe")
     try:
         cfg = notify.clean_config(body.type, body.config, prev)
     except ValueError as e:
@@ -1174,8 +1184,12 @@ async def notifier_types():
     return {k: v["label"] for k, v in notify.TYPES.items()}
 
 
-@api.get("/notifiers", dependencies=[Depends(require_operator)])
-async def notifiers():
+@api.get("/notifiers")
+async def notifiers(user=Depends(require_operator)):
+    if user["role"] != "admin":
+        # un opérateur choisit seulement les canaux de ses moniteurs : ni configuration (sujet ntfy,
+        # clé Pushover…) ni liste des moniteurs reliés
+        return await db.all("SELECT id, name, type, enabled FROM notifiers ORDER BY name COLLATE NOCASE")
     rows = await db.all("SELECT * FROM notifiers ORDER BY name COLLATE NOCASE")
     links = await db.all("SELECT notifier_id, monitor_id FROM monitor_notifiers")
     for r in rows:
@@ -1231,8 +1245,8 @@ class MaintenanceIn(BaseModel):
     description: str | None = Field(None, max_length=1000)
     active: bool = True
     kind: str = "once"
-    start_ts: float | None = None
-    end_ts: float | None = None
+    start_ts: float | None = Field(None, ge=0, le=4102444800, allow_inf_nan=False)
+    end_ts: float | None = Field(None, ge=0, le=4102444800, allow_inf_nan=False)
     weekdays: list[int] = Field(default_factory=list)
     start_time: str | None = None
     end_time: str | None = None
@@ -1617,11 +1631,17 @@ async def backup_list():
 @api.get("/backup/database", dependencies=[Depends(require_admin)])
 async def backup_database(request: Request):
     """Copie instantanée complète de la base (comptes compris)."""
-    dest = backup.BACKUP_DIR / "download.db"
-    await backup.snapshot_to(dest)
+    # nom unique (téléchargements simultanés possibles), fichier supprimé une fois envoyé : une copie
+    # complète avec les secrets ne doit pas rester sur la carte SD
+    dest = backup.BACKUP_DIR / f"download-{secrets.token_hex(8)}.db"
+    try:
+        await backup.snapshot_to(dest)
+    except OSError as e:
+        raise HTTPException(507, str(e))
     name = f"wakemylan-{time.strftime('%Y-%m-%d-%H%M')}.db"
     audit.warning("Base de données complète téléchargée par « %s »", getattr(request.state, "username", "?"))
-    return FileResponse(dest, media_type="application/x-sqlite3", filename=name)
+    return FileResponse(dest, media_type="application/x-sqlite3", filename=name,
+                        background=BackgroundTask(dest.unlink, missing_ok=True))
 
 
 # =========================================================================
@@ -1644,7 +1664,10 @@ async def mfa_status(user=Depends(require_user)):
 
 @api.post("/auth/mfa/setup")
 async def mfa_setup(user=Depends(require_user)):
-    """Nouveau secret en attente de confirmation (le précédent reste actif jusqu'à confirmation)."""
+    """Nouveau secret en attente de confirmation. MFA déjà active : il faut d'abord la désactiver
+    (mot de passe + code), sinon une session volée suffirait à remplacer le téléphone de la victime."""
+    if (await db.one("SELECT totp_enabled FROM users WHERE id=?", (user["id"],)))["totp_enabled"]:
+        raise HTTPException(400, "La MFA est déjà active : désactivez-la d'abord pour changer de téléphone")
     secret = mfa.new_secret()
     await db.run("UPDATE users SET totp_pending=? WHERE id=?", (secret, user["id"]))
     uri = mfa.provisioning_uri(secret, user["username"])
@@ -1653,7 +1676,9 @@ async def mfa_setup(user=Depends(require_user)):
 
 @api.post("/auth/mfa/enable")
 async def mfa_enable(body: MfaCode, request: Request, user=Depends(require_user)):
-    u = await db.one("SELECT totp_pending FROM users WHERE id=?", (user["id"],))
+    u = await db.one("SELECT totp_pending, totp_enabled FROM users WHERE id=?", (user["id"],))
+    if u["totp_enabled"]:
+        raise HTTPException(400, "La MFA est déjà active")
     if not u["totp_pending"]:
         raise HTTPException(400, "Recommencez la configuration (aucun secret en attente)")
     step = mfa.verify_totp(u["totp_pending"], body.code)

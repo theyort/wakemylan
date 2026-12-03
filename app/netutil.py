@@ -1,5 +1,6 @@
 """Outils réseau bas niveau : interface, ARP brut (AF_PACKET), Wake-on-LAN, DNS inverse, OUI."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import ipaddress
 import json
@@ -294,10 +295,15 @@ def _rdns(ip: str) -> str | None:
         return None
 
 
+# résolution inverse bloquante (DNS injoignable : 10 à 20 s par requête) : 2 fils réservés, pour ne
+# pas occuper les fils partagés du programme
+_RDNS_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="rdns")
+
+
 async def reverse_dns(ip: str, timeout: float = 3.0) -> str | None:
     loop = asyncio.get_running_loop()
     try:
-        return await asyncio.wait_for(loop.run_in_executor(None, _rdns, ip), timeout)
+        return await asyncio.wait_for(loop.run_in_executor(_RDNS_POOL, _rdns, ip), timeout)
     except asyncio.TimeoutError:
         return None
 

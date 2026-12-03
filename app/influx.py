@@ -31,12 +31,17 @@ FLUSH_EVERY = 10             # secondes
 
 
 # --------------------------------------------------------------------- line protocol
+def _flat(s) -> str:
+    """Un retour à la ligne couperait la ligne du protocole : remplacé par une espace."""
+    return str(s).replace("\r", " ").replace("\n", " ")
+
+
 def _esc_key(s: str) -> str:
-    return str(s).replace("\\", "\\\\").replace(",", "\\,").replace("=", "\\=").replace(" ", "\\ ")
+    return _flat(s).replace("\\", "\\\\").replace(",", "\\,").replace("=", "\\=").replace(" ", "\\ ")
 
 
 def _esc_measurement(s: str) -> str:
-    return str(s).replace("\\", "\\\\").replace(",", "\\,").replace(" ", "\\ ")
+    return _flat(s).replace("\\", "\\\\").replace(",", "\\,").replace(" ", "\\ ")
 
 
 def _field(v) -> str:
@@ -46,7 +51,7 @@ def _field(v) -> str:
         return f"{v}i"
     if isinstance(v, float):
         return repr(v)
-    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return '"' + _flat(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def line(measurement: str, tags: dict, fields: dict, ts: float | None = None) -> str | None:
@@ -208,18 +213,21 @@ class InfluxExporter:
     async def _flush(self):
         cfg = self.config()
         while self.buffer:
-            batch = [self.buffer[i] for i in range(min(BATCH, len(self.buffer)))]
+            # lot retiré du tampon avant l'envoi : des points ajoutés pendant l'envoi (tampon plein)
+            # ne peuvent plus être confondus avec lui ; remis en tête si l'envoi est à refaire
+            batch = [self.buffer.popleft() for _ in range(min(BATCH, len(self.buffer)))]
             try:
                 await self.write(batch, cfg)
-            except RuntimeError as e:
-                code = e.args[1] if len(e.args) > 1 else 0
+            except BaseException as e:
+                code = e.args[1] if isinstance(e, RuntimeError) and len(e.args) > 1 else 0
                 if code in (400, 413, 422):     # données refusées : inutile de réessayer ce lot
-                    for _ in batch:
-                        self.buffer.popleft()
                     self.dropped += len(batch)
+                else:
+                    room = self.buffer.maxlen - len(self.buffer)
+                    keep = batch[-room:] if room > 0 else []
+                    self.dropped += len(batch) - len(keep)
+                    self.buffer.extendleft(reversed(keep))
                 raise
-            for _ in batch:
-                self.buffer.popleft()
             self.sent += len(batch)
             self.last_ok = time.time()
             self.last_error = None

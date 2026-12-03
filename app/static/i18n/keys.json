@@ -236,6 +236,9 @@
  "Appareil (facultatif)": [
   "notifications.js"
  ],
+ "Appareil : adresse MAC invalide ({0})": [
+  "backup.py"
+ ],
  "Appareil connu": [
   "wol.js"
  ],
@@ -491,6 +494,9 @@
  ],
  "Ce fichier n'est pas une sauvegarde WakeMyLAN compatible": [
   "backup.py"
+ ],
+ "Ce groupe de moniteurs ne fait pas partie de votre périmètre": [
+  "api.py"
  ],
  "Certains jours": [
   "maintenances.js"
@@ -852,7 +858,8 @@
   "components.js"
  ],
  "Délai dépassé ({0} s)": [
-  "checks.py"
+  "checks.py",
+  "monitors.py"
  ],
  "Délai dépassé en contactant {0}": [
   "influx.py"
@@ -1022,6 +1029,9 @@
  "Espace": [
   "logs.js"
  ],
+ "Espace disque insuffisant pour copier la base ({0} Mo nécessaires)": [
+  "backup.py"
+ ],
  "Español": [
   "i18n.js",
   "i18n.py"
@@ -1132,6 +1142,9 @@
  ],
  "Groupe vide : ajoutez des moniteurs": [
   "monitors.py"
+ ],
+ "Groupe « {0} » : membres invalides": [
+  "backup.py"
  ],
  "Groupes": [
   "devices.js"
@@ -1411,6 +1424,12 @@
  "L'utilisateur ne verra ni ne pourra réveiller que les machines de ces groupes.": [
   "users.js"
  ],
+ "La MFA est déjà active": [
+  "api.py"
+ ],
+ "La MFA est déjà active : désactivez-la d'abord pour changer de téléphone": [
+  "api.py"
+ ],
  "La MFA est obligatoire pour votre rôle : un administrateur peut la réinitialiser": [
   "api.py"
  ],
@@ -1514,6 +1533,9 @@
  "Le serveur NTP n'est pas synchronisé (strate 0)": [
   "probes.py"
  ],
+ "Le serveur ou le compte ntfy a changé : ressaisissez le jeton / mot de passe": [
+  "api.py"
+ ],
  "Le serveur répond mais refuse cette machine : {0}": [
   "probes.py"
  ],
@@ -1566,6 +1588,12 @@
  ],
  "Liste de moniteurs invalide": [
   "api.py"
+ ],
+ "Longueur de la requête invalide": [
+  "main.py"
+ ],
+ "Longueur de la requête requise": [
+  "main.py"
  ],
  "Lun": [
   "maintenances.js"
@@ -1679,6 +1707,12 @@
  "Maintenance {0}": [
   "components.js"
  ],
+ "Maintenance « {0} » : date invalide": [
+  "backup.py"
+ ],
+ "Maintenance « {0} » : type inconnu": [
+  "backup.py"
+ ],
  "Maintenances": [
   "maintenances.js"
  ],
@@ -1783,6 +1817,9 @@
  ],
  "Moniteur introuvable": [
   "api.py"
+ ],
+ "Moniteur « {0} » invalide : {1}": [
+  "backup.py"
  ],
  "Moniteurs": [
   "dashboard.js",
@@ -2060,6 +2097,9 @@
  "Page de statut introuvable": [
   "api.py"
  ],
+ "Page de statut « {0} » invalide": [
+  "backup.py"
+ ],
  "Pages de statut": [
   "statuspages.js"
  ],
@@ -2071,6 +2111,9 @@
  ],
  "Par groupe": [
   "map.js"
+ ],
+ "Paramètre « {0} » invalide : {1}": [
+  "backup.py"
  ],
  "Paramètres": [
   "app.js",
@@ -2325,6 +2368,9 @@
  "Requête (facultatif)": [
   "monitors.js"
  ],
+ "Requête trop volumineuse": [
+  "main.py"
+ ],
  "Retirer de la page": [
   "statuspages.js"
  ],
@@ -2508,6 +2554,12 @@
  ],
  "Sauvegarde": [
   "settings.js"
+ ],
+ "Sauvegarde invalide : « settings »": [
+  "backup.py"
+ ],
+ "Sauvegarde invalide : « {0} » doit être une liste d'objets": [
+  "backup.py"
  ],
  "Scan ARP actif de tout le sous-réseau.": [
   "settings.js"
@@ -2914,11 +2966,17 @@
  "Utiliser un code de secours": [
   "auth.js"
  ],
+ "Valeur invalide : {0}": [
+  "api.py"
+ ],
  "Valeur invalide pour mqtt_devices": [
   "api.py"
  ],
  "Valeur invalide pour {0}": [
   "api.py"
+ ],
+ "Valeur numérique hors limites": [
+  "main.py"
  ],
  "Valider": [
   "auth.js"
@@ -3180,6 +3238,9 @@
  "dimanche": [
   "extra"
  ],
+ "download-{0}.db": [
+  "api.py"
+ ],
  "droits insuffisants pour écrire dans ce bucket": [
   "influx.py"
  ],
@@ -3295,6 +3356,9 @@
  ],
  "ex. wakemylan": [
   "settings.js"
+ ],
+ "expires < ?": [
+  "db.py"
  ],
  "fabricant inconnu": [
   "discovery.py"
@@ -3477,6 +3541,9 @@
  "rôle": [
   "settings.js"
  ],
+ "s'ils existent (sinon la base restaurée serait endommagée). Une copie est faite automatiquement chaque jour dans": [
+  "settings.js"
+ ],
  "samedi": [
   "extra"
  ],
@@ -3489,7 +3556,7 @@
  "scrypt$": [
   "auth.py"
  ],
- "service arrêté. Une copie est faite automatiquement chaque jour dans": [
+ "service arrêté, en supprimant aussi": [
   "settings.js"
  ],
  "session(s) ouverte(s)": [
@@ -3535,6 +3602,12 @@
  ],
  "translate(": [
   "diagram.js"
+ ],
+ "trop de sondes bloquées en cours": [
+  "probes.py"
+ ],
+ "ts < ?": [
+  "db.py"
  ],
  "type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes": [
   "mfa.js"
@@ -3612,6 +3685,9 @@
  "{0} : tentatives WoL épuisées, la machine ne se réveille pas": [
   "store.js"
  ],
+ "{0} : valeur attendue entre {1} et {2}": [
+  "config.py"
+ ],
  "{0} battement(s) reçu(s)": [
   "components.js"
  ],
@@ -3676,6 +3752,9 @@
  ],
  "{0} points envoyés · {1} en attente": [
   "settings.js"
+ ],
+ "{0} répond, mais avec une autre machine ({1})": [
+  "monitors.py"
  ],
  "{0} · {1} paquets reçus": [
   "settings.js"
@@ -3771,6 +3850,9 @@
  "•••••••• (enregistré, laisser vide pour le garder)": [
   "monitors.js",
   "settings.js"
+ ],
+ "… et {0} autre(s)": [
+  "discovery.py"
  ],
  "← Retour": [
   "auth.js"

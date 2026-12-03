@@ -8,12 +8,13 @@ export default {
   async created() {
     this.loadMfa();
     if (!can('admin')) return;
-    await this.load();
+    // intervalle créé avant le chargement : beforeUnmount le supprime même si l'on quitte la page avant la fin
     this.timer = setInterval(async () => {
       this.influx = await api('/settings/influx/status').catch(() => this.influx);
       this.mqtt = await api('/settings/mqtt/status').catch(() => this.mqtt);
       this.syslog = await api('/settings/syslog/status').catch(() => this.syslog);
     }, 10000);
+    try { await this.load(); } catch (e) { this.error = e.message; }
   },
   beforeUnmount() { clearInterval(this.timer); },
   methods: {
@@ -401,7 +402,9 @@ export default {
         <div>
           <h3>Base de données</h3>
           <p class="muted small" style="margin:4px 0 10px">Copie complète (historique et comptes compris), restaurable en remplaçant
-            <code>data/wakemylan.db</code> service arrêté. Une copie est faite automatiquement chaque jour dans <code>data/backups/</code>.</p>
+            <code>data/wakemylan.db</code> service arrêté, en supprimant aussi <code>wakemylan.db-wal</code> et
+            <code>wakemylan.db-shm</code> s'ils existent (sinon la base restaurée serait endommagée).
+            Une copie est faite automatiquement chaque jour dans <code>data/backups/</code>.</p>
           <div class="form-grid">
             <label class="field"><span>Copies quotidiennes conservées</span>
               <input type="number" v-model.number="s.backup_keep" min="0" max="365">

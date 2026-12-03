@@ -56,6 +56,9 @@ class LoginGuard:
     def __init__(self):
         self.fails: dict[str, deque] = defaultdict(deque)
         self.locked: dict[str, float] = {}
+        # (IP, identifiant) déjà connectés avec succès : le blocage d'un identifiant (attaque depuis
+        # d'autres adresses) ne les empêche pas de se connecter avec le bon mot de passe
+        self.trusted: dict[tuple, float] = {}
         self._pruned = 0.0
 
     def _keys(self, ip: str, username: str | None):
@@ -63,7 +66,10 @@ class LoginGuard:
 
     def check(self, ip: str, username: str | None = None):
         now = time.time()
-        for k in self._keys(ip, username):
+        keys = self._keys(ip, username)
+        if username and self.trusted.get((ip, username.strip().lower()), 0) > now - 90 * 86400:
+            keys = keys[:1]                              # seul le blocage de l'IP elle-même s'applique
+        for k in keys:
             until = self.locked.get(k, 0)
             if until > now:
                 raise HTTPException(429, f"Trop de tentatives : réessayez dans {int(until - now) + 1} s")
@@ -95,6 +101,10 @@ class LoginGuard:
                 del self.fails[k]
 
     def success(self, ip: str, username: str | None = None):
+        if username:
+            if len(self.trusted) > 5000:
+                self.trusted.clear()
+            self.trusted[(ip, username.strip().lower())] = time.time()
         for k in self._keys(ip, username):
             self.fails.pop(k, None)
             self.locked.pop(k, None)

@@ -106,7 +106,9 @@ async def send(ntype: str, cfg: dict, title: str, message: str, priority: str = 
             detail = j.get("error") or ", ".join(j.get("errors", [])) or detail
         except ValueError:
             pass
-        raise NotifyError(f"{r.status_code} : {detail}")
+        err = NotifyError(f"{r.status_code} : {detail}")
+        err.status = r.status_code
+        raise err
 
 
 def link_for(path: str) -> str | None:
@@ -141,11 +143,35 @@ async def _dispatch(event, title, message, priority, monitor_id, link):
         return
     lang = db.setting("notify_lang") or "fr"
     title, message = i18n.tx(title, lang), i18n.tx(message, lang)
-    for n in targets:
+    # canaux en parallèle : un service lent ou en panne ne retarde pas les autres
+    await asyncio.gather(*(_send_retry(n, title, message, priority, event, link) for n in targets),
+                         return_exceptions=True)
+
+
+RETRY_DELAYS = (30, 120, 600)          # nouvelles tentatives après une panne réseau (≈ 12 min en tout)
+
+
+async def _send_retry(n, title, message, priority, event, link):
+    """Envoi avec nouvelles tentatives : une coupure Internet de quelques minutes survient souvent en
+    même temps que les pannes signalées. Une erreur 4xx (configuration refusée) n'est pas réessayée."""
+    for attempt in range(len(RETRY_DELAYS) + 1):
         try:
             await send(n["type"], json.loads(n["config"]), title, message, priority, event, link)
             await db.run("UPDATE notifiers SET last_sent=?, last_error=NULL WHERE id=?", (time.time(), n["id"]))
+            return
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
             err = str(e) or e.__class__.__name__
-            log.warning("Notification « %s » (%s) échouée : %s", n["name"], n["type"], err)
-            await db.run("UPDATE notifiers SET last_error=? WHERE id=?", (f"{time.strftime('%d/%m %H:%M')} — {err}", n["id"]))
+            status = getattr(e, "status", None)
+            final = attempt == len(RETRY_DELAYS) or (status is not None and 400 <= status < 500 and status != 429)
+            log.warning("Notification « %s » (%s) échouée : %s%s", n["name"], n["type"], err,
+                        "" if final else f" (nouvel essai dans {RETRY_DELAYS[attempt]} s)")
+            try:
+                await db.run("UPDATE notifiers SET last_error=? WHERE id=?",
+                             (f"{time.strftime('%d/%m %H:%M')} — {err}", n["id"]))
+            except Exception:
+                pass
+            if final:
+                return
+            await asyncio.sleep(RETRY_DELAYS[attempt])

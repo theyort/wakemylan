@@ -376,6 +376,7 @@ export const MonitorForm = {
   },
   watch: {
     'f.type'(t, old) {
+      if (this.loading) return;          // chargement d'un moniteur existant : sa configuration est gardée telle quelle
       if (t === 'group' && !this.id && old) this.f.retries = 0;     // les membres ont déjà leurs propres essais
       const def = CONFIG_DEFAULTS[t] || {};
       // le port, la base et la sécurité sont propres à chaque service : on reprend les valeurs par défaut
@@ -383,6 +384,7 @@ export const MonitorForm = {
       this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, own.includes(k) ? def[k] : (this.f.config?.[k] ?? def[k])]));
     },
     'f.device_id'(id, old) {
+      if (this.loading) return;
       const d = store.devices[id];
       if (!d) return;
       if (!this.f.name || (old && this.f.name === deviceLabel(store.devices[old] || {}))) this.f.name = deviceLabel(d);
@@ -392,7 +394,9 @@ export const MonitorForm = {
   async created() {
     if (can('operator')) api('/notifiers').then(n => { this.notifiers = n; }).catch(() => {});
     if (this.id) {
-      const m = await api(`/monitors/${this.id}`);
+      let m;
+      try { m = await api(`/monitors/${this.id}`); } catch (e) { this.error = e.message; return; }
+      this.loading = true;
       Object.keys(EMPTY).forEach(k => { this.f[k] = m[k] ?? EMPTY[k]; });
       this.f.config = { ...(CONFIG_DEFAULTS[m.type] || {}), ...(m.config || {}) };
       this.f.enabled = !!m.enabled; this.f.wol_enabled = !!m.wol_enabled; this.f.group_required = m.group_required !== 0;
@@ -401,6 +405,8 @@ export const MonitorForm = {
       this.thresholdsTouched = true;
       this.mode = m.device_id ? 'device' : 'manual';
       this.useWindow = !!m.wol_window_start;
+      await this.$nextTick();            // observateurs passés : les saisies suivantes sont traitées normalement
+      this.loading = false;
     } else if (this.$route.query.device) {
       const d = store.devices[Number(this.$route.query.device)];
       this.f.device_id = Number(this.$route.query.device);
@@ -449,6 +455,7 @@ export const MonitorForm = {
       try {
         const m = await api(this.id ? `/monitors/${this.id}` : '/monitors', { method: this.id ? 'PUT' : 'POST', body });
         store.monitors[m.id] = m;
+        if (m.type === 'group' || 'parent_id' in body) await refreshMonitors().catch(() => {});   // appartenance des membres
         toast('Moniteur enregistré', 'up');
         this.$router.push('/monitors/' + m.id);
       } catch (e) { this.error = e.message; }

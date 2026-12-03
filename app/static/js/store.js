@@ -11,7 +11,8 @@ export async function api(path, { method = 'GET', body } = {}) {
     credentials: 'same-origin',
   });
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    store.user = null;
+    // session terminée : on coupe aussi le flux temps réel (il ne doit pas survivre au compte suivant)
+    store.user = null; disconnectWs(); clearPrivate();
     location.hash = '#/login';
     throw new Error('Session expirée');
   }
@@ -55,10 +56,13 @@ export async function loadAll() {
   store.scan = dash.scan;
 }
 
+/** Données temps réel propres au compte connecté, effacées à la fin de la session. */
+export function clearPrivate() { store.logs = []; store.events = []; }
+
 export async function refreshAuth() {
   const st = await api('/auth/state');
   store.user = st.user;
-  if (!st.user) { disconnectWs(); location.hash = '#/login'; return; }
+  if (!st.user) { disconnectWs(); clearPrivate(); location.hash = '#/login'; return; }
   await loadAll();
 }
 
@@ -98,16 +102,22 @@ export function toast(text, kind = 'info', link = null) {
 }
 
 // ---------------------------------------------------------------- WebSocket
-let ws = null, wsTimer = null;
+let ws = null, wsTimer = null, wsFails = 0;
 
 export function connectWs() {
   if (ws) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   ws = new WebSocket(`${proto}://${location.host}/ws`);
-  ws.onopen = () => { store.wsOnline = true; loadAll().catch(() => {}); };
-  ws.onclose = () => {
+  ws.onopen = () => { store.wsOnline = true; wsFails = 0; loadAll().catch(() => {}); };
+  ws.onclose = ev => {
     store.wsOnline = false; ws = null;
-    if (store.user) { clearTimeout(wsTimer); wsTimer = setTimeout(connectWs, 3000); }
+    if (!store.user) return;
+    wsFails++;
+    // fermé par le serveur (session expirée, compte modifié) ou échecs répétés : on revérifie la session,
+    // ce qui renvoie vers l'écran de connexion si elle n'est plus valide
+    if (ev?.code === 4401 || ev?.code === 4403 || wsFails % 3 === 0) refreshAuth().catch(() => {});
+    clearTimeout(wsTimer);
+    wsTimer = setTimeout(connectWs, Math.min(30000, 3000 * 2 ** Math.min(wsFails - 1, 4)));   // 3 s … 30 s
   };
   ws.onmessage = ev => {
     try { handle(JSON.parse(ev.data)); } catch (e) { console.error(e); }
@@ -131,12 +141,12 @@ function handle({ type, data }) {
       break;
     }
     case 'device_deleted': delete store.devices[data.id]; break;
-    case 'groups_reload': loadAll(); break;
-    case 'auth_changed': refreshAuth(); break;
-    case 'devices_reload': loadAll(); break;
+    case 'groups_reload': loadAll().catch(() => {}); break;
+    case 'auth_changed': refreshAuth().catch(() => {}); break;
+    case 'devices_reload': loadAll().catch(() => {}); break;
     case 'device_event': {
       const d = store.devices[data.device_id];
-      store.events.unshift({ ...data, label: d ? deviceLabel(d) : '?' });
+      store.events.unshift({ ...data, label: d ? deviceLabel(d) : null });
       store.events.splice(40);
       break;
     }

@@ -1,6 +1,7 @@
 """Point d'entrée : application FastAPI, tâches de fond, WebSocket et fichiers statiques."""
 import asyncio
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 
@@ -23,6 +24,10 @@ from .monitors import runner
 from .mqtt import mqtt
 from . import logs
 
+# base, sauvegardes et secrets lisibles par le seul compte du service (y compris sous Docker, où
+# l'UMask de l'unité systemd ne s'applique pas)
+os.umask(0o077)
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logs.install()
 log = logging.getLogger("wakemylan")
@@ -30,11 +35,15 @@ log = logging.getLogger("wakemylan")
 
 async def housekeeping():
     while True:
+        # deux étapes indépendantes : l'échec de l'une ne doit pas empêcher l'autre
         try:
             await db.purge_old()
+        except Exception:
+            log.exception("Purge de l'historique impossible")
+        try:
             await backup.daily_backup()
         except Exception:
-            log.exception("Purge impossible")
+            log.exception("Sauvegarde quotidienne impossible")
         await asyncio.sleep(3600)
 
 
@@ -50,10 +59,18 @@ async def lifespan(app: FastAPI):
     log.info("WakeMyLAN %s démarré sur http://%s:%s", __version__, HOST, PORT)
     yield
     hk.cancel()
+    await asyncio.gather(hk, return_exceptions=True)
     await mqtt.stop()
     await runner.stop()
     await influx.stop()
     await discovery.stop()
+    # notifications en cours d'envoi : quelques secondes pour finir, avant la fermeture de la base
+    from .notify import _tasks as notify_tasks
+    if notify_tasks:
+        await asyncio.wait(set(notify_tasks), timeout=5)
+        for t in set(notify_tasks):
+            t.cancel()
+        await asyncio.gather(*notify_tasks, return_exceptions=True)
     await logs.center.stop()
     await db.close()
 
@@ -88,8 +105,29 @@ def _has_body(request: Request) -> bool:
         return True
 
 
+MAX_BODY = 1 << 20                       # 1 Mo pour une requête d'API ordinaire
+MAX_BODY_IMPORT = 32 << 20               # 32 Mo pour l'import d'une sauvegarde de configuration
+
+
+@app.exception_handler(OverflowError)
+async def _overflow(request: Request, exc: OverflowError):
+    # identifiant ou nombre démesuré (ex. /api/devices/99999999999999999999) : erreur du client
+    return JSONResponse({"detail": "Valeur numérique hors limites"}, status_code=400)
+
+
 @app.middleware("http")
 async def security(request: Request, call_next):
+    # taille des requêtes bornée : un corps énorme saturerait la mémoire du Pi (même sans compte)
+    if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/"):
+        limit = MAX_BODY_IMPORT if request.url.path == "/api/backup/import" else MAX_BODY
+        length = request.headers.get("content-length")
+        if length is None and request.headers.get("transfer-encoding"):
+            return JSONResponse({"detail": "Longueur de la requête requise"}, status_code=411)
+        try:
+            if length is not None and int(length) > limit:
+                return JSONResponse({"detail": "Requête trop volumineuse"}, status_code=413)
+        except ValueError:
+            return JSONResponse({"detail": "Longueur de la requête invalide"}, status_code=400)
     # anti-CSRF : une écriture sur l'API doit venir d'une page servie par l'application
     if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/") \
             and not same_origin(request.headers.get("origin"), request.headers.get("host"),
@@ -145,15 +183,29 @@ async def websocket(ws: WebSocket):
     if not same_origin(ws.headers.get("origin"), ws.headers.get("host"), ws.headers.get("x-forwarded-host")):
         await ws.close(code=4403)
         return
-    user = await user_from_token(ws.cookies.get(COOKIE))
+    token = ws.cookies.get(COOKIE)
+    user = await user_from_token(token)
     if not user or user["mfa_setup"]:
         await ws.close(code=4401)
         return
     await ws.accept()
-    hub.add(ws, user["id"], user["role"])
+    hub.add(ws, user["id"], user["role"], token)
+    checked = time.monotonic()
     try:
         while True:
-            await ws.receive_text()          # on ignore les messages entrants (keepalive)
+            # on ignore les messages entrants (keepalive toutes les 30 s), mais on revérifie la session
+            # régulièrement : session expirée ou supprimée -> flux fermé ; rôle modifié -> appliqué
+            try:
+                await asyncio.wait_for(ws.receive_text(), 60)
+            except asyncio.TimeoutError:
+                pass
+            if time.monotonic() - checked >= 55:
+                checked = time.monotonic()
+                user = await user_from_token(token)
+                if not user or ws not in hub.clients:
+                    await ws.close(code=4401)
+                    break
+                hub.roles[ws] = user["role"]
     except WebSocketDisconnect:
         pass
     finally:

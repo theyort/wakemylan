@@ -168,8 +168,9 @@ export const DeviceDetail = {
   },
   watch: {
     id: { immediate: true, handler() { this.load(); } },
-    'live.online'() { this.load(); },
-    'live.ip'() { this.load(); },
+    // changement en temps réel : état, IP et événements rafraîchis sans toucher à la saisie en cours
+    'live.online'() { this.load(true); },
+    'live.ip'() { this.load(true); },
   },
   methods: {
     deviceLabel, ago, dateTime, statusOf, can, groupColor,
@@ -178,9 +179,10 @@ export const DeviceDetail = {
       i >= 0 ? this.form.groups.splice(i, 1) : this.form.groups.push(id);
     },
     ev: t => EVENT_INFO[t] || { icon: '•', label: t },
-    async load() {
+    async load(keepForm = false) {
       try {
         this.d = await api(`/devices/${this.id}`);
+        if (keepForm && Object.keys(this.form).length) return;
         this.form = { name: this.d.name || '', notes: this.d.notes || '', known: !!this.d.known, favorite: !!this.d.favorite,
                       groups: [...this.d.groups], parent_id: this.d.parent_id || '', port: this.d.port || '', icon: this.d.icon || '' };
       } catch (e) { this.error = e.message; }

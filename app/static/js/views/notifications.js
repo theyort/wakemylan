@@ -12,11 +12,10 @@ const blank = (type = 'ntfy') => ({
 export default {
   data: () => ({ list: [], f: null, error: '', busy: false, testing: false }),
   created() { this.load(); },
-  watch: {
-    'f.type'(t, old) { if (this.f && old && t !== old) { this.f.config = { ...DEFAULTS[t] }; this.f.secrets_set = {}; } },
-  },
   methods: {
     ago, can,
+    // type changé par l'utilisateur (et non à l'ouverture d'un autre canal) : configuration par défaut
+    typeChanged() { this.f.config = { ...DEFAULTS[this.f.type] }; this.f.secrets_set = {}; },
     async load() { this.list = await api('/notifiers'); },
     edit(n) {
       this.error = '';
@@ -91,7 +90,7 @@ export default {
         <div class="form-grid">
           <label class="field"><span>Nom</span><input type="text" v-model="f.name" placeholder="ex. Téléphone" required></label>
           <label class="field"><span>Service</span>
-            <select v-model="f.type"><option value="ntfy">ntfy</option><option value="pushover">Pushover</option></select></label>
+            <select v-model="f.type" @change="typeChanged"><option value="ntfy">ntfy</option><option value="pushover">Pushover</option></select></label>
         </div>
 
         <template v-if="f.type === 'ntfy'">

@@ -69,5 +69,31 @@ DEFAULT_SETTINGS = {
     "influx_verify_tls": True,
 }
 
+# bornes des paramètres numériques (valeurs hors bornes refusées, y compris à l'import d'une sauvegarde)
+SETTING_RANGES = {
+    "scan_interval": (30, 86400), "offline_after": (60, 30 * 86400),
+    "heartbeat_retention_days": (1, 3650), "event_retention_days": (1, 3650), "session_days": (1, 365),
+    "syslog_port": (1, 65535), "mqtt_port": (1, 65535), "backup_keep": (0, 365), "influx_interval": (10, 86400),
+}
+
+
+def normalize_setting(key: str, value):
+    """Convertit et vérifie un paramètre selon le type de sa valeur par défaut. Lève ValueError."""
+    default = DEFAULT_SETTINGS[key]
+    if isinstance(default, bool):
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on", "oui")
+        return bool(value)
+    if isinstance(default, int):
+        if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+            raise ValueError(key)
+        value = int(value)
+        lo, hi = SETTING_RANGES.get(key, (0, 10**9))
+        if not lo <= value <= hi:
+            raise ValueError(f"{key} : valeur attendue entre {lo} et {hi}")
+        return value
+    return str(value if value is not None else "")[:2000]
+
+
 # paramètres jamais renvoyés au navigateur
 SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password")

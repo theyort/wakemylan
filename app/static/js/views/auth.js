@@ -1,4 +1,4 @@
-import { api, store } from '../store.js';
+import { api, store, disconnectWs, clearPrivate } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
 
 export default {
@@ -8,6 +8,7 @@ export default {
   setup() { return { LANGS, lang: currentLang() }; },
   methods: {
     async finish(r) {
+      disconnectWs(); clearPrivate();       // aucun flux ni journal d'une session précédente
       const st = await api('/auth/state');
       store.user = st.user; store.setupRequired = false; store.version = st.version;
       // langue du compte : enregistrée à la première connexion, sinon appliquée (rechargement)

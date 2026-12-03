@@ -25,6 +25,7 @@ export default {
   mounted() { window.addEventListener('keydown', this.onKey); },
   beforeUnmount() { window.removeEventListener('keydown', this.onKey); },
   computed: {
+    lastId() { return store.logs.length ? store.logs[store.logs.length - 1].id : 0; },
     rows() {
       const src = this.frozen || store.logs;
       const q = this.q.trim().toLowerCase();
@@ -48,7 +49,8 @@ export default {
     },
   },
   watch: {
-    'store.logs.length'() { if (!this.paused && this.follow) this.$nextTick(this.scrollEnd); },
+    // dernier identifiant (et non la longueur, qui ne bouge plus une fois la mémoire pleine)
+    lastId() { if (!this.paused && this.follow) this.$nextTick(this.scrollEnd); },
   },
   methods: {
     time(ts) { return new Date(ts * 1000).toLocaleTimeString(locale(), { hour12: false }) + '.' + String(Math.floor((ts % 1) * 1000)).padStart(3, '0'); },

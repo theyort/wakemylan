@@ -51,6 +51,7 @@ class MqttBridge:
         self.published: dict[str, str] = {}       # sujet de découverte -> configuration publiée
         self.existing: set[str] = set()           # configurations conservées trouvées sur le broker
         self.commands = 0
+        self._last_cmd: dict[str, float] = {}     # anti-rafale des commandes reçues
         self._task: asyncio.Task | None = None
         self._dirty = asyncio.Event()             # la liste des entités a changé
 
@@ -145,7 +146,7 @@ class MqttBridge:
                     worker = asyncio.create_task(self._worker(client))
                     try:
                         async for msg in client.messages:
-                            await self._on_message(str(msg.topic), msg.payload)
+                            await self._on_message(str(msg.topic), msg.payload, bool(getattr(msg, "retain", False)))
                     except asyncio.CancelledError:
                         worker.cancel()
                         # connexion encore ouverte : on prévient Home Assistant avant de fermer
@@ -196,13 +197,17 @@ class MqttBridge:
                 if now - last_states > 60:
                     await self.publish_all_states(client)
                     last_states = now
-            except aiomqtt.MqttError:
-                raise
+            except aiomqtt.MqttError as e:
+                # accusé de réception en retard (broker chargé, Home Assistant qui redémarre…) : la
+                # connexion reste ouverte ; on réessaie au tour suivant au lieu d'arrêter la synchronisation
+                log.warning("MQTT : synchronisation interrompue (%s), nouvel essai", e)
+                self._dirty.set()
+                await asyncio.sleep(10)
             except Exception:
                 log.exception("MQTT : synchronisation impossible")
 
     # ------------------------------------------------------------------ messages reçus
-    async def _on_message(self, topic: str, payload):
+    async def _on_message(self, topic: str, payload, retain: bool = False):
         if topic.startswith(self.prefix + "/") and topic.endswith("/config"):
             if payload:
                 self.existing.add(topic)
@@ -212,13 +217,24 @@ class MqttBridge:
         from .discovery import discovery
         from .wol import wake
         parts = topic[len(self.base) + 1:].split("/")
+        # commande = bouton « PRESS » de Home Assistant, jamais un message conservé par le broker
+        # (il serait rejoué à chaque reconnexion et réveillerait la machine à chaque redémarrage)
+        if retain or (bytes(payload) if isinstance(payload, (bytes, bytearray)) else str(payload or "").encode()).strip() != b"PRESS":
+            return
+        now = time.monotonic()
+        if now - self._last_cmd.get(topic, 0) < 5:   # anti-rafale : une commande par sujet toutes les 5 s
+            return
+        self._last_cmd[topic] = now
+        if len(self._last_cmd) > 1000:
+            self._last_cmd.clear()
         try:
             if parts == ["scan"]:
                 self.commands += 1
                 discovery.trigger_scan()
             elif len(parts) == 3 and parts[2] == "wake" and parts[0] == "device":
-                d = await db.one("SELECT mac FROM devices WHERE replace(mac, ':', '')=?", (parts[1].lower(),))
-                if d:
+                d = await db.one("SELECT mac, is_self, known, favorite FROM devices WHERE replace(mac, ':', '')=?",
+                                 (parts[1].lower(),))
+                if d and self._device_exposed(d):            # seulement les machines publiées dans HA
                     self.commands += 1
                     await wake(d["mac"], "Home Assistant")
             elif len(parts) == 3 and parts[2] == "wake" and parts[0] == "monitor" and parts[1].isdigit():

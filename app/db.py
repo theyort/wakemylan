@@ -1,11 +1,18 @@
-"""Accès SQLite (connexion unique asynchrone, mode WAL)."""
+"""Accès SQLite (connexion unique asynchrone, mode WAL).
+
+Toutes les écritures passent par un verrou : une transaction (import d'une sauvegarde…) n'est donc
+jamais validée à moitié par l'écriture d'une autre tâche.
+"""
+import asyncio
 import json
+import logging
 import re
 import time
+from contextlib import asynccontextmanager
 
 import aiosqlite
 
-from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, LEGACY_DB_PATH
+from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, LEGACY_DB_PATH, SECRET_SETTINGS, normalize_setting
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings(
@@ -226,10 +233,15 @@ MIGRATIONS = [
 _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,63}")
 
 
+log = logging.getLogger(__name__)
+
+
 class Database:
     def __init__(self):
         self.conn: aiosqlite.Connection | None = None
         self._settings: dict = {}
+        self.lock = asyncio.Lock()          # écritures sérialisées (voir transaction)
+        self._tx_owner = None
 
     async def connect(self):
         DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -244,7 +256,13 @@ class Database:
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA foreign_keys=ON")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
+        # le fichier -wal est ramené à 32 Mo au plus après chaque point de contrôle (sinon il garde
+        # la taille atteinte lors d'une grosse purge)
+        await self.conn.execute("PRAGMA journal_size_limit=33554432")
         await self.conn.executescript(SCHEMA)
+        # migrations et reprises de données en une seule transaction : un arrêt en cours de route
+        # (coupure de courant…) ne laisse pas une colonne ajoutée sans sa reprise
+        await self.conn.execute("BEGIN IMMEDIATE")
         for table, col, ddl, backfill in MIGRATIONS:
             async with self.conn.execute(f"PRAGMA table_info({table})") as cur:
                 cols = {r[1] for r in await cur.fetchall()}
@@ -270,6 +288,7 @@ class Database:
     async def close(self):
         if self.conn:
             await self.conn.close()
+            self.conn = None
 
     # --- requêtes génériques -------------------------------------------
     async def all(self, sql, params=()):
@@ -281,10 +300,52 @@ class Database:
             r = await cur.fetchone()
             return dict(r) if r else None
 
+    def _in_tx(self) -> bool:
+        # la transaction appartient à la tâche qui l'a ouverte (pas aux tâches lancées pendant
+        # celle-ci : leurs écritures attendent la fin de la transaction, sans y être mêlées)
+        return self._tx_owner is not None and asyncio.current_task() is self._tx_owner
+
     async def run(self, sql, params=()):
-        cur = await self.conn.execute(sql, params)
-        await self.conn.commit()
-        return cur.lastrowid
+        """Écriture validée immédiatement (ou à la fin de la transaction en cours). Retourne lastrowid."""
+        return (await self.execute(sql, params))[0]
+
+    async def execute(self, sql, params=()) -> tuple[int, int]:
+        """Comme run, mais retourne (lastrowid, rowcount)."""
+        if self._in_tx():
+            cur = await self.conn.execute(sql, params)
+            return cur.lastrowid, cur.rowcount
+        async with self.lock:
+            try:
+                cur = await self.conn.execute(sql, params)
+                await self.conn.commit()
+            except BaseException:
+                await self._rollback()
+                raise
+            return cur.lastrowid, cur.rowcount
+
+    async def _rollback(self):
+        try:
+            await self.conn.rollback()
+        except Exception:
+            pass
+
+    @asynccontextmanager
+    async def transaction(self):
+        """Bloc d'écritures atomique : tout est validé à la fin, ou rien en cas d'erreur."""
+        if self._in_tx():
+            yield
+            return
+        async with self.lock:
+            self._tx_owner = asyncio.current_task()
+            try:
+                await self.conn.execute("BEGIN IMMEDIATE")
+                yield
+                await self.conn.commit()
+            except BaseException:
+                await self._rollback()
+                raise
+            finally:
+                self._tx_owner = None
 
     @staticmethod
     def _check_names(*names):
@@ -310,7 +371,13 @@ class Database:
     async def _load_settings(self):
         rows = await self.all("SELECT key, value FROM settings")
         stored = {r["key"]: json.loads(r["value"]) for r in rows}
-        self._settings = {**DEFAULT_SETTINGS, **{k: v for k, v in stored.items() if k in DEFAULT_SETTINGS}}
+        self._settings = dict(DEFAULT_SETTINGS)
+        for k, v in stored.items():
+            if k in DEFAULT_SETTINGS:
+                try:                                   # valeur invalide en base : valeur par défaut
+                    self._settings[k] = normalize_setting(k, v)
+                except (TypeError, ValueError, OverflowError):
+                    log.warning("Paramètre %s invalide en base (%r) : valeur par défaut utilisée", k, v)
 
     @property
     def settings(self) -> dict:
@@ -320,27 +387,41 @@ class Database:
         return self._settings.get(key, DEFAULT_SETTINGS.get(key))
 
     async def save_settings(self, values: dict):
-        for k, v in values.items():
-            if k not in DEFAULT_SETTINGS:
-                continue
-            await self.conn.execute(
-                "INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                (k, json.dumps(v)),
-            )
-            self._settings[k] = v
-        await self.conn.commit()
+        """Enregistre des paramètres (vérifiés : ValueError si l'un est invalide, rien n'est écrit).
+        Le cache n'est mis à jour qu'après l'écriture effective en base."""
+        clean = {k: (str(v or "") if k in SECRET_SETTINGS else normalize_setting(k, v))
+                 for k, v in values.items() if k in DEFAULT_SETTINGS}
+        async with self.transaction():
+            for k, v in clean.items():
+                await self.run(
+                    "INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (k, json.dumps(v)))
+        self._settings.update(clean)
 
     async def purge_old(self):
+        """Supprime l'historique expiré, par lots de 5000 lignes : la base n'est jamais bloquée
+        longtemps (une seule connexion pour toute l'application), même après une baisse de la durée
+        de conservation. Puis le fichier -wal est ramené à sa taille normale."""
         now = time.time()
         hb = now - int(self.setting("heartbeat_retention_days")) * 86400
         ev = now - int(self.setting("event_retention_days")) * 86400
-        await self.conn.execute("DELETE FROM heartbeats WHERE ts < ?", (hb,))
-        await self.conn.execute("DELETE FROM device_events WHERE ts < ?", (ev,))
-        await self.conn.execute("DELETE FROM wol_log WHERE ts < ?", (ev,))
-        await self.conn.execute("DELETE FROM device_ips WHERE last_seen < ? AND ip NOT IN "
-                                "(SELECT ip FROM devices WHERE devices.id = device_ips.device_id)", (ev,))
-        await self.conn.execute("DELETE FROM sessions WHERE expires < ?", (now,))
-        await self.conn.commit()
+        total = 0
+        for table, where, arg in (
+                ("heartbeats", "ts < ?", hb), ("device_events", "ts < ?", ev), ("wol_log", "ts < ?", ev),
+                ("device_ips", "last_seen < ? AND NOT EXISTS (SELECT 1 FROM devices d WHERE "
+                               "d.id = device_ips.device_id AND d.ip IS device_ips.ip)", ev),
+                ("sessions", "expires < ?", now)):
+            while True:
+                n = (await self.execute(f"DELETE FROM {table} WHERE rowid IN "
+                                        f"(SELECT rowid FROM {table} WHERE {where} LIMIT 5000)", (arg,)))[1]
+                total += max(n, 0)
+                if n < 5000:
+                    break
+                await asyncio.sleep(0.05)               # laisse passer les autres requêtes
+        if total > 20000:
+            async with self.lock:
+                await self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return total
 
 
 db = Database()

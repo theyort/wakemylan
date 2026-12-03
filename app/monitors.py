@@ -45,8 +45,8 @@ DEVICE_TYPES = ("ping", "arp", "tcp", "mysql", "mssql", "mongodb", "postgres", "
 
 
 def in_window(start: str | None, end: str | None, now: datetime | None = None) -> bool:
-    """Plage horaire HH:MM–HH:MM, éventuellement à cheval sur minuit. Vide = toujours."""
-    if not start or not end:
+    """Plage horaire HH:MM–HH:MM, éventuellement à cheval sur minuit. Vide (ou début = fin) = toujours."""
+    if not start or not end or start == end:
         return True
     now = now or datetime.now()
     cur = now.hour * 60 + now.minute
@@ -70,9 +70,10 @@ async def evaluate_group(m) -> tuple[str, str]:
     - membres FACULTATIFS en ligne : >= up_min -> en ligne ; < down_below -> défaut ; entre les deux -> partiel
     Membres en maintenance ou en pause : ignorés. En attente (nouvel essai) ou partiel = encore en ligne."""
     cfg = clean_config("group", json.loads(m["config"] or "{}"))
-    rows = await db.all("SELECT name, status, enabled, group_required FROM monitors WHERE parent_id=?", (m["id"],))
+    rows = await db.all("SELECT name, type, status, enabled, group_required FROM monitors WHERE parent_id=?", (m["id"],))
     # un membre tout juste activé / modifié n'a pas encore d'état : on attend son premier résultat
-    if any(r["enabled"] and r["status"] == UNKNOWN for r in rows):
+    # (sauf un sous-groupe sans état : vide ou sans membre actif, il resterait ainsi indéfiniment)
+    if any(r["enabled"] and r["status"] == UNKNOWN and r["type"] != "group" for r in rows):
         return "wait", "En attente du premier résultat d'un membre"
     active = [r for r in rows if r["enabled"] and r["status"] in (UP, DOWN, PENDING, PARTIAL)]
     in_maint = [r for r in rows if r["enabled"] and r["status"] == MAINTENANCE]
@@ -108,10 +109,23 @@ async def evaluate_group(m) -> tuple[str, str]:
     return "up", msg
 
 
+def group_result(state: str, msg: str):
+    return (True if state == "up" else "partial" if state == "partial" else False), None, msg
+
+
 async def run_check(m) -> tuple[bool, float | None, str]:
+    """Vérification, bornée dans le temps quoi qu'il arrive (serveur HTTP qui envoie un octet à la
+    fois, pilote bloqué…) : la boucle du moniteur n'est jamais figée."""
     if m["type"] == "group":
-        state, msg = await evaluate_group(m)
-        return (True if state == "up" else "partial" if state == "partial" else False), None, msg
+        return group_result(*await evaluate_group(m))
+    limit = float(m["timeout"]) * 2 + 5
+    try:
+        return await asyncio.wait_for(_run_check(m), limit)
+    except asyncio.TimeoutError:
+        return False, None, f"Délai dépassé ({int(limit)} s)"
+
+
+async def _run_check(m) -> tuple[bool, float | None, str]:
     target = await resolve_target(m)
     if not target:
         return False, None, "Aucune cible (appareil sans adresse IP)"
@@ -128,6 +142,11 @@ async def run_check(m) -> tuple[bool, float | None, str]:
         if not discovery.engine.running:
             return False, None, "Moteur ARP inactif"
         r = await discovery.engine.probe(target, timeout=timeout)
+        if r and m["device_id"]:
+            # l'IP a pu être réattribuée par le DHCP à une autre machine : seule la bonne MAC compte
+            d = await db.one("SELECT mac FROM devices WHERE id=?", (m["device_id"],))
+            if d and d["mac"] and r[0].lower() != d["mac"].lower():
+                return False, None, f"{target} répond, mais avec une autre machine ({r[0]})"
         if r:
             return True, round(r[1], 2), f"Présent sur le réseau ({r[0]})"
         return False, None, f"Aucune réponse ARP ({target})"
@@ -155,7 +174,26 @@ class MonitorRunner:
         self.tasks: dict[int, asyncio.Task] = {}
         self.state: dict[int, dict] = {}
         self.started = time.time()                   # référence tant qu'aucun battement n'est arrivé
+        self.started_mono = time.monotonic()
         self.wake_events: dict[int, asyncio.Event] = {}
+        self.locks: dict[int, asyncio.Lock] = {}
+
+    async def _state(self, m) -> dict:
+        """État en mémoire d'un moniteur, reconstitué depuis la base après un redémarrage ou une
+        modification : un moniteur déjà hors ligne le reste (pas de nouvelle alerte), et le watchdog
+        reprend ses tentatives WoL là où il en était (pas de nouvelle salve)."""
+        mid = m["id"]
+        if mid in self.state:
+            return self.state[mid]
+        st = {"fails": 0, "wol_attempts": 0, "exhausted": False}
+        if m["status"] == DOWN:
+            st["fails"] = int(m["retries"]) + 1
+            r = await db.one(
+                "SELECT COUNT(*) AS n FROM wol_log WHERE monitor_id=? AND trigger LIKE 'watchdog%' AND ts > "
+                "COALESCE((SELECT MAX(ts) FROM heartbeats WHERE monitor_id=? AND status IN (1, 4)), 0)", (mid, mid))
+            st["wol_attempts"] = r["n"] if r else 0
+            st["exhausted"] = bool(m["wol_max_attempts"]) and st["wol_attempts"] >= int(m["wol_max_attempts"])
+        return self.state.setdefault(mid, st)
 
     def poke(self, mid: int | None):
         """Réévalue tout de suite un moniteur (un groupe dont un membre vient de changer d'état)."""
@@ -220,13 +258,20 @@ class MonitorRunner:
             return False
         mt = await maintenance.current_for(mid)
         if mt:
+            # déjà en maintenance : un battement par intervalle, mais un contrôle chaque minute au plus
+            # pour reprendre vite la surveillance à la fin (ou à la suppression) de la maintenance
+            wait = max(10, int(m["interval"])) - (time.time() - (m["last_check"] or 0))
+            if m["status"] == MAINTENANCE and wait > 1:
+                await self._sleep(mid, min(60, wait))
+                return True
             try:
                 await self._maintenance_beat(m, mt)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 log.exception("Moniteur %s : enregistrement de la maintenance impossible", mid)
-            await self._sleep(mid, max(10, int(m["interval"])))
+            # au plus 60 s : la fin (ou la suppression) de la maintenance est vite prise en compte
+            await self._sleep(mid, min(60, max(10, int(m["interval"]))))
             return True
         if m["type"] == "push":
             await self._push_watch(m)
@@ -251,7 +296,9 @@ class MonitorRunner:
                 await self._sleep(mid, max(10, int(m["interval"])))
                 return True
         try:
-            ok, latency, msg = await run_check(m)
+            # groupe : on garde l'évaluation déjà faite (une seconde évaluation, juste après, pourrait
+            # tomber sur un membre en cours de modification et produire une fausse panne)
+            ok, latency, msg = group_result(state, gmsg) if m["type"] == "group" else await run_check(m)
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -267,9 +314,18 @@ class MonitorRunner:
         return True
 
     async def _process(self, m, ok, latency, msg, received=False):
+        # un battement Push (requête HTTP) et la boucle du moniteur peuvent arriver en même temps :
+        # traitement un par un, avec l'état le plus récent
+        async with self.locks.setdefault(m["id"], asyncio.Lock()):
+            cur = await db.one("SELECT status FROM monitors WHERE id=?", (m["id"],))
+            if not cur:
+                return
+            await self._process_locked({**m, "status": cur["status"]}, ok, latency, msg, received)
+
+    async def _process_locked(self, m, ok, latency, msg, received):
         mid = m["id"]
         now = time.time()
-        st = self.state.setdefault(mid, {"fails": 0, "wol_attempts": 0, "exhausted": False})
+        st = await self._state(m)
         prev = m["status"]
         if ok == "partial":                      # groupe : service partiellement rendu
             status = PARTIAL
@@ -285,7 +341,12 @@ class MonitorRunner:
                     msg += " — réveillé par WoL"
             st.update(fails=0, wol_attempts=0, exhausted=False)
         else:
-            st["fails"] += 1
+            # groupe : réévalué à chaque changement d'un membre ; un nouvel échec ne compte qu'une fois
+            # par intervalle (sinon ses nouveaux essais s'épuisent en quelques secondes)
+            interval = max(10, int(m["interval"]))
+            if not (m["type"] == "group" and st["fails"] and now - st.get("fail_ts", 0) < interval * 0.9):
+                st["fails"] += 1
+                st["fail_ts"] = now
             status = PENDING if st["fails"] <= int(m["retries"]) else DOWN
             if m["wol_enabled"] and m["wol_mac"]:
                 msg = await self._watchdog(m, st, now, msg)
@@ -309,13 +370,22 @@ class MonitorRunner:
         """Webhook : rien à interroger, on attend les battements. Sans battement pendant `interval`
         secondes, un échec est compté (puis un nouveau à chaque intervalle tant que rien n'arrive)."""
         mid, now, interval = m["id"], time.time(), max(10, int(m["interval"]))
-        st = self.state.setdefault(mid, {"fails": 0, "wol_attempts": 0, "exhausted": False})
-        last = max(m["last_push"] or 0, self.started, m["created_at"] or 0)
+        st = await self._state(m)
+        # délai de grâce après le démarrage mesuré avec l'horloge monotone (l'heure du Pi peut faire
+        # un bond à la synchronisation NTP qui suit le démarrage)
+        if time.monotonic() - self.started_mono < interval:
+            await self._sleep(mid, interval - (time.monotonic() - self.started_mono))
+            return
+        last = max(m["last_push"] or 0, m["created_at"] or 0)
         if st["fails"]:
             last = max(last, st.get("last_fail", 0))
         deadline = last + interval
         if now < deadline:
             await self._sleep(mid, deadline - now)    # un battement réveille la boucle (poke)
+            return
+        # un battement a pu arriver pendant l'attente : on relit avant de compter un échec
+        fresh = await db.one("SELECT last_push FROM monitors WHERE id=?", (mid,))
+        if fresh and (fresh["last_push"] or 0) > now - interval:
             return
         since = f"{int(now - m['last_push'])} s" if m["last_push"] else ""
         msg = f"Aucun battement depuis {since}" if since else "Aucun battement reçu"
@@ -329,7 +399,7 @@ class MonitorRunner:
 
     async def push_received(self, m: dict, ok: bool, latency: float | None, msg: str):
         """Battement reçu par le lien du moniteur : résultat enregistré tout de suite."""
-        self.state.setdefault(m["id"], {"fails": 0, "wol_attempts": 0, "exhausted": False}).pop("last_fail", None)
+        (await self._state(m)).pop("last_fail", None)
         if await maintenance.current_for(m["id"]):
             return
         await self._process(m, ok, latency, msg, received=True)

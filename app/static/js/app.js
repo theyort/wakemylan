@@ -1,4 +1,4 @@
-import { api, store, connectWs, disconnectWs, loadAll, can, ROLES } from './store.js';
+import { api, store, connectWs, disconnectWs, loadAll, can, ROLES, toast, clearPrivate } from './store.js';
 import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
 import { Beats, StatusBadge, LatencyChart, StateTimeline, BeatGaps } from './components.js';
 import Login from './views/auth.js';
@@ -60,7 +60,14 @@ try {
 await setupI18n(initialLang);
 
 router.beforeEach(async (to) => {
-  if (!store.ready) { await boot(); store.ready = true; }
+  if (!store.ready) {
+    // serveur injoignable au chargement de la page : écran de connexion (avec un message) plutôt
+    // qu'une coque vide ; la navigation suivante refait l'essai
+    try { await boot(); store.ready = true; } catch (e) {
+      if (to.path !== '/login') { toast('Serveur injoignable : nouvel essai dans quelques secondes', 'down'); return '/login'; }
+      return true;
+    }
+  }
   if (!to.meta.public && !store.user) return { path: '/login', query: to.fullPath !== '/' ? { next: to.fullPath } : {} };
   if (to.meta.public && store.user) return store.user.mfa_setup ? '/mfa-setup' : '/';
   // MFA imposée mais pas encore configurée : seule la page de configuration est accessible
@@ -80,8 +87,9 @@ const Shell = {
   watch: { $route() { this.menu = false; } },
   methods: {
     async logout() {
-      await api('/auth/logout', { method: 'POST' });
-      disconnectWs(); store.user = null;
+      // même si le serveur ne répond pas, on quitte la session côté navigateur
+      await api('/auth/logout', { method: 'POST' }).catch(() => {});
+      disconnectWs(); clearPrivate(); store.user = null;
       this.$router.push('/login');
     },
     theme() {
@@ -136,6 +144,13 @@ for (const r of routes) localizeComponent(r.component);
 [Shell, Beats, MfaWizard, StatusBadge, LatencyChart, StateTimeline, BeatGaps].forEach(localizeComponent);
 
 const app = createApp(Shell);
+// action qui échoue (serveur injoignable, droits, validation…) : toujours un message, jamais un échec muet
+const showError = err => {
+  const msg = err?.message || String(err || '');
+  if (msg && msg !== 'Session expirée') toast(msg, 'down');
+};
+app.config.errorHandler = (err, inst, info) => { console.error(err, info); showError(err); };
+window.addEventListener('unhandledrejection', ev => { console.error(ev.reason); showError(ev.reason); });
 app.config.globalProperties.$tx = tx;
 app.config.globalProperties.$t = t;
 app.component('beats', Beats);

@@ -4,6 +4,71 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.13.4 — 3 décembre 2026
+Audit complet de fiabilité et de sécurité (5 audits en parallèle : moteur, réseau, API, données, interface).
+
+**Interface**
+- **Critique** : enregistrer un moniteur de service ou TCP sans rien modifier remettait son port, sa base,
+  sa requête et sa sécurité à leurs valeurs par défaut (ex. IMAP 993/SSL -> 143). Corrigé.
+- Passer d'un canal de notification à un autre n'efface plus la configuration du second.
+- Fiche appareil : la saisie en cours n'est plus effacée quand l'appareil change d'état.
+- Session expirée : le flux temps réel est coupé (il survivait au compte suivant dans le même onglet),
+  reconnexion progressive (3 à 30 s) puis retour à l'écran de connexion.
+- Toute action qui échoue affiche désormais un message (plus d'échec muet) ; déconnexion possible même
+  serveur injoignable ; écran de connexion si le serveur ne répond pas au chargement.
+- Journal : le défilement automatique continue une fois les 3000 lignes atteintes ; page Paramètres :
+  plus d'interrogations qui s'accumulent ; groupe : membres ajoutés visibles tout de suite ; nom d'un
+  nouvel appareil correct dans l'activité du tableau de bord.
+
+**Surveillance**
+- Un moniteur hors ligne ne renvoie plus d'alerte à chaque redémarrage ou modification, et le watchdog
+  WoL reprend ses tentatives où il en était (plus de nouvelle salve de réveils).
+- Groupes : un sous-groupe vide ne bloque plus son groupe parent ; une seule évaluation par cycle (plus
+  de fausse panne) ; nouveaux essais comptés une fois par intervalle.
+- Push HTTP : un battement arrivé pendant le constat d'absence ne fait plus perdre l'alerte de retour.
+- Délai total borné pour toute vérification (un serveur HTTP qui répond octet par octet bloquait la
+  surveillance) ; sondes à pilote : une sonde ne démarre que si un fil est libre.
+- Sonde ARP liée à un appareil : une autre machine ayant récupéré son IP n'est plus prise pour lui.
+- Plage WoL avec début = fin : toujours active (au lieu de jamais) ; fin de maintenance prise en compte
+  en une minute au plus ; démarrage après la synchronisation de l'heure.
+
+**Réseau et intégrations**
+- Découverte : une demande de scan pendant un balayage n'est plus perdue ; moteur ARP arrêté : les
+  appareils ne passent plus tous hors ligne (Home Assistant : plus de fausse absence générale) ;
+  bascule Ethernet / Wi-Fi : une seule fiche pour le Pi.
+- MQTT : la synchronisation survit à un broker lent ; commandes de réveil acceptées seulement si le
+  message vaut PRESS, n'est pas conservé (retain) et vise une machine publiée ; anti-rafale.
+- Notifications : 3 nouvelles tentatives (30 s, 2 min, 10 min) après une panne réseau ; canaux en
+  parallèle ; message « nouveaux appareils » tronqué pour Pushover.
+- InfluxDB : plus de points perdus quand le tampon est plein ; retours à la ligne échappés.
+
+**Sécurité**
+- Jeton Push HTTP jamais transmis aux lecteurs par le temps réel.
+- Flux temps réel fermé à la déconnexion et au changement de mot de passe ; rôle modifié appliqué
+  immédiatement ; session revérifiée chaque minute.
+- Opérateur limité : plus de rattachement à un groupe de moniteurs hors périmètre ; il ne voit plus la
+  configuration des canaux de notification (sujet ntfy, clé Pushover).
+- MFA déjà active : plus remplaçable par une simple session (il faut la désactiver avec mot de passe + code).
+- Secret ntfy conservé seulement si le serveur et le compte ne changent pas.
+- Corps de requête limité (1 Mo, 32 Mo pour l'import) ; nombres démesurés refusés proprement ;
+  réglages bornés (ex. durée de session 1 à 365 jours) ; dates de maintenance bornées.
+- Un identifiant bloqué par des essais depuis d'autres adresses reste utilisable depuis une adresse
+  déjà connectée avec succès.
+- Fichiers de données créés en accès réservé au service, y compris sous Docker.
+
+**Données**
+- Import de sauvegarde vérifié entièrement avant écriture et fait en une seule transaction (une
+  erreur ne laisse plus un import à moitié fait ni des réglages invalides).
+- Migrations en une transaction : une coupure pendant la mise à jour ne peut plus laisser les comptes
+  sans administrateur.
+- Purge de l'historique par lots (la base n'est plus figée plusieurs secondes) et fichier -wal ramené
+  à sa taille normale ; purge et sauvegarde quotidienne indépendantes.
+- Téléchargement de la base : copies simultanées possibles, copie supprimée après envoi ; copies
+  interrompues nettoyées ; espace disque vérifié avant copie.
+- Arrêt propre : notifications en cours terminées avant la fermeture de la base.
+- Installation : copie de la base avant mise à jour, démarrage vérifié par l'interface (60 s).
+- Instructions de restauration complétées (supprimer les fichiers -wal / -shm).
+
 ## 0.13.3 — 3 décembre 2026
 Revue de code (fiabilité, sécurité, performances) :
 - **Fiabilité — boucle des moniteurs** : une erreur imprévue (base occupée, cas non prévu…) arrêtait

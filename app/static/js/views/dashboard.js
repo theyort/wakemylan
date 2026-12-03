@@ -21,6 +21,8 @@ export default {
   },
   methods: {
     statusOf, ago, pct, ms, deviceLabel, can,
+    // appareil d'un événement, lu au moment de l'affichage (un nouvel appareil arrive juste après son événement)
+    devOf(e) { return store.devices[e.device_id] || { name: e.label || '?' }; },
     ev: t => EVENT_INFO[t] || { icon: '•', label: t },
     async scanNow() { store.scan = await api('/scan', { method: 'POST' }); },
   },
@@ -75,7 +77,7 @@ export default {
           <li v-for="e in events" :key="e.id">
             <span class="ic" :class="e.type">{{ ev(e.type).icon }}</span>
             <div class="body">
-              <router-link :to="'/devices/' + e.device_id"><b>{{ e.label }}</b></router-link>
+              <router-link :to="'/devices/' + e.device_id"><b>{{ deviceLabel(devOf(e)) }}</b></router-link>
               <div class="muted small">{{ ev(e.type).label }}<template v-if="e.detail"> · {{ e.detail }}</template></div>
             </div>
             <span class="when">{{ ago(e.ts) }}</span>

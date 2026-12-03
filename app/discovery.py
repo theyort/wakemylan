@@ -52,6 +52,7 @@ class Discovery:
         self.error: str | None = None
         self._scan_now = asyncio.Event()
         self._resolve_q: asyncio.Queue = asyncio.Queue()
+        self._queued: set = set()
         self._tasks: list[asyncio.Task] = []
         self._new_batch: list[int] = []         # nouveaux appareils à notifier
         self._bootstrap = False                 # premier inventaire : pas de notification
@@ -181,7 +182,7 @@ class Discovery:
                 self._new_batch.append(did)
             await add_device_event(did, "new", ip)
             await hub.publish("device", await device_row(did))
-            self._resolve_q.put_nowait(did)
+            self._enqueue(did)
             return
         changes = {"last_seen": ts}
         notify = False
@@ -199,7 +200,7 @@ class Discovery:
                 changes["ip"] = ip
                 notify = True
                 await add_device_event(dev["id"], "ip_change", f'{dev["ip"] or "?"} → {ip}')
-                self._resolve_q.put_nowait(dev["id"])
+                self._enqueue(dev["id"])
             elif new_ip:
                 notify = True
                 await add_device_event(dev["id"], "ip_added", ip)
@@ -219,25 +220,45 @@ class Discovery:
         title = ("🆕 Nouvel appareil sur le réseau" if len(rows) == 1
                  else f"🆕 {len(rows)} nouveaux appareils sur le réseau")
         link = notify.link_for(f"/devices/{rows[0]['id']}" if len(rows) == 1 else "/devices?filter=new")
-        notify.dispatch("new_device", title, "\n".join(line(d) for d in rows[:15]), "normal", None, link)
+        # Pushover limite un message à 1024 caractères
+        body, shown = "", 0
+        for d in rows:
+            ln = line(d)
+            if len(body) + len(ln) + 40 > 1000:
+                break
+            body, shown = body + ("\n" if body else "") + ln, shown + 1
+        if shown < len(rows):
+            body += f"\n… et {len(rows) - shown} autre(s)"
+        notify.dispatch("new_device", title, body, "normal", None, link)
 
     async def _touch_ip(self, device_id, ip, ts) -> bool:
         """Enregistre l'IP vue pour cet appareil. Retourne True si elle est nouvelle."""
-        cur = await db.conn.execute(
+        _, changed = await db.execute(
             "UPDATE device_ips SET last_seen=? WHERE device_id=? AND ip=?", (ts, device_id, ip))
-        if cur.rowcount:
-            await db.conn.commit()
+        if changed:
             return False
         await db.run("INSERT INTO device_ips(device_id, ip, first_seen, last_seen) VALUES(?,?,?,?)",
                      (device_id, ip, ts, ts))
         return True
 
     async def _touch_self(self):
-        if self.iface:
-            await self._upsert(self.iface.mac, self.iface.ip, time.time(), is_self=True)
+        if not self.iface:
+            return
+        mac = self.iface.mac
+        await self._upsert(mac, self.iface.ip, time.time(), is_self=True)
+        # MAC du Pi changée (bascule Ethernet / Wi-Fi) : une seule fiche « cet appareil », la bonne
+        if await db.one("SELECT 1 FROM devices WHERE is_self=1 AND mac<>?", (mac,)) or \
+                await db.one("SELECT 1 FROM devices WHERE mac=? AND is_self=0", (mac,)):
+            await db.run("UPDATE devices SET is_self=0, online=0 WHERE is_self=1 AND mac<>?", (mac,))
+            await db.run("UPDATE devices SET is_self=1, known=1, online=1 WHERE mac=?", (mac,))
+            await hub.publish("devices_reload", {})
 
     async def _mark_offline(self):
         limit = time.time() - int(db.setting("offline_after"))
+        # moteur ARP arrêté (bascule d'interface, droits…) ou aucun balayage réussi depuis le délai :
+        # ne pas voir un appareil ne prouve pas qu'il est parti (sinon tout le parc passerait hors ligne)
+        if not self.engine.running or (self.last_scan or 0) < limit:
+            return
         rows = await db.all("SELECT id FROM devices WHERE online=1 AND is_self=0 AND last_seen < ?", (limit,))
         for r in rows:
             await db.update("devices", r["id"], {"online": 0})
@@ -248,6 +269,9 @@ class Discovery:
     async def _scan_loop(self):
         await asyncio.sleep(1)
         while True:
+            # remis à zéro AVANT le balayage : une demande reçue pendant celui-ci (changement
+            # d'interface, commande MQTT…) déclenche bien un nouveau passage juste après
+            self._scan_now.clear()
             try:
                 if self._ensure_engine():
                     self.scanning = True
@@ -268,7 +292,6 @@ class Discovery:
             finally:
                 self.scanning = False
             await hub.publish("scan", self.status())
-            self._scan_now.clear()
             delay = 30 if self.error else int(db.setting("scan_interval"))
             try:
                 await asyncio.wait_for(self._scan_now.wait(), timeout=delay)
@@ -278,10 +301,14 @@ class Discovery:
     # --- résolution des noms -------------------------------------------------
     async def _resolver_loop(self):
         # au démarrage : tenter les appareils sans nom
-        for r in await db.all("SELECT id FROM devices WHERE hostname IS NULL"):
-            self._resolve_q.put_nowait(r["id"])
+        try:
+            for r in await db.all("SELECT id FROM devices WHERE hostname IS NULL"):
+                self._enqueue(r["id"])
+        except Exception:
+            log.exception("Préchargement de la résolution de noms impossible")
         while True:
             did = await self._resolve_q.get()
+            self._queued.discard(did)
             if not db.setting("resolve_hostnames"):
                 continue
             try:
@@ -297,9 +324,15 @@ class Discovery:
             except Exception:
                 log.exception("Résolution de nom échouée")
 
+    def _enqueue(self, did: int):
+        """File de résolution sans doublon (un appareil n'y figure qu'une fois)."""
+        if did not in self._queued:
+            self._queued.add(did)
+            self._resolve_q.put_nowait(did)
+
     async def resolve_all(self):
         for r in await db.all("SELECT id FROM devices"):
-            self._resolve_q.put_nowait(r["id"])
+            self._enqueue(r["id"])
 
 
 discovery = Discovery()

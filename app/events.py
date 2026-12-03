@@ -10,16 +10,25 @@ class EventHub:
     def __init__(self):
         self.clients: dict = {}          # websocket -> id utilisateur
         self.roles: dict = {}            # websocket -> rôle (journal réservé aux administrateurs)
+        self.tokens: dict = {}           # websocket -> jeton de session (fermeture à la déconnexion)
         self.listeners: list = []        # coroutines internes appelées pour chaque événement (MQTT…)
         self._tasks: set = set()
 
-    def add(self, ws, user_id: int, role: str = "viewer"):
+    def add(self, ws, user_id: int, role: str = "viewer", token: str | None = None):
         self.clients[ws] = user_id
         self.roles[ws] = role
+        self.tokens[ws] = token
 
     def remove(self, ws):
         self.clients.pop(ws, None)
         self.roles.pop(ws, None)
+        self.tokens.pop(ws, None)
+
+    def set_role(self, user_id: int, role: str):
+        """Rôle modifié : appliqué immédiatement aux connexions ouvertes."""
+        for ws, uid in list(self.clients.items()):
+            if uid == user_id:
+                self.roles[ws] = role
 
     async def publish(self, kind: str, data, user_id: int | None = None, roles: set | None = None):
         """Diffuse un événement aux clients autorisés à le voir (ou à un seul utilisateur)."""
@@ -31,6 +40,10 @@ class EventHub:
         if not self.clients:
             return
         msg = json.dumps({"type": kind, "data": data})
+        # le jeton d'un moniteur Push permet d'envoyer des battements : jamais transmis à un lecteur
+        msg_viewer = msg
+        if kind == "monitor" and isinstance(data, dict) and data.get("push_token"):
+            msg_viewer = json.dumps({"type": kind, "data": {**data, "push_token": None}})
         targets = []
         for ws, uid in list(self.clients.items()):
             if user_id is not None and uid != user_id:
@@ -39,29 +52,39 @@ class EventHub:
                 continue
             try:
                 if visible(await scope_for(uid), kind, data):
-                    targets.append(ws)
+                    targets.append((ws, msg_viewer if self.roles.get(ws) == "viewer" else msg))
             except Exception:
                 log.exception("Périmètre de l'utilisateur %s illisible", uid)
         if not targets:
             return
 
-        async def send(ws):
+        async def send(ws, text):
             try:
-                await asyncio.wait_for(ws.send_text(msg), timeout=5)
+                await asyncio.wait_for(ws.send_text(text), timeout=5)
             except Exception:
-                self.clients.pop(ws, None)          # navigateur parti ou bloqué : déconnecté
+                self.remove(ws)                     # navigateur parti ou bloqué : déconnecté
         # envois en parallèle : un navigateur lent ne retarde ni les autres ni les moniteurs
-        await asyncio.gather(*(send(ws) for ws in targets))
+        await asyncio.gather(*(send(ws, text) for ws, text in targets))
 
-    async def drop_user(self, user_id: int):
-        """Ferme les connexions temps réel d'un utilisateur supprimé."""
+    async def _close(self, ws):
+        self.remove(ws)
+        try:
+            await ws.close(code=4401)
+        except Exception:
+            pass
+
+    async def drop_user(self, user_id: int, keep_token: str | None = None):
+        """Ferme les connexions temps réel d'un utilisateur (supprimé, mot de passe changé…),
+        sauf éventuellement celle de la session en cours."""
         for ws, uid in list(self.clients.items()):
-            if uid == user_id:
-                self.clients.pop(ws, None)
-                try:
-                    await ws.close(code=4401)
-                except Exception:
-                    pass
+            if uid == user_id and (keep_token is None or self.tokens.get(ws) != keep_token):
+                await self._close(ws)
+
+    async def drop_token(self, token: str):
+        """Ferme les connexions temps réel d'une session (déconnexion)."""
+        for ws, t in list(self.tokens.items()):
+            if t == token:
+                await self._close(ws)
 
 
 hub = EventHub()

@@ -18,7 +18,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 # Pilotes bloquants (bases de données, smtplib…) : fils dédiés, pour qu'un serveur qui ne répond plus
 # n'occupe pas les fils partagés du programme (connexion des utilisateurs, résolution de noms…).
-_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="sonde")
+_POOL_SIZE = 16
+_POOL = ThreadPoolExecutor(max_workers=_POOL_SIZE, thread_name_prefix="sonde")
+# une place est rendue quand le fil se termine vraiment (un pilote bloqué la garde) : une sonde ne
+# démarre que si un fil est libre, et son délai ne court qu'à partir de là
+_SLOTS = asyncio.Semaphore(_POOL_SIZE)
 
 # --------------------------------------------------------------------------------- outils
 def _ms(t0: float) -> float:
@@ -70,7 +74,13 @@ def _err(e: Exception) -> str:
 
 
 async def _thread(fn, timeout: float):
-    return await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, fn), timeout + 2)
+    try:
+        await asyncio.wait_for(_SLOTS.acquire(), timeout)
+    except asyncio.TimeoutError:
+        raise TimeoutError("trop de sondes bloquées en cours") from None
+    fut = asyncio.get_running_loop().run_in_executor(_POOL, fn)
+    fut.add_done_callback(lambda _f: _SLOTS.release())
+    return await asyncio.wait_for(asyncio.shield(fut), timeout + 2)
 
 
 # ================================================================================ bases de données
