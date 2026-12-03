@@ -297,7 +297,7 @@ const TYPE_HINTS = {
 };
 
 const EMPTY = {
-  name: '', type: 'ping', target: '', device_id: null, parent_id: null, group_required: false, members: [], config: {}, notifiers: [], interval: 60, retries: 2, timeout: 2, enabled: true,
+  name: '', type: 'ping', target: '', device_id: null, parent_id: null, group_required: false, members: [], config: {}, notifiers: [], interval: 60, retries: 2, timeout: 30, enabled: true,
   wol_enabled: false, wol_mac: '', wol_after: 3, wol_cooldown: 600, wol_max_attempts: 3,
   wol_window_start: '', wol_window_end: '',
 };
@@ -636,7 +636,7 @@ export const MonitorForm = {
           <input type="number" v-model.number="f.interval" min="10" max="86400" required>
           <span v-if="f.type === 'push'" class="hint">Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.</span></label>
         <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
-        <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="30" step="0.1" required></label>
+        <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="120" step="0.1" required></label>
       </div>
       <label class="check" style="margin-top:14px"><input type="checkbox" v-model="f.enabled"> Moniteur actif</label>
     </fieldset>

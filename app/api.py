@@ -386,7 +386,7 @@ class MonitorIn(BaseModel):
     group_required: bool = True                  # importance de ce moniteur dans son groupe
     interval: int = Field(60, ge=10, le=86400)
     retries: int = Field(2, ge=0, le=20)
-    timeout: float = Field(2, ge=0.2, le=30)
+    timeout: float = Field(30, ge=0.2, le=120)
     enabled: bool = True
     wol_enabled: bool = False
     wol_mac: str | None = None

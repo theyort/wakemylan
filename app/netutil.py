@@ -119,6 +119,7 @@ class ArpEngine:
         self._probes: dict[str, list[asyncio.Future]] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self.packets = 0
+        self._mac_checked = 0.0
 
     def start(self, iface: IfaceInfo):
         self.stop()
@@ -175,8 +176,28 @@ class ArpEngine:
                 fut.set_result((mac, now))
         self.on_sighting(ip, mac, now, oper == 1)
 
+    def _my_mac(self) -> bytes:
+        """Adresse MAC actuelle de l'interface (relue au plus une fois par seconde).
+
+        Elle peut changer sans que l'IP change : agrégation de liens (bond « active-backup » avec
+        fail_over_mac=active) qui bascule entre Ethernet et Wi-Fi, changement de carte… Émettre avec
+        l'ancienne MAC empoisonnerait le cache ARP des autres machines (box comprise) : les réponses
+        destinées au Pi partiraient vers une carte inactive et tous les moniteurs tomberaient."""
+        now = time.monotonic()
+        if now - self._mac_checked >= 1:
+            self._mac_checked = now
+            try:
+                with open(f"/sys/class/net/{self.iface.name}/address") as f:
+                    mac = f.read().strip().lower()
+                if mac and mac != self.iface.mac:
+                    log.warning("Adresse MAC de %s modifiée : %s -> %s", self.iface.name, self.iface.mac, mac)
+                    self.iface.mac = mac
+            except OSError:
+                pass
+        return mac_bytes(self.iface.mac)
+
     def _request(self, target_ip: str) -> bytes:
-        me = mac_bytes(self.iface.mac)
+        me = self._my_mac()
         eth = BROADCAST_MAC + me + struct.pack("!H", ETH_P_ARP)
         arp = struct.pack("!HHBBH", 1, 0x0800, 6, 4, 1) + me + socket.inet_aton(self.iface.ip) \
             + b"\0" * 6 + socket.inet_aton(target_ip)
@@ -230,7 +251,7 @@ class ArpEngine:
         """Paquet magique en trame Ethernet brute (EtherType 0x0842)."""
         if not self.sock:
             return False
-        me = mac_bytes(self.iface.mac)
+        me = self._my_mac()
         frame = BROADCAST_MAC + me + struct.pack("!H", ETH_P_WOL) + magic_packet(mac)
         try:
             self.sock.send(frame)

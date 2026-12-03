@@ -66,7 +66,8 @@ class Discovery:
             self.engine.stop()
             return False
         if (not self.engine.running or self.iface is None
-                or (info.name, info.ip, info.prefix) != (self.iface.name, self.iface.ip, self.iface.prefix)):
+                or (info.name, info.mac, info.ip, info.prefix)
+                != (self.iface.name, self.iface.mac, self.iface.ip, self.iface.prefix)):
             try:
                 self.engine.start(info)
             except PermissionError:

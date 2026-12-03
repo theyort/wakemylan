@@ -4,6 +4,16 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.12.1 — 3 décembre 2026
+- **Correctif important : moniteurs bloqués hors ligne après une coupure réseau** quand l'adresse
+  MAC du Pi change sans que son IP change (agrégation de liens Ethernet + Wi-Fi en mode
+  « active-backup », changement de carte…). Le moteur ARP continuait d'émettre avec l'ancienne
+  MAC et empoisonnait le cache ARP de la box et des machines : leurs réponses partaient vers la
+  carte inactive. La MAC est désormais relue avant chaque émission (au plus une fois par seconde)
+  et un changement est signalé dans le journal.
+- Délai d'attente par défaut d'un nouveau moniteur : **30 s** (au lieu de 2 s) ; maximum porté à
+  120 s.
+
 ## 0.12.0 — 2 décembre 2026
 - **Nouvelles sondes – bases de données** : MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB, Redis.
   Sans identifiant, WakeMyLAN vérifie la poignée de main du protocole (le bon service répond, avec
