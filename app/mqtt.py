@@ -311,7 +311,9 @@ class MqttBridge:
             "command_topic": f"{self.base}/scan", "payload_press": "PRESS"}
 
         types = {"ping": "Ping", "arp": "ARP", "tcp": "TCP", "http": "HTTP(S)", "dns": "DNS",
-                 "group": self.t("Groupe (service)")}
+                 "group": self.t("Groupe (service)"), "push": "Push HTTP", "mysql": "MariaDB / MySQL",
+                 "mssql": "SQL Server", "mongodb": "MongoDB", "postgres": "PostgreSQL", "redis": "Redis",
+                 "mqtt": "MQTT", "ntp": "NTP", "smtp": "SMTP", "imap": "IMAP", "pop": "POP3"}
         for m in await db.all("SELECT id, name, type, wol_mac FROM monitors"):
             mid = m["id"]
             dev = {"identifiers": [f"{NODE}_mon_{mid}"], "name": m["name"], "manufacturer": "WakeMyLAN",

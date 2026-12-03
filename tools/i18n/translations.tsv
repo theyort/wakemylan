@@ -871,7 +871,7 @@ La machine surveillée appelle ce lien régulièrement. Sans appel pendant	The m
 La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).	The monitored machine sends its own heartbeat by calling a secret link (curl, PowerShell…).	Der überwachte Rechner sendet selbst einen Heartbeat, indem er einen geheimen Link aufruft (curl, PowerShell…).	La macchina monitorata invia da sé un battito chiamando un link segreto (curl, PowerShell…).	La máquina supervisada envía su propio latido llamando a un enlace secreto (curl, PowerShell…).
 Le port Syslog doit être entre 1 et 65535	The Syslog port must be between 1 and 65535	Der Syslog-Port muss zwischen 1 und 65535 liegen	La porta Syslog deve essere tra 1 e 65535	El puerto Syslog debe estar entre 1 y 65535
 Lien inconnu	Unknown link	Unbekannter Link	Link sconosciuto	Enlace desconocido
-Lien webhook	Webhook link	Webhook-Link	Link webhook	Enlace webhook
+Lien Push HTTP	Push HTTP link	Push-HTTP-Link	Link Push HTTP	Enlace Push HTTP
 Lien à appeler (GET ou POST)	Link to call (GET or POST)	Aufzurufender Link (GET oder POST)	Link da chiamare (GET o POST)	Enlace a llamar (GET o POST)
 Linux / macOS	Linux / macOS	Linux / macOS	Linux / macOS	Linux / macOS
 Masquer les rafraîchissements automatiques	Hide automatic refreshes	Automatische Aktualisierungen ausblenden	Nascondi gli aggiornamenti automatici	Ocultar las actualizaciones automáticas
@@ -897,7 +897,7 @@ Renseignez l'adresse du serveur Syslog	Enter the Syslog server address	Geben Sie
 Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.	Return to the automatic layout? Positions chosen with the mouse will be forgotten.	Zur automatischen Anordnung zurückkehren? Mit der Maus gewählte Positionen gehen verloren.	Tornare alla disposizione automatica? Le posizioni scelte con il mouse saranno dimenticate.	¿Volver a la disposición automática? Se olvidarán las posiciones elegidas con el ratón.
 Schéma	Diagram	Plan	Schema	Esquema
 Signaler un problème	Report a problem	Problem melden	Segnala un problema	Notificar un problema
-Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.	Sent: the application log and the audit trail (sign-ins, failures, MFA, accounts, settings, backups). Secret link tokens (webhooks, status pages) are always masked.	Gesendet werden: das Anwendungsprotokoll und das Audit (Anmeldungen, Fehlschläge, MFA, Konten, Einstellungen, Sicherungen). Geheime Link-Tokens (Webhooks, Statusseiten) werden immer maskiert.	Vengono inviati: il registro dell'applicazione e l'audit (accessi, errori, MFA, account, impostazioni, backup). I token segreti dei link (webhook, pagine di stato) sono sempre mascherati.	Se envían: el registro de la aplicación y la auditoría (conexiones, fallos, MFA, cuentas, ajustes, copias). Los tokens secretos de los enlaces (webhooks, páginas de estado) siempre se ocultan.
+Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.	Sent: the application log and the audit trail (sign-ins, failures, MFA, accounts, settings, backups). Secret link tokens (Push HTTP, status pages) are always masked.	Gesendet werden: das Anwendungsprotokoll und das Audit (Anmeldungen, Fehlschläge, MFA, Konten, Einstellungen, Sicherungen). Geheime Link-Tokens (Webhooks, Statusseiten) werden immer maskiert.	Vengono inviati: il registro dell'applicazione e l'audit (accessi, errori, MFA, account, impostazioni, backup). I token segreti dei link (webhook, pagine di stato) sono sempre mascherati.	Se envían: el registro de la aplicación y la auditoría (conexiones, fallos, MFA, cuentas, ajustes, copias). Los tokens secretos de los enlaces (Push HTTP, páginas de estado) siempre se ocultan.
 Switch	Switch	Switch	Switch	Switch
 Syslog / SIEM	Syslog / SIEM	Syslog / SIEM	Syslog / SIEM	Syslog / SIEM
 TLS (TCP chiffré)	TLS (encrypted TCP)	TLS (verschlüsseltes TCP)	TLS (TCP cifrato)	TLS (TCP cifrado)
@@ -913,7 +913,7 @@ Type d'appareil	Device type	Gerätetyp	Tipo di dispositivo	Tipo de dispositivo
 Type d'appareil inconnu	Unknown device type	Unbekannter Gerätetyp	Tipo di dispositivo sconosciuto	Tipo de dispositivo desconocido
 Téléphone	Phone	Telefon	Telefono	Teléfono
 Webhook	Webhook	Webhook	Webhook	Webhook
-Webhook (battement de cœur)	Webhook (heartbeat)	Webhook (Heartbeat)	Webhook (battito)	Webhook (latido)
+Push HTTP	Push HTTP	Push HTTP	Push HTTP	Push HTTP
 Windows	Windows	Windows	Windows	Windows
 Zoom arrière	Zoom out	Verkleinern	Riduci	Alejar
 Zoom avant	Zoom in	Vergrößern	Ingrandisci	Acercar
@@ -938,3 +938,74 @@ sources	sources	Quellen	fonti	fuentes
 ⤢ Ajuster	⤢ Fit	⤢ Einpassen	⤢ Adatta	⤢ Ajustar
 Export PNG impossible	PNG export failed	PNG-Export fehlgeschlagen	Esportazione PNG impossibile	Exportación PNG imposible
 aucun	none	keiner	nessuno	ninguno
+(Redis 6+, facultatif)	(Redis 6+, optional)	(Redis 6+, optional)	(Redis 6+, facoltativo)	(Redis 6+, opcional)
+(facultatif)	(optional)	(optional)	(facoltativo)	(opcional)
+authentifié	authenticated	authentifiziert	autenticato	autenticado
+TLS disponible	TLS available	TLS verfügbar	TLS disponibile	TLS disponible
+Base d'authentification	Authentication database	Authentifizierungsdatenbank	Database di autenticazione	Base de autenticación
+Connecté (MongoDB {0})	Connected (MongoDB {0})	Verbunden (MongoDB {0})	Connesso (MongoDB {0})	Conectado (MongoDB {0})
+Connecté au broker MQTT	Connected to the MQTT broker	Mit dem MQTT-Broker verbunden	Connesso al broker MQTT	Conectado al broker MQTT
+Connecté, requête exécutée	Connected, query executed	Verbunden, Abfrage ausgeführt	Connesso, query eseguita	Conectado, consulta ejecutada
+Connecté, requête exécutée (PostgreSQL {0})	Connected, query executed (PostgreSQL {0})	Verbunden, Abfrage ausgeführt (PostgreSQL {0})	Connesso, query eseguita (PostgreSQL {0})	Conectado, consulta ejecutada (PostgreSQL {0})
+Connecté, requête exécutée (serveur {0})	Connected, query executed (server {0})	Verbunden, Abfrage ausgeführt (Server {0})	Connesso, query eseguita (server {0})	Conectado, consulta ejecutada (servidor {0})
+Conseil : utilisez un compte dédié en lecture seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.	Tip: use a dedicated read-only account. The password is kept by WakeMyLAN and never sent back to the browser.	Tipp: Verwenden Sie ein eigenes Konto mit Lesezugriff. Das Passwort wird von WakeMyLAN gespeichert und nie an den Browser zurückgegeben.	Consiglio: usa un account dedicato in sola lettura. La password è conservata da WakeMyLAN e mai rimandata al browser.	Consejo: use una cuenta dedicada de solo lectura. WakeMyLAN guarda la contraseña y nunca la devuelve al navegador.
+Décalage maximal (ms)	Maximum offset (ms)	Maximale Abweichung (ms)	Scostamento massimo (ms)	Desfase máximo (ms)
+Décalage maximal invalide	Invalid maximum offset	Ungültige maximale Abweichung	Scostamento massimo non valido	Desfase máximo no válido
+Envoie PING (et AUTH si un mot de passe est indiqué).	Sends PING (and AUTH if a password is given).	Sendet PING (und AUTH, wenn ein Passwort angegeben ist).	Invia PING (e AUTH se è indicata una password).	Envía PING (y AUTH si se indica una contraseña).
+Exécutée avec l'identifiant indiqué ; le moniteur tombe si elle échoue.	Run with the given account; the monitor goes down if it fails.	Wird mit dem angegebenen Konto ausgeführt; schlägt sie fehl, fällt der Monitor aus.	Eseguita con l'account indicato; il monitor va in errore se fallisce.	Se ejecuta con la cuenta indicada; el monitor cae si falla.
+Hors ligne si l'horloge du serveur s'écarte davantage (0 = pas de limite).	Offline if the server clock drifts further (0 = no limit).	Offline, wenn die Serveruhr stärker abweicht (0 = keine Grenze).	Offline se l'orologio del server si discosta di più (0 = nessun limite).	Desconectado si el reloj del servidor se desvía más (0 = sin límite).
+IMAP (boîte aux lettres)	IMAP (mailbox)	IMAP (Postfach)	IMAP (casella di posta)	IMAP (buzón)
+IMAP : {0}	IMAP: {0}	IMAP: {0}	IMAP: {0}	IMAP: {0}
+IMAP répond ({0})	IMAP answers ({0})	IMAP antwortet ({0})	IMAP risponde ({0})	IMAP responde ({0})
+Interroge le serveur de temps et contrôle le décalage d'horloge.	Queries the time server and checks the clock offset.	Fragt den Zeitserver ab und prüft die Uhrabweichung.	Interroga il server dell'ora e controlla lo scostamento dell'orologio.	Consulta el servidor de hora y comprueba el desfase del reloj.
+Le port doit être entre 1 et 65535	The port must be between 1 and 65535	Der Port muss zwischen 1 und 65535 liegen	La porta deve essere tra 1 e 65535	El puerto debe estar entre 1 y 65535
+Le serveur NTP n'est pas synchronisé (strate 0)	The NTP server is not synchronised (stratum 0)	Der NTP-Server ist nicht synchronisiert (Stratum 0)	Il server NTP non è sincronizzato (strato 0)	El servidor NTP no está sincronizado (estrato 0)
+Le serveur répond mais refuse cette machine : {0}	The server answers but refuses this machine: {0}	Der Server antwortet, lehnt diesen Rechner aber ab: {0}	Il server risponde ma rifiuta questa macchina: {0}	El servidor responde pero rechaza esta máquina: {0}
+MQTT (broker)	MQTT (broker)	MQTT (Broker)	MQTT (broker)	MQTT (broker)
+MQTT : {0}	MQTT: {0}	MQTT: {0}	MQTT: {0}	MQTT: {0}
+MariaDB / MySQL : {0}	MariaDB / MySQL: {0}	MariaDB / MySQL: {0}	MariaDB / MySQL: {0}	MariaDB / MySQL: {0}
+MongoDB : {0}	MongoDB: {0}	MongoDB: {0}	MongoDB: {0}	MongoDB: {0}
+NTP (serveur de temps)	NTP (time server)	NTP (Zeitserver)	NTP (server dell'ora)	NTP (servidor de hora)
+NTP : pas de réponse	NTP: no answer	NTP: keine Antwort	NTP: nessuna risposta	NTP: sin respuesta
+POP3 (boîte aux lettres)	POP3 (mailbox)	POP3 (Postfach)	POP3 (casella di posta)	POP3 (buzón)
+POP3 : {0}	POP3: {0}	POP3: {0}	POP3: {0}	POP3: {0}
+POP3 répond ({0})	POP3 answers ({0})	POP3 antwortet ({0})	POP3 risponde ({0})	POP3 responde ({0})
+Port invalide	Invalid port	Ungültiger Port	Porta non valida	Puerto no válido
+PostgreSQL : {0}	PostgreSQL: {0}	PostgreSQL: {0}	PostgreSQL: {0}	PostgreSQL: {0}
+Redis : {0}	Redis: {0}	Redis: {0}	Redis: {0}	Redis: {0}
+Redis répond (PONG)	Redis answers (PONG)	Redis antwortet (PONG)	Redis risponde (PONG)	Redis responde (PONG)
+Redis répond (authentification requise)	Redis answers (authentication required)	Redis antwortet (Authentifizierung erforderlich)	Redis risponde (autenticazione richiesta)	Redis responde (autenticación requerida)
+Requête (facultatif)	Query (optional)	Abfrage (optional)	Query (facoltativa)	Consulta (opcional)
+Réponse NTP invalide	Invalid NTP answer	Ungültige NTP-Antwort	Risposta NTP non valida	Respuesta NTP no válida
+Réponse inattendue : ce n'est pas un serveur MariaDB / MySQL	Unexpected answer: this is not a MariaDB / MySQL server	Unerwartete Antwort: kein MariaDB-/MySQL-Server	Risposta inattesa: non è un server MariaDB / MySQL	Respuesta inesperada: no es un servidor MariaDB / MySQL
+Réponse inattendue : ce n'est pas un serveur MongoDB	Unexpected answer: this is not a MongoDB server	Unerwartete Antwort: kein MongoDB-Server	Risposta inattesa: non è un server MongoDB	Respuesta inesperada: no es un servidor MongoDB
+Réponse inattendue : ce n'est pas un serveur PostgreSQL	Unexpected answer: this is not a PostgreSQL server	Unerwartete Antwort: kein PostgreSQL-Server	Risposta inattesa: non è un server PostgreSQL	Respuesta inesperada: no es un servidor PostgreSQL
+Réponse inattendue : ce n'est pas un serveur Redis	Unexpected answer: this is not a Redis server	Unerwartete Antwort: kein Redis-Server	Risposta inattesa: non è un server Redis	Respuesta inesperada: no es un servidor Redis
+Réponse inattendue : ce n'est pas un serveur SQL Server	Unexpected answer: this is not a SQL Server	Unerwartete Antwort: kein SQL-Server	Risposta inattesa: non è un SQL Server	Respuesta inesperada: no es un SQL Server
+SMTP (envoi de courriel)	SMTP (sending mail)	SMTP (E-Mail-Versand)	SMTP (invio di posta)	SMTP (envío de correo)
+SMTP : {0}	SMTP: {0}	SMTP: {0}	SMTP: {0}	SMTP: {0}
+SMTP répond ({0})	SMTP answers ({0})	SMTP antwortet ({0})	SMTP risponde ({0})	SMTP responde ({0})
+SQL Server : {0}	SQL Server: {0}	SQL Server: {0}	SQL Server: {0}	SQL Server: {0}
+Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).	Without an account: checks that the server answers (version). With one: connects and runs a query (SELECT 1 by default).	Ohne Konto: prüft, ob der Server antwortet (Version). Mit Konto: Verbindung und Abfrage (standardmäßig SELECT 1).	Senza account: verifica che il server risponda (versione). Con account: connessione e query (SELECT 1 predefinito).	Sin cuenta: comprueba que el servidor responde (versión). Con cuenta: conexión y consulta (SELECT 1 por defecto).
+Sans identifiant : vérifie que le serveur répond. Avec : connexion authentifiée et commande ping.	Without an account: checks that the server answers. With one: authenticated connection and ping command.	Ohne Konto: prüft, ob der Server antwortet. Mit Konto: authentifizierte Verbindung und Ping-Befehl.	Senza account: verifica che il server risponda. Con account: connessione autenticata e comando ping.	Sin cuenta: comprueba que el servidor responde. Con cuenta: conexión autenticada y comando ping.
+Sans identifiant : vérifie que le serveur répond. Avec : connexion et requête (SELECT 1 par défaut).	Without an account: checks that the server answers. With one: connects and runs a query (SELECT 1 by default).	Ohne Konto: prüft, ob der Server antwortet. Mit Konto: Verbindung und Abfrage (standardmäßig SELECT 1).	Senza account: verifica che il server risponda. Con account: connessione e query (SELECT 1 predefinito).	Sin cuenta: comprueba que el servidor responde. Con cuenta: conexión y consulta (SELECT 1 por defecto).
+Se connecte au broker MQTT (identifiants et TLS en option).	Connects to the MQTT broker (credentials and TLS optional).	Verbindet sich mit dem MQTT-Broker (Zugangsdaten und TLS optional).	Si connette al broker MQTT (credenziali e TLS facoltativi).	Se conecta al broker MQTT (credenciales y TLS opcionales).
+Serveur MongoDB répond	MongoDB server answers	MongoDB-Server antwortet	Il server MongoDB risponde	El servidor MongoDB responde
+Serveur PostgreSQL répond	PostgreSQL server answers	PostgreSQL-Server antwortet	Il server PostgreSQL risponde	El servidor PostgreSQL responde
+Serveur SQL Server répond	SQL Server answers	SQL Server antwortet	SQL Server risponde	SQL Server responde
+Serveur SQL Server {0}.{1}.{2} répond	SQL Server {0}.{1}.{2} answers	SQL Server {0}.{1}.{2} antwortet	SQL Server {0}.{1}.{2} risponde	SQL Server {0}.{1}.{2} responde
+Serveur {0} répond	Server {0} answers	Server {0} antwortet	Il server {0} risponde	El servidor {0} responde
+Strate {0}, décalage {1} ms	Stratum {0}, offset {1} ms	Stratum {0}, Abweichung {1} ms	Strato {0}, scostamento {1} ms	Estrato {0}, desfase {1} ms
+Sécurité attendue : aucune, STARTTLS ou SSL/TLS	Security must be none, STARTTLS or SSL/TLS	Sicherheit: keine, STARTTLS oder SSL/TLS erwartet	Sicurezza attesa: nessuna, STARTTLS o SSL/TLS	Seguridad esperada: ninguna, STARTTLS o SSL/TLS
+Utilisateur{0}	User{0}	Benutzer{0}	Utente{0}	Usuario{0}
+Vérifie que le serveur IMAP répond, avec STARTTLS ou SSL et connexion en option.	Checks that the IMAP server answers, with optional STARTTLS or SSL and sign-in.	Prüft, ob der IMAP-Server antwortet, optional mit STARTTLS oder SSL und Anmeldung.	Verifica che il server IMAP risponda, con STARTTLS o SSL e accesso facoltativi.	Comprueba que el servidor IMAP responde, con STARTTLS o SSL e inicio de sesión opcionales.
+Vérifie que le serveur POP3 répond, avec STARTTLS ou SSL et connexion en option.	Checks that the POP3 server answers, with optional STARTTLS or SSL and sign-in.	Prüft, ob der POP3-Server antwortet, optional mit STARTTLS oder SSL und Anmeldung.	Verifica che il server POP3 risponda, con STARTTLS o SSL e accesso facoltativi.	Comprueba que el servidor POP3 responde, con STARTTLS o SSL e inicio de sesión opcionales.
+Vérifie que le serveur d'envoi répond, avec STARTTLS ou SSL et connexion en option.	Checks that the sending server answers, with optional STARTTLS or SSL and sign-in.	Prüft, ob der Versandserver antwortet, optional mit STARTTLS oder SSL und Anmeldung.	Verifica che il server di invio risponda, con STARTTLS o SSL e accesso facoltativi.	Comprueba que el servidor de envío responde, con STARTTLS o SSL e inicio de sesión opcionales.
+délai dépassé	timed out	Zeitüberschreitung	tempo scaduto	tiempo agotado
+{0} (au-delà de {1} ms)	{0} (beyond {1} ms)	{0} (über {1} ms)	{0} (oltre {1} ms)	{0} (más de {1} ms)
+Web et DNS	Web and DNS	Web und DNS	Web e DNS	Web y DNS
+Bases de données	Databases	Datenbanken	Database	Bases de datos
+Messagerie et services	Mail and services	E-Mail und Dienste	Posta e servizi	Correo y servicios
+Passif et regroupement	Passive and grouping	Passiv und Gruppierung	Passivo e raggruppamento	Pasivo y agrupación
+Sécurité	Security	Sicherheit	Sicurezza	Seguridad
+Aucune	None	Keine	Nessuna	Ninguna

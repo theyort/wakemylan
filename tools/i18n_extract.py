@@ -76,7 +76,7 @@ def template_parts(tpl):
                 name, val = m.group(2), m.group(3)
                 if val is None:
                     continue
-                if name in ("title", "placeholder", "aria-label") and is_text(val):
+                if name in ("title", "placeholder", "aria-label", "label") and is_text(val):
                     out.append(("attr", norm(val)))
                 elif name.startswith((":", "v-", "@")):
                     out.append(("expr", val))

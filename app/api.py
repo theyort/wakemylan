@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from . import __version__
 from . import access
 from . import backup, maintenance, notify
-from .checks import DNS_TYPES, clean_config as clean_check_config
+from .checks import DNS_TYPES, SECRET_CONFIG_KEYS, clean_config as clean_check_config
 from .access import ROLES, Scope, get_scope, in_marks, require_admin, require_operator
 from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
@@ -521,6 +521,11 @@ async def _monitor_full(mid: int):
         m["config"] = json.loads(m.get("config") or "{}")
     except ValueError:
         m["config"] = {}
+    # mots de passe des sondes (bases de données, messagerie…) : jamais renvoyés au navigateur
+    for k in SECRET_CONFIG_KEYS:
+        if k in m["config"]:
+            m["config"][k + "_set"] = bool(m["config"][k])
+            m["config"][k] = ""
     m["members"] = [{"id": r["id"], "required": bool(r["group_required"])} for r in await db.all(
         "SELECT id, group_required FROM monitors WHERE parent_id=? ORDER BY name COLLATE NOCASE", (mid,))] \
         if m["type"] == "group" else []
@@ -601,6 +606,12 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     _check_monitor_scope(body, scope)
     await _check_group_links(mid, body)
     old_parent = (await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,)))["parent_id"]
+    old = await db.one("SELECT type, config FROM monitors WHERE id=?", (mid,))
+    if old and old["type"] == body.type:
+        prev = json.loads(old["config"] or "{}")
+        for k in SECRET_CONFIG_KEYS:
+            if k in body.config and not body.config[k] and prev.get(k):
+                body.config[k] = prev[k]
     data = _monitor_data(body)
     data["status"] = -1
     if body.type == "push":
@@ -1593,14 +1604,14 @@ async def syslog_status():
 
 
 # =========================================================================
-# Moniteur Webhook : battements envoyés par la machine surveillée
+# Moniteur Push HTTP : battements envoyés par la machine surveillée
 # =========================================================================
 @api.post("/monitors/{mid}/push-token", dependencies=[Depends(require_operator)])
 async def regenerate_push_token(mid: int, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     """Nouveau lien : l'ancien cesse immédiatement de fonctionner."""
     await _scoped_monitor(mid, scope)
     await db.run("UPDATE monitors SET push_token=? WHERE id=? AND type='push'", (secrets.token_urlsafe(24), mid))
-    audit.info("Lien webhook du moniteur %s régénéré par « %s »", mid, user["username"])
+    audit.info("Lien Push HTTP du moniteur %s régénéré par « %s »", mid, user["username"])
     return await _monitor_full(mid)
 
 

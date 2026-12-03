@@ -26,7 +26,21 @@ CONFIG_DEFAULTS = {
     #   down_below  : en défaut si moins de down_below facultatifs répondent (0 = jamais à cause d'eux)
     #   entre les deux : partiel. Un membre obligatoire hors ligne met toujours le groupe en défaut.
     "group": {"up_min": None, "down_below": 1},
+    # bases de données : sans identifiant, poignée de main du protocole ; avec, connexion + requête
+    "mysql": {"port": 3306, "username": "", "password": "", "database": "", "query": "", "tls": False},
+    "mssql": {"port": 1433, "username": "", "password": "", "database": "", "query": ""},
+    "mongodb": {"port": 27017, "username": "", "password": "", "database": "admin", "tls": False},
+    "postgres": {"port": 5432, "username": "", "password": "", "database": "postgres", "query": "", "tls": False},
+    "redis": {"port": 6379, "username": "", "password": "", "tls": False},
+    # autres services
+    "mqtt": {"port": 1883, "username": "", "password": "", "tls": False, "verify_tls": True},
+    "ntp": {"port": 123, "max_offset_ms": 1000},
+    "smtp": {"port": 25, "security": "none", "username": "", "password": "", "verify_tls": True},
+    "imap": {"port": 143, "security": "none", "username": "", "password": "", "verify_tls": True},
+    "pop": {"port": 110, "security": "none", "username": "", "password": "", "verify_tls": True},
 }
+SERVICE_TYPES = ("mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp", "smtp", "imap", "pop")
+SECRET_CONFIG_KEYS = ("password",)        # jamais renvoyés au navigateur
 
 
 def clean_config(mtype: str, cfg: dict | None) -> dict:
@@ -38,6 +52,29 @@ def clean_config(mtype: str, cfg: dict | None) -> dict:
         n = None if cfg.get("rule") == "all" else cfg.get("min_up", 1)
         cfg = {"up_min": n, "down_below": n}
     cfg = {**base, **{k: v for k, v in (cfg or {}).items() if k in base}}
+    if mtype in SERVICE_TYPES:
+        try:
+            cfg["port"] = int(cfg["port"])
+        except (TypeError, ValueError):
+            raise ValueError("Port invalide")
+        if not 1 <= cfg["port"] <= 65535:
+            raise ValueError("Le port doit être entre 1 et 65535")
+        for k in ("username", "password", "database", "query"):
+            if k in cfg:
+                cfg[k] = str(cfg[k] or "")[:500]
+                if k != "password":
+                    cfg[k] = cfg[k].strip()
+        for k in ("tls", "verify_tls"):
+            if k in cfg:
+                cfg[k] = bool(cfg[k])
+        if "security" in cfg and cfg["security"] not in ("none", "starttls", "ssl"):
+            raise ValueError("Sécurité attendue : aucune, STARTTLS ou SSL/TLS")
+        if "max_offset_ms" in cfg:
+            try:
+                cfg["max_offset_ms"] = max(0, int(cfg["max_offset_ms"] or 0))
+            except (TypeError, ValueError):
+                raise ValueError("Décalage maximal invalide")
+        return cfg
     if mtype == "http":
         cfg["method"] = str(cfg["method"]).upper()
         if cfg["method"] not in ("GET", "HEAD", "POST"):

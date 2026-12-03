@@ -8,7 +8,8 @@ from datetime import datetime
 from icmplib import async_ping
 
 from . import maintenance, notify
-from .checks import check_dns, check_http, check_tcp, clean_config
+from .checks import SERVICE_TYPES, check_dns, check_http, check_tcp, clean_config
+from .probes import PROBES
 from .db import db
 from .discovery import discovery
 from .events import hub
@@ -26,10 +27,21 @@ MONITOR_TYPES = {
     "tcp": "Port TCP",
     "dns": "Résolution DNS",
     "group": "Groupe (service)",
-    "push": "Webhook (battement de cœur)",
+    "push": "Push HTTP",
+    "mysql": "MariaDB / MySQL",
+    "mssql": "SQL Server",
+    "mongodb": "MongoDB",
+    "postgres": "PostgreSQL",
+    "redis": "Redis",
+    "mqtt": "MQTT",
+    "ntp": "NTP",
+    "smtp": "SMTP",
+    "imap": "IMAP",
+    "pop": "POP3",
 }
 # types qui peuvent viser un appareil découvert (son IP courante)
-DEVICE_TYPES = ("ping", "arp", "tcp")
+DEVICE_TYPES = ("ping", "arp", "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
+                "smtp", "imap", "pop")
 
 
 def in_window(start: str | None, end: str | None, now: datetime | None = None) -> bool:
@@ -119,6 +131,12 @@ async def run_check(m) -> tuple[bool, float | None, str]:
         if r:
             return True, round(r[1], 2), f"Présent sur le réseau ({r[0]})"
         return False, None, f"Aucune réponse ARP ({target})"
+    if m["type"] in SERVICE_TYPES:
+        try:
+            cfg = clean_config(m["type"], json.loads(m["config"] or "{}"))
+        except ValueError as e:
+            return False, None, f"Configuration invalide : {e}"
+        return await PROBES[m["type"]](target, cfg, timeout)
     if m["type"] in ("http", "tcp", "dns"):
         try:
             cfg = clean_config(m["type"], json.loads(m["config"] or "{}"))

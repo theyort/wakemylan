@@ -102,7 +102,7 @@ export function t(key, params) {
 }
 
 // ------------------------------------------------------------------ modèles Vue
-const TRANSLATABLE_ATTRS = new Set(['title', 'placeholder', 'aria-label']);
+const TRANSLATABLE_ATTRS = new Set(['title', 'placeholder', 'aria-label', 'label']);
 const isText = s => /[A-Za-zÀ-ÿ]{2,}/.test(s);
 const escText = s => s.replace(/</g, '&lt;').replace(/\{\{/g, '{ {');
 const escAttr = s => s.replace(/"/g, '&quot;');

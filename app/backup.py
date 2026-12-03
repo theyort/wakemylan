@@ -49,6 +49,14 @@ async def export_config(include_secrets: bool = False) -> dict:
 
     settings = {k: v for k, v in db.settings.items() if include_secrets or k not in SECRET_SETTINGS}
 
+    def monitor_cfg(m):
+        cfg = json.loads(m["config"] or "{}")
+        if not include_secrets:
+            for k in ("password",):
+                if k in cfg:
+                    cfg[k] = ""
+        return cfg
+
     def notifier_cfg(n):
         cfg = json.loads(n["config"] or "{}")
         if not include_secrets:
@@ -68,7 +76,7 @@ async def export_config(include_secrets: bool = False) -> dict:
         "notifiers": [{"name": n["name"], "type": n["type"], "config": notifier_cfg(n),
                        **{k: n[k] for k in NOTIFIER_FLAGS}} for n in notifiers],
         "monitors": [{"name": m["name"], **{k: m[k] for k in MONITOR_FIELDS},
-                      "config": json.loads(m["config"] or "{}"),
+                      "config": monitor_cfg(m),
                       "device_mac": mac_of.get(m["device_id"]),
                       "group": mon_name.get(m["parent_id"]),
                       "group_required": bool(m["group_required"]),
@@ -184,9 +192,16 @@ async def import_config(data: dict) -> dict:
         # un champ absent garde sa valeur (ou la valeur par défaut de la base)
         values = {k: m[k] for k in MONITOR_FIELDS if m.get(k) is not None or k in ("target", "wol_mac",
                                                                                      "wol_window_start", "wol_window_end")}
-        values["config"] = json.dumps(m.get("config") or {})
+        cfg = dict(m.get("config") or {})
+        if m["name"].lower() in mon_id and not cfg.get("password"):
+            # export sans secrets : le mot de passe déjà enregistré pour la sonde est conservé
+            prev = await db.one("SELECT config FROM monitors WHERE id=?", (mon_id[m["name"].lower()],))
+            old_pw = json.loads(prev["config"] or "{}").get("password") if prev else None
+            if old_pw:
+                cfg["password"] = old_pw
+        values["config"] = json.dumps(cfg)
         values["device_id"] = dev_id.get((m.get("device_mac") or "").lower())
-        if not values.get("target") and not values["device_id"]:
+        if not values.get("target") and not values["device_id"] and m.get("type") not in ("group", "push"):
             continue
         if m["name"].lower() in mon_id:
             mid = mon_id[m["name"].lower()]

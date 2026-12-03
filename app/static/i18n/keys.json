@@ -8,6 +8,9 @@
  "&quot;": [
   "i18n.js"
  ],
+ "(Redis 6+, facultatif)": [
+  "monitors.js"
+ ],
  "(au lieu d'absent)": [
   "monitors.js"
  ],
@@ -15,6 +18,9 @@
   "monitors.js"
  ],
  "(défaut quand tous sont hors ligne)": [
+  "monitors.js"
+ ],
+ "(facultatif)": [
   "monitors.js"
  ],
  "(maintenance)": [
@@ -96,6 +102,9 @@
  ],
  "AUDIT": [
   "logs.js"
+ ],
+ "AUTH": [
+  "probes.py"
  ],
  "Accepter un certificat auto-signé": [
   "settings.js"
@@ -302,6 +311,7 @@
   "dashboard.js"
  ],
  "Aucune": [
+  "monitors.js",
   "settings.js"
  ],
  "Aucune adresse MAC configurée pour ce moniteur": [
@@ -366,8 +376,14 @@
  "Basculer clair / sombre": [
   "app.js"
  ],
+ "Base d": [
+  "monitors.js"
+ ],
  "Base de données": [
   "settings.js"
+ ],
+ "Bases de données": [
+  "monitors.js"
  ],
  "Battement reçu": [
   "api.py"
@@ -571,13 +587,29 @@
   "settings.js",
   "users.js"
  ],
+ "Connecté (MongoDB {0})": [
+  "probes.py"
+ ],
+ "Connecté au broker MQTT": [
+  "probes.py"
+ ],
  "Connecté en tant que": [
   "settings.js"
+ ],
+ "Connecté, requête exécutée": [
+  "probes.py"
+ ],
+ "Connecté, requête exécutée (PostgreSQL {0})": [
+  "probes.py"
+ ],
+ "Connecté, requête exécutée (serveur {0})": [
+  "probes.py"
  ],
  "Connexion MQTT impossible : {0}": [
   "api.py"
  ],
  "Connexion chiffrée (TLS)": [
+  "monitors.js",
   "settings.js"
  ],
  "Connexion impossible : {0}": [
@@ -591,6 +623,9 @@
  ],
  "Connexion réussie en {0} ms.": [
   "settings.js"
+ ],
+ "Conseil : utilisez un compte dédié en lecture seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.": [
+  "monitors.js"
  ],
  "Conservation des données": [
   "settings.js"
@@ -740,6 +775,12 @@
  "Début": [
   "maintenances.js"
  ],
+ "Décalage maximal (ms)": [
+  "monitors.js"
+ ],
+ "Décalage maximal invalide": [
+  "checks.py"
+ ],
  "Déclenchement": [
   "monitors.js"
  ],
@@ -864,6 +905,9 @@
  "Envoi Syslog impossible : {0}": [
   "api.py"
  ],
+ "Envoie PING (et AUTH si un mot de passe est indiqué).": [
+  "monitors.js"
+ ],
  "Envoi…": [
   "notifications.js",
   "settings.js"
@@ -937,6 +981,9 @@
  ],
  "Export PNG impossible": [
   "diagram.js"
+ ],
+ "Exécutée avec l'identifiant indiqué ; le moniteur tombe si elle échoue.": [
+  "monitors.js"
  ],
  "Fabricant": [
   "devices.js"
@@ -1087,11 +1134,28 @@
  "Hors ligne si aucune réponse ne contient ce texte.": [
   "monitors.js"
  ],
+ "Hors ligne si l'horloge du serveur s'écarte davantage (0 = pas de limite).": [
+  "monitors.js"
+ ],
  "Hors ligne si le mot-clé est": [
   "monitors.js"
  ],
  "Hors service": [
   "status.html"
+ ],
+ "IMAP": [
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "IMAP (boîte aux lettres)": [
+  "monitors.js"
+ ],
+ "IMAP : {0}": [
+  "probes.py"
+ ],
+ "IMAP répond ({0})": [
+  "probes.py"
  ],
  "INFO": [
   "config.py",
@@ -1191,6 +1255,9 @@
  ],
  "Interface surveillée": [
   "settings.js"
+ ],
+ "Interroge le serveur de temps et contrôle le décalage d'horloge.": [
+  "monitors.js"
  ],
  "Intervalle (s)": [
   "monitors.js"
@@ -1340,11 +1407,20 @@
  "Le port TCP doit être entre 1 et 65535": [
   "checks.py"
  ],
+ "Le port doit être entre 1 et 65535": [
+  "checks.py"
+ ],
  "Le serveur DNS doit être une adresse IP": [
   "checks.py"
  ],
  "Le serveur DNS ne répond pas ({0})": [
   "checks.py"
+ ],
+ "Le serveur NTP n'est pas synchronisé (strate 0)": [
+  "probes.py"
+ ],
+ "Le serveur répond mais refuse cette machine : {0}": [
+  "probes.py"
  ],
  "Le seuil « en défaut » ne peut pas dépasser le seuil « en ligne »": [
   "checks.py"
@@ -1369,6 +1445,9 @@
  "Les voir": [
   "groups.js"
  ],
+ "Lien Push HTTP": [
+  "monitors.js"
+ ],
  "Lien copié": [
   "statuspages.js"
  ],
@@ -1377,9 +1456,6 @@
  ],
  "Lien sélectionné : Ctrl+C pour le copier": [
   "statuspages.js"
- ],
- "Lien webhook": [
-  "monitors.js"
  ],
  "Lien à appeler (GET ou POST)": [
   "monitors.js"
@@ -1450,6 +1526,17 @@
  "MFA réinitialisée": [
   "users.js"
  ],
+ "MQTT": [
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "MQTT (broker)": [
+  "monitors.js"
+ ],
+ "MQTT : {0}": [
+  "probes.py"
+ ],
  "MX": [
   "checks.py",
   "monitors.js"
@@ -1492,6 +1579,15 @@
  "Mar": [
   "maintenances.js"
  ],
+ "MariaDB / MySQL": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "MariaDB / MySQL : {0}": [
+  "probes.py"
+ ],
  "Marquer les {0} appareils non reconnus comme connus ?": [
   "devices.js"
  ],
@@ -1518,6 +1614,9 @@
  ],
  "Message de test envoyé : vérifiez sa réception sur le serveur.": [
   "settings.js"
+ ],
+ "Messagerie et services": [
+  "monitors.js"
  ],
  "Mis à jour le {0}": [
   "status.html"
@@ -1552,6 +1651,15 @@
  "Mon compte": [
   "app.js",
   "settings.js"
+ ],
+ "MongoDB": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "MongoDB : {0}": [
+  "probes.py"
  ],
  "Moniteur": [
   "mqtt.py"
@@ -1590,6 +1698,7 @@
  ],
  "Mot de passe": [
   "auth.js",
+  "monitors.js",
   "notifications.js",
   "settings.js",
   "users.js"
@@ -1625,9 +1734,23 @@
  "NAS": [
   "diagram.js"
  ],
+ "NOAUTH": [
+  "probes.py"
+ ],
  "NS": [
   "checks.py",
   "monitors.js"
+ ],
+ "NTP": [
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "NTP (serveur de temps)": [
+  "monitors.js"
+ ],
+ "NTP : pas de réponse": [
+  "probes.py"
  ],
  "NULL": [
   "access.py"
@@ -1761,6 +1884,23 @@
   "main.py",
   "map.js"
  ],
+ "PING": [
+  "probes.py"
+ ],
+ "POP3": [
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "POP3 (boîte aux lettres)": [
+  "monitors.js"
+ ],
+ "POP3 : {0}": [
+  "probes.py"
+ ],
+ "POP3 répond ({0})": [
+  "probes.py"
+ ],
  "PORT": [
   "config.py"
  ],
@@ -1846,6 +1986,9 @@
  "Passerelle": [
   "settings.js"
  ],
+ "Passif et regroupement": [
+  "monitors.js"
+ ],
  "Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.": [
   "maintenances.js"
  ],
@@ -1902,6 +2045,9 @@
  "Port TCP invalide": [
   "checks.py"
  ],
+ "Port invalide": [
+  "checks.py"
+ ],
  "Port {0} : délai dépassé": [
   "checks.py"
  ],
@@ -1913,6 +2059,15 @@
  ],
  "Portable": [
   "diagram.js"
+ ],
+ "PostgreSQL": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "PostgreSQL : {0}": [
+  "probes.py"
  ],
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
@@ -1960,6 +2115,12 @@
  "Publier vers Home Assistant par MQTT (auto-découverte)": [
   "settings.js"
  ],
+ "Push HTTP": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
  "Pushover": [
   "notifications.js",
   "notify.py"
@@ -1996,6 +2157,21 @@
  "Reconnexion…": [
   "app.js"
  ],
+ "Redis": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "Redis : {0}": [
+  "probes.py"
+ ],
+ "Redis répond (PONG)": [
+  "probes.py"
+ ],
+ "Redis répond (authentification requise)": [
+  "probes.py"
+ ],
  "Relancer la résolution des noms": [
   "settings.js"
  ],
@@ -2010,6 +2186,9 @@
  ],
  "Replier": [
   "map.js",
+  "monitors.js"
+ ],
+ "Requête (facultatif)": [
   "monitors.js"
  ],
  "Retirer": [
@@ -2030,15 +2209,34 @@
  "Répond au ping ({0})": [
   "monitors.py"
  ],
+ "Réponse NTP invalide": [
+  "probes.py"
+ ],
  "Réponse actuelle": [
   "monitors.js"
  ],
  "Réponse attendue (facultatif)": [
   "monitors.js"
  ],
+ "Réponse inattendue : ce n'est pas un serveur MariaDB / MySQL": [
+  "probes.py"
+ ],
+ "Réponse inattendue : ce n'est pas un serveur MongoDB": [
+  "probes.py"
+ ],
+ "Réponse inattendue : ce n'est pas un serveur PostgreSQL": [
+  "probes.py"
+ ],
+ "Réponse inattendue : ce n'est pas un serveur Redis": [
+  "probes.py"
+ ],
+ "Réponse inattendue : ce n'est pas un serveur SQL Server": [
+  "probes.py"
+ ],
  "Réseau": [
   "dashboard.js",
-  "devices.js"
+  "devices.js",
+  "monitors.js"
  ],
  "Résolution DNS": [
   "monitors.js",
@@ -2102,12 +2300,44 @@
  "S'applique à votre compte, sur tous vos appareils.": [
   "settings.js"
  ],
+ "SELECT 1": [
+  "monitors.js"
+ ],
+ "SMTP": [
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "SMTP (envoi de courriel)": [
+  "monitors.js"
+ ],
+ "SMTP : {0}": [
+  "probes.py"
+ ],
+ "SMTP répond ({0})": [
+  "probes.py"
+ ],
  "SOA": [
   "checks.py",
   "monitors.js"
  ],
+ "SQL Server": [
+  "monitors.js",
+  "monitors.py",
+  "mqtt.py",
+  "store.js"
+ ],
+ "SQL Server : {0}": [
+  "probes.py"
+ ],
  "SRV": [
   "checks.py",
+  "monitors.js"
+ ],
+ "SSL / TLS": [
+  "monitors.js"
+ ],
+ "STARTTLS": [
   "monitors.js"
  ],
  "Saisie manuelle": [
@@ -2128,6 +2358,15 @@
   "devices.js",
   "map.js"
  ],
+ "Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).": [
+  "monitors.js"
+ ],
+ "Sans identifiant : vérifie que le serveur répond. Avec : connexion authentifiée et commande ping.": [
+  "monitors.js"
+ ],
+ "Sans identifiant : vérifie que le serveur répond. Avec : connexion et requête (SELECT 1 par défaut).": [
+  "monitors.js"
+ ],
  "Sauvegarde": [
   "settings.js"
  ],
@@ -2147,6 +2386,9 @@
  "Schéma": [
   "map.js"
  ],
+ "Se connecte au broker MQTT (identifiants et TLS en option).": [
+  "monitors.js"
+ ],
  "Se connecter": [
   "auth.js"
  ],
@@ -2163,6 +2405,21 @@
  ],
  "Serveur DNS (facultatif)": [
   "monitors.js"
+ ],
+ "Serveur MongoDB répond": [
+  "probes.py"
+ ],
+ "Serveur PostgreSQL répond": [
+  "probes.py"
+ ],
+ "Serveur SQL Server répond": [
+  "probes.py"
+ ],
+ "Serveur SQL Server {0}.{1}.{2} répond": [
+  "probes.py"
+ ],
+ "Serveur {0} répond": [
+  "probes.py"
  ],
  "Service": [
   "notifications.js"
@@ -2200,8 +2457,11 @@
  "Son (facultatif)": [
   "notifications.js"
  ],
- "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.": [
+ "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.": [
   "settings.js"
+ ],
+ "Strate {0}, décalage {1} ms": [
+  "probes.py"
  ],
  "Suivre les redirections": [
   "monitors.js"
@@ -2263,7 +2523,11 @@
   "settings.js"
  ],
  "Sécurité": [
+  "monitors.js",
   "settings.js"
+ ],
+ "Sécurité attendue : aucune, STARTTLS ou SSL/TLS": [
+  "checks.py"
  ],
  "TCP": [
   "mqtt.py",
@@ -2487,6 +2751,9 @@
  "Utilisateurs": [
   "users.js"
  ],
+ "Utilisateur{0}": [
+  "monitors.js"
+ ],
  "Utiliser le code de l'application": [
   "auth.js"
  ],
@@ -2556,6 +2823,15 @@
  "Vérifie qu'une page web répond avec le bon code, et éventuellement contient un mot-clé.": [
   "monitors.js"
  ],
+ "Vérifie que le serveur IMAP répond, avec STARTTLS ou SSL et connexion en option.": [
+  "monitors.js"
+ ],
+ "Vérifie que le serveur POP3 répond, avec STARTTLS ou SSL et connexion en option.": [
+  "monitors.js"
+ ],
+ "Vérifie que le serveur d'envoi répond, avec STARTTLS ou SSL et connexion en option.": [
+  "monitors.js"
+ ],
  "Vérifier le certificat TLS": [
   "monitors.js",
   "settings.js"
@@ -2595,12 +2871,8 @@
  "Watchdog Wake-on-LAN actif": [
   "dashboard.js"
  ],
- "Webhook": [
-  "store.js"
- ],
- "Webhook (battement de cœur)": [
-  "monitors.js",
-  "monitors.py"
+ "Web et DNS": [
+  "monitors.js"
  ],
  "Windows": [
   "monitors.js"
@@ -2671,6 +2943,9 @@
  "authentification refusée (token / identifiants)": [
   "influx.py"
  ],
+ "authentifié": [
+  "probes.py"
+ ],
  "bucket, base ou organisation introuvable (ou mauvaise version d'InfluxDB)": [
   "influx.py"
  ],
@@ -2702,7 +2977,8 @@
   "settings.js"
  ],
  "connexion refusée": [
-  "checks.py"
+  "checks.py",
+  "probes.py"
  ],
  "créés": [
   "backup.py"
@@ -2756,6 +3032,9 @@
  ],
  "dégradé": [
   "extra"
+ ],
+ "délai dépassé": [
+  "probes.py"
  ],
  "désactivé": [
   "monitors.js",
@@ -3131,6 +3410,9 @@
  "{0} (MAC aléatoire)": [
   "extra"
  ],
+ "{0} (au-delà de {1} ms)": [
+  "probes.py"
+ ],
  "{0} (avant de renoncer jusqu'au prochain retour en ligne)": [
   "monitors.js"
  ],
@@ -3285,6 +3567,7 @@
   "settings.js"
  ],
  "•••••••• (enregistré, laisser vide pour le garder)": [
+  "monitors.js",
   "settings.js"
  ],
  "← Retour": [

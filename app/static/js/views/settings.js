@@ -216,7 +216,7 @@ export default {
               · {{ syslog.sent }} message(s) envoyé(s)<template v-if="syslog.queued"> · {{ syslog.queued }} en attente</template><template v-if="syslog.dropped"> · {{ syslog.dropped }} perdu(s)</template>
             </div>
             <p class="muted small" style="margin:0">Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes,
-              paramètres, sauvegardes). Les jetons secrets des liens (webhooks, pages de statut) sont toujours masqués.</p>
+              paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.</p>
           </template>
         </div>
       </fieldset>

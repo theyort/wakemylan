@@ -9,7 +9,9 @@ Pensé pour tourner sur un Raspberry Pi.
 - **Découverte du réseau** (façon NetAlertX) : scan ARP actif et écoute passive, fabricant,
   nom d'hôte, MAC aléatoires, plusieurs IP par machine, historique, alerte « nouvel appareil ».
 - **Moniteurs** (façon Uptime Kuma) : ping, présence ARP, port TCP, HTTP(S) (codes, mot-clé, TLS),
-  DNS ; disponibilité 24 h / 7 j / 30 j, graphiques.
+  DNS, Push HTTP (battement envoyé par la machine) ; bases de données MariaDB / MySQL, PostgreSQL,
+  SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT, NTP ; disponibilité 24 h / 7 j /
+  30 j, graphiques.
 - **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
   en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.

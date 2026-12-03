@@ -4,6 +4,25 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.12.0 — 2 décembre 2026
+- **Nouvelles sondes – bases de données** : MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB, Redis.
+  Sans identifiant, WakeMyLAN vérifie la poignée de main du protocole (le bon service répond, avec
+  sa version quand elle est annoncée) ; avec un identifiant, il se connecte et exécute une requête
+  (`SELECT 1` par défaut, ou celle indiquée ; commande `ping` pour MongoDB, `AUTH` + `PING` pour
+  Redis). TLS en option.
+- **Nouvelles sondes – services** : SMTP, IMAP, POP3 (aucune sécurité, STARTTLS ou SSL/TLS, port
+  usuel proposé automatiquement, connexion en option), MQTT (connexion au broker, identifiants et
+  TLS en option), NTP (strate et décalage d'horloge, seuil de décalage réglable).
+- Les mots de passe des sondes ne sont jamais renvoyés au navigateur (champ laissé vide = mot de
+  passe conservé) ni inclus dans un export sans secrets ; un import les conserve.
+- **« Webhook » devient « Push HTTP »**.
+- **Menu du type de sonde organisé en sections** : Réseau, Web et DNS, Bases de données,
+  Messagerie et services, Passif et regroupement.
+- Home Assistant : nom de modèle des nouvelles sondes. Nouvelles dépendances : PyMySQL,
+  python-tds, pymongo, pg8000 (pilotes en Python pur ou avec paquets prêts pour ARM).
+- Outil `tools/check_templates.py` : détecte dans les modèles Vue les apostrophes mal échappées
+  (qui empêchent l'affichage d'une page).
+
 ## 0.11.0 — 2 décembre 2026
 - **Journal en temps réel** (menu « Journal », administrateurs) : requêtes HTTP (méthode, chemin,
   code, durée, client, utilisateur), journaux de l'application et **audit** (connexions, échecs,

@@ -204,7 +204,7 @@ export const MonitorDetail = {
     </div>
 
     <div v-if="m.type === 'push' && m.push_token" class="card" style="margin-bottom:16px">
-      <div class="card-head"><h2>Lien webhook</h2>
+      <div class="card-head"><h2>Lien Push HTTP</h2>
         <span class="muted small" style="margin-left:auto">{{ m.last_push ? 'dernier battement ' + ago(m.last_push) : 'en attente du premier battement' }}</span></div>
       <div class="card-pad"><push-help :m="m" @updated="full = $event"></push-help></div>
     </div>
@@ -258,10 +258,35 @@ const CONFIG_DEFAULTS = {
   tcp: { port: 22 },
   dns: { server: '', rtype: 'A', expected: '' },
   group: { up_min: null, down_below: 1 },
+  mysql: { port: 3306, username: '', password: '', database: '', query: '', tls: false },
+  mssql: { port: 1433, username: '', password: '', database: '', query: '' },
+  mongodb: { port: 27017, username: '', password: '', database: 'admin', tls: false },
+  postgres: { port: 5432, username: '', password: '', database: 'postgres', query: '', tls: false },
+  redis: { port: 6379, username: '', password: '', tls: false },
+  mqtt: { port: 1883, username: '', password: '', tls: false, verify_tls: true },
+  ntp: { port: 123, max_offset_ms: 1000 },
+  smtp: { port: 25, security: 'none', username: '', password: '', verify_tls: true },
+  imap: { port: 143, security: 'none', username: '', password: '', verify_tls: true },
+  pop: { port: 110, security: 'none', username: '', password: '', verify_tls: true },
 };
-const DEVICE_TYPES = ['ping', 'arp', 'tcp'];
+const SERVICE_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres', 'redis', 'mqtt', 'ntp', 'smtp', 'imap', 'pop'];
+const DB_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres'];
+const MAIL_TYPES = ['smtp', 'imap', 'pop'];
+// ports usuels selon la sécurité (changés automatiquement si le port n'a pas été personnalisé)
+const MAIL_PORTS = { smtp: { none: 25, starttls: 587, ssl: 465 }, imap: { none: 143, starttls: 143, ssl: 993 }, pop: { none: 110, starttls: 110, ssl: 995 } };
+const DEVICE_TYPES = ['ping', 'arp', 'tcp', ...SERVICE_TYPES];
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
 const TYPE_HINTS = {
+  mysql: 'Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).',
+  postgres: 'Sans identifiant : vérifie que le serveur répond. Avec : connexion et requête (SELECT 1 par défaut).',
+  mssql: 'Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).',
+  mongodb: 'Sans identifiant : vérifie que le serveur répond. Avec : connexion authentifiée et commande ping.',
+  redis: 'Envoie PING (et AUTH si un mot de passe est indiqué).',
+  smtp: 'Vérifie que le serveur d\'envoi répond, avec STARTTLS ou SSL et connexion en option.',
+  imap: 'Vérifie que le serveur IMAP répond, avec STARTTLS ou SSL et connexion en option.',
+  pop: 'Vérifie que le serveur POP3 répond, avec STARTTLS ou SSL et connexion en option.',
+  mqtt: 'Se connecte au broker MQTT (identifiants et TLS en option).',
+  ntp: 'Interroge le serveur de temps et contrôle le décalage d\'horloge.',
   push: 'La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).',
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
@@ -281,7 +306,7 @@ export const MonitorForm = {
   components: { PushHelp },
   props: ['id'],
   data: () => ({ f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false,
-                 notifiers: [], DNS_TYPES, TYPE_HINTS }),
+                 notifiers: [], DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
     device() { return store.devices[this.f.device_id]; },
@@ -333,7 +358,9 @@ export const MonitorForm = {
     'f.type'(t, old) {
       if (t === 'group' && !this.id && old) this.f.retries = 0;     // les membres ont déjà leurs propres essais
       const def = CONFIG_DEFAULTS[t] || {};
-      this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, this.f.config?.[k] ?? def[k]]));
+      // le port, la base et la sécurité sont propres à chaque service : on reprend les valeurs par défaut
+      const own = old && old !== t ? ['port', 'database', 'query', 'security', 'password_set'] : [];
+      this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, own.includes(k) ? def[k] : (this.f.config?.[k] ?? def[k])]));
     },
     'f.device_id'(id, old) {
       const d = store.devices[id];
@@ -366,6 +393,10 @@ export const MonitorForm = {
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
     deviceLabel, can, statusOf,
+    mailPort() {
+      const ports = MAIL_PORTS[this.f.type];
+      if (ports && Object.values(ports).includes(this.f.config.port)) this.f.config.port = ports[this.f.config.security];
+    },
     member(id) { return this.f.members.find(x => x.id === id); },
     toggleMember(id, on) {
       if (on && !this.member(id)) this.f.members.push({ id, required: false });
@@ -416,13 +447,33 @@ export const MonitorForm = {
       <div class="form">
         <label class="field"><span>Type de vérification</span>
           <select v-model="f.type">
-            <option value="ping">Ping (ICMP)</option>
-            <option value="arp">Présence ARP</option>
-            <option value="tcp">Port TCP</option>
-            <option v-if="!restricted" value="http">HTTP(S)</option>
-            <option v-if="!restricted" value="dns">Résolution DNS</option>
-            <option v-if="!restricted" value="group">Groupe (service)</option>
-            <option v-if="!restricted" value="push">Webhook (battement de cœur)</option>
+            <optgroup label="Réseau">
+              <option value="ping">Ping (ICMP)</option>
+              <option value="arp">Présence ARP</option>
+              <option value="tcp">Port TCP</option>
+            </optgroup>
+            <optgroup v-if="!restricted" label="Web et DNS">
+              <option value="http">HTTP(S)</option>
+              <option value="dns">Résolution DNS</option>
+            </optgroup>
+            <optgroup label="Bases de données">
+              <option value="mysql">MariaDB / MySQL</option>
+              <option value="postgres">PostgreSQL</option>
+              <option value="mssql">SQL Server</option>
+              <option value="mongodb">MongoDB</option>
+              <option value="redis">Redis</option>
+            </optgroup>
+            <optgroup label="Messagerie et services">
+              <option value="smtp">SMTP (envoi de courriel)</option>
+              <option value="imap">IMAP (boîte aux lettres)</option>
+              <option value="pop">POP3 (boîte aux lettres)</option>
+              <option value="mqtt">MQTT (broker)</option>
+              <option value="ntp">NTP (serveur de temps)</option>
+            </optgroup>
+            <optgroup v-if="!restricted" label="Passif et regroupement">
+              <option value="push">Push HTTP</option>
+              <option value="group">Groupe (service)</option>
+            </optgroup>
           </select>
           <span class="hint">{{ TYPE_HINTS[f.type] }}</span></label>
 
@@ -534,6 +585,36 @@ export const MonitorForm = {
               <button type="button" class="chip" :class="{ active: !f.group_required }" @click="f.group_required = false">Facultatif</button>
             </div></div>
         </div>
+
+        <template v-if="SERVICE_TYPES.includes(f.type)">
+          <div class="form-grid">
+            <label class="field"><span>Port</span><input type="number" v-model.number="f.config.port" min="1" max="65535" required></label>
+            <label v-if="MAIL_TYPES.includes(f.type)" class="field"><span>Sécurité</span>
+              <select v-model="f.config.security" @change="mailPort">
+                <option value="none">Aucune</option><option value="starttls">STARTTLS</option><option value="ssl">SSL / TLS</option>
+              </select></label>
+            <label v-if="f.type === 'ntp'" class="field"><span>Décalage maximal (ms)</span>
+              <input type="number" v-model.number="f.config.max_offset_ms" min="0">
+              <span class="hint">Hors ligne si l'horloge du serveur s'écarte davantage (0 = pas de limite).</span></label>
+            <template v-if="f.type !== 'ntp'">
+              <label class="field"><span>Utilisateur{{ f.type === 'redis' ? ' (Redis 6+, facultatif)' : ' (facultatif)' }}</span>
+                <input type="text" v-model="f.config.username" autocomplete="off"></label>
+              <label class="field"><span>Mot de passe</span>
+                <input type="password" v-model="f.config.password" autocomplete="new-password"
+                       :placeholder="f.config.password_set ? '•••••••• (enregistré, laisser vide pour le garder)' : 'facultatif'"></label>
+            </template>
+            <label v-if="DB_TYPES.includes(f.type)" class="field"><span>{{ f.type === 'mongodb' ? 'Base d\\'authentification' : 'Base de données' }}</span>
+              <input type="text" v-model="f.config.database" :placeholder="f.type === 'mongodb' ? 'admin' : 'facultatif'"></label>
+            <label v-if="'query' in f.config" class="field"><span>Requête (facultatif)</span>
+              <input type="text" class="mono" v-model="f.config.query" placeholder="SELECT 1">
+              <span class="hint">Exécutée avec l'identifiant indiqué ; le moniteur tombe si elle échoue.</span></label>
+          </div>
+          <label v-if="'tls' in f.config" class="check"><input type="checkbox" v-model="f.config.tls"> Connexion chiffrée (TLS)</label>
+          <label v-if="'verify_tls' in f.config && (MAIL_TYPES.includes(f.type) ? f.config.security !== 'none' : f.config.tls)" class="check">
+            <input type="checkbox" v-model="f.config.verify_tls"> Vérifier le certificat TLS</label>
+          <p v-if="DB_TYPES.includes(f.type) || MAIL_TYPES.includes(f.type)" class="note">Conseil : utilisez un compte dédié en lecture
+            seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.</p>
+        </template>
 
         <div v-if="f.type === 'dns'" class="form-grid">
           <label class="field"><span>Type d'enregistrement</span>
