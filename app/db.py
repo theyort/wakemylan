@@ -212,6 +212,12 @@ MIGRATIONS = [
     ("devices", "map_x", "REAL", None),
     ("devices", "map_y", "REAL", None),
     ("monitors", "last_push", "REAL", None),
+    # pages de statut personnalisables : période d'observation, largeur, taille et graphique de chaque bloc
+    ("status_pages", "period_days", "INTEGER NOT NULL DEFAULT 90", None),
+    ("status_pages", "page_width", "TEXT NOT NULL DEFAULT 'normal'", None),
+    ("status_page_monitors", "w", "INTEGER NOT NULL DEFAULT 12", None),
+    ("status_page_monitors", "h", "INTEGER NOT NULL DEFAULT 1", None),
+    ("status_page_monitors", "show_chart", "INTEGER NOT NULL DEFAULT 0", None),
 ]
 
 

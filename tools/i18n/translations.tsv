@@ -1013,3 +1013,35 @@ Type de contenu attendu : application/json	Expected content type: application/js
 {0} — déjà utilisée : {1}	{0} — already used: {1}	{0} — bereits verwendet: {1}	{0} — già usato: {1}	{0} — ya usado: {1}
 Autre couleur…	Other colour…	Andere Farbe…	Altro colore…	Otro color…
 Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.	Colours marked with a dot are already used by another group.	Mit einem Punkt markierte Farben werden bereits von einer anderen Gruppe verwendet.	I colori segnati con un punto sono già usati da un altro gruppo.	Los colores marcados con un punto ya los usa otro grupo.
+24 heures	24 hours	24 Stunden	24 ore	24 horas
+7 jours	7 days	7 Tage	7 giorni	7 días
+30 jours	30 days	30 Tage	30 giorni	30 días
+90 jours	90 days	90 Tage	90 giorni	90 días
+Afficher le dernier temps de réponse	Show the latest response time	Letzte Antwortzeit anzeigen	Mostra l'ultimo tempo di risposta	Mostrar el último tiempo de respuesta
+Ajoutez des moniteurs pour composer la page.	Add monitors to build the page.	Fügen Sie Monitore hinzu, um die Seite zu gestalten.	Aggiungi monitor per comporre la pagina.	Añada monitores para componer la página.
+Courbe du temps de réponse sur la période	Response time curve over the period	Antwortzeitkurve über den Zeitraum	Curva del tempo di risposta sul periodo	Curva del tiempo de respuesta en el periodo
+Disposition	Layout	Anordnung	Disposizione	Disposición
+Durée d'observation	Observation period	Beobachtungszeitraum	Periodo di osservazione	Periodo de observación
+Glisser pour déplacer	Drag to move	Zum Verschieben ziehen	Trascina per spostare	Arrastrar para mover
+Glissez la poignée ⋮⋮ pour déplacer un bloc, tirez son coin inférieur droit pour le redimensionner (largeur en douzièmes de page, hauteur en rangées). Le nom public peut être modifié directement.	Drag the ⋮⋮ handle to move a block, pull its bottom-right corner to resize it (width in twelfths of the page, height in rows). The public name can be edited directly.	Ziehen Sie den Griff ⋮⋮, um einen Block zu verschieben, und seine untere rechte Ecke, um die Größe zu ändern (Breite in Zwölfteln der Seite, Höhe in Zeilen). Der öffentliche Name kann direkt bearbeitet werden.	Trascina la maniglia ⋮⋮ per spostare un blocco, tira il suo angolo in basso a destra per ridimensionarlo (larghezza in dodicesimi di pagina, altezza in righe). Il nome pubblico si modifica direttamente.	Arrastre el asa ⋮⋮ para mover un bloque y tire de su esquina inferior derecha para cambiar su tamaño (ancho en doceavos de página, alto en filas). El nombre público se edita directamente.
+Graphique	Chart	Diagramm	Grafico	Gráfico
+Historique en barres et graphiques sur cette durée.	History bars and charts cover this period.	Verlaufsbalken und Diagramme über diesen Zeitraum.	Barre di cronologia e grafici su questo periodo.	Barras de historial y gráficos en este periodo.
+Large	Wide	Breit	Larga	Ancha
+Largeur de la page	Page width	Seitenbreite	Larghezza della pagina	Ancho de la página
+Largeur de page inconnue	Unknown page width	Unbekannte Seitenbreite	Larghezza della pagina sconosciuta	Ancho de página desconocido
+Nom public — moniteur : {0}	Public name — monitor: {0}	Öffentlicher Name — Monitor: {0}	Nome pubblico — monitor: {0}	Nombre público — monitor: {0}
+Normale	Normal	Normal	Normale	Normal
+Ouvrir la page ↗	Open the page ↗	Seite öffnen ↗	Apri la pagina ↗	Abrir la página ↗
+Pas de temps de réponse mesuré pour cette sonde sur la période	No response time measured for this probe over the period	Für diese Sonde wurde im Zeitraum keine Antwortzeit gemessen	Nessun tempo di risposta misurato per questa sonda nel periodo	No se ha medido tiempo de respuesta para esta sonda en el periodo
+Personnaliser la page	Customise the page	Seite anpassen	Personalizza la pagina	Personalizar la página
+✎ Personnaliser	✎ Customise	✎ Anpassen	✎ Personalizza	✎ Personalizar
+Période d'observation attendue : 1, 7, 30 ou 90 jours	Observation period must be 1, 7, 30 or 90 days	Beobachtungszeitraum: 1, 7, 30 oder 90 Tage erwartet	Periodo di osservazione atteso: 1, 7, 30 o 90 giorni	Periodo de observación esperado: 1, 7, 30 o 90 días
+Période inconnue	Unknown period	Unbekannter Zeitraum	Periodo sconosciuto	Periodo desconocido
+Retirer de la page	Remove from the page	Von der Seite entfernen	Rimuovi dalla pagina	Quitar de la página
+Tirer pour redimensionner	Drag to resize	Zum Ändern der Größe ziehen	Trascina per ridimensionare	Arrastrar para cambiar el tamaño
+Toute la largeur	Full width	Volle Breite	Tutta la larghezza	Todo el ancho
+il y a 24 h	24 h ago	vor 24 Std.	24 h fa	hace 24 h
+il y a 7 jours	7 days ago	vor 7 Tagen	7 giorni fa	hace 7 días
+moy. {0} ms · max {1} ms	avg {0} ms · max {1} ms	Ø {0} ms · max. {1} ms	media {0} ms · max {1} ms	media {0} ms · máx. {1} ms
+maintenant	now	jetzt	adesso	ahora
+Nom public — moniteur :	Public name — monitor:	Öffentlicher Name — Monitor:	Nome pubblico — monitor:	Nombre público — monitor:

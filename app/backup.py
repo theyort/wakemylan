@@ -86,8 +86,9 @@ async def export_config(include_secrets: bool = False) -> dict:
                           "monitors": [mon_name[l["monitor_id"]] for l in maint_links if l["maintenance_id"] == mt["id"]]}
                          for mt in maints],
         "status_pages": [{"title": p["title"], "description": p["description"], "show_latency": p["show_latency"],
-                          "enabled": p["enabled"],
-                          "monitors": [{"name": mon_name[l["monitor_id"]], "label": l["label"]}
+                          "enabled": p["enabled"], "period_days": p["period_days"], "page_width": p["page_width"],
+                          "monitors": [{"name": mon_name[l["monitor_id"]], "label": l["label"], "w": l["w"],
+                                        "h": l["h"], "show_chart": l["show_chart"]}
                                        for l in page_links if l["page_id"] == p["id"]]} for p in pages],
     }
 
@@ -249,7 +250,9 @@ async def import_config(data: dict) -> dict:
         if not p.get("title"):
             continue
         values = {"description": p.get("description"), "show_latency": int(bool(p.get("show_latency", 1))),
-                  "enabled": int(bool(p.get("enabled", 1)))}
+                  "enabled": int(bool(p.get("enabled", 1))),
+                  "period_days": p.get("period_days") if p.get("period_days") in (1, 7, 30, 90) else 90,
+                  "page_width": p.get("page_width") if p.get("page_width") in ("normal", "wide", "full") else "normal"}
         if p["title"].lower() in page_id:
             pid = page_id[p["title"].lower()]
             await db.update("status_pages", pid, values)
@@ -261,8 +264,11 @@ async def import_config(data: dict) -> dict:
         await db.run("DELETE FROM status_page_monitors WHERE page_id=?", (pid,))
         for pos, m in enumerate(p.get("monitors") or []):
             if (m.get("name") or "").lower() in mon_id:
-                await db.run("INSERT OR IGNORE INTO status_page_monitors(page_id, monitor_id, label, position) "
-                             "VALUES(?,?,?,?)", (pid, mon_id[m["name"].lower()], m.get("label"), pos))
+                size = lambda k, lo, hi, d: min(hi, max(lo, int(m.get(k) or d))) if str(m.get(k) or d).isdigit() else d
+                await db.run("INSERT OR IGNORE INTO status_page_monitors(page_id, monitor_id, label, position, w, h, "
+                             "show_chart) VALUES(?,?,?,?,?,?,?)",
+                             (pid, mon_id[m["name"].lower()], m.get("label"), pos, size("w", 3, 12, 12),
+                              size("h", 1, 8, 1), int(bool(m.get("show_chart")))))
     return stats
 
 

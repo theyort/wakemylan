@@ -1308,9 +1308,17 @@ async def delete_maintenance(mid: int, scope: Scope = Depends(get_scope)):
 # =========================================================================
 # Pages de statut (lien secret, sans connexion)
 # =========================================================================
+STATUS_PERIODS = (1, 7, 30, 90)              # jours d'observation proposés
+PAGE_WIDTHS = ("normal", "wide", "full")
+GRID_COLS, MAX_ROWS = 12, 8
+
+
 class StatusPageMonitor(BaseModel):
     id: int
     label: str | None = Field(None, max_length=100)
+    w: int = Field(GRID_COLS, ge=3, le=GRID_COLS)          # largeur en colonnes (grille de 12)
+    h: int = Field(1, ge=1, le=MAX_ROWS)                    # hauteur en rangées
+    show_chart: bool = False
 
 
 class StatusPageIn(BaseModel):
@@ -1318,20 +1326,37 @@ class StatusPageIn(BaseModel):
     description: str | None = Field(None, max_length=1000)
     show_latency: bool = True
     enabled: bool = True
+    period_days: int = 90
+    page_width: str = "normal"
     monitors: list[StatusPageMonitor] = Field(default_factory=list)
+
+    @field_validator("period_days")
+    @classmethod
+    def _period(cls, v):
+        if v not in STATUS_PERIODS:
+            raise ValueError("Période d'observation attendue : 1, 7, 30 ou 90 jours")
+        return v
+
+    @field_validator("page_width")
+    @classmethod
+    def _width(cls, v):
+        if v not in PAGE_WIDTHS:
+            raise ValueError("Largeur de page inconnue")
+        return v
 
 
 async def _status_page_full(row: dict) -> dict:
     row = dict(row)
-    row["monitors"] = await db.all(
-        "SELECT monitor_id AS id, label FROM status_page_monitors WHERE page_id=? ORDER BY position", (row["id"],))
+    row["monitors"] = [{**r, "show_chart": bool(r["show_chart"])} for r in await db.all(
+        "SELECT monitor_id AS id, label, w, h, show_chart FROM status_page_monitors WHERE page_id=? ORDER BY position",
+        (row["id"],))]
     row["path"] = f"/status/{row['token']}"
     return row
 
 
 async def _save_status_page(body: StatusPageIn, pid: int | None) -> int:
-    data = {"title": body.title, "description": body.description,
-            "show_latency": int(body.show_latency), "enabled": int(body.enabled)}
+    data = {"title": body.title, "description": body.description, "show_latency": int(body.show_latency),
+            "enabled": int(body.enabled), "period_days": body.period_days, "page_width": body.page_width}
     if pid is None:
         data.update(token=secrets.token_urlsafe(18), created_at=time.time())
         pid = await db.insert("status_pages", data)
@@ -1343,9 +1368,70 @@ async def _save_status_page(body: StatusPageIn, pid: int | None) -> int:
     for pos, m in enumerate(body.monitors):
         if m.id in valid and m.id not in seen:
             seen.add(m.id)
-            await db.run("INSERT INTO status_page_monitors(page_id, monitor_id, label, position) VALUES(?,?,?,?)",
-                         (pid, m.id, (m.label or "").strip() or None, pos))
+            await db.run("INSERT INTO status_page_monitors(page_id, monitor_id, label, position, w, h, show_chart) "
+                         "VALUES(?,?,?,?,?,?,?)",
+                         (pid, m.id, (m.label or "").strip() or None, pos, m.w, m.h, int(m.show_chart)))
     return pid
+
+
+def _buckets(period: int, now: float) -> tuple[int, list[float]]:
+    """Découpage de la période : 48 × 30 min (24 h), 56 × 3 h (7 j), puis un bloc par jour."""
+    if period == 1:
+        size, n = 1800, 48
+    elif period == 7:
+        size, n = 10800, 56
+    else:
+        return 86400, []                     # par jour : calculé depuis monitor_daily
+    end = (int(now) // size + 1) * size      # dernier bloc = bloc en cours
+    return size, [end - (n - i) * size for i in range(n)]
+
+
+async def _status_block(mid: int, period: int, now: float) -> dict:
+    """Historique d'un moniteur sur la période : blocs (disponibilité, maintenance, latence moyenne),
+    disponibilité globale et disponibilité 24 h."""
+    size, starts = _buckets(period, now)
+    blocks, up_total, checks_total = [], 0, 0
+    if starts:
+        rows = {r["b"]: r for r in await db.all(
+            "SELECT CAST((ts - ?) / ? AS INTEGER) AS b, SUM(status IN (1,2,4)) AS up, SUM(status = 0) AS down, "
+            "SUM(status = 3) AS maint, AVG(latency) AS lat FROM heartbeats "
+            "WHERE monitor_id=? AND ts >= ? GROUP BY b", (starts[0], size, mid, starts[0]))}
+        for i, start in enumerate(starts):
+            r = rows.get(i)
+            checks = (r["up"] + r["down"]) if r else 0
+            blocks.append({"t": start, "uptime": (r["up"] / checks) if checks else None,
+                           "maint": bool(r and r["maint"]), "lat": round(r["lat"], 2) if r and r["lat"] is not None else None})
+            if r:
+                up_total, checks_total = up_total + r["up"], checks_total + checks
+    else:
+        days = [time.strftime("%Y-%m-%d", time.localtime(now - i * 86400)) for i in range(period - 1, -1, -1)]
+        daily = {d["day"]: d for d in await db.all(
+            "SELECT day, up, down, maint, lat_sum, lat_n FROM monitor_daily WHERE monitor_id=? AND day >= ?",
+            (mid, days[0]))}
+        for day in days:
+            d = daily.get(day)
+            checks = (d["up"] + d["down"]) if d else 0
+            blocks.append({"day": day, "uptime": (d["up"] / checks) if checks else None, "maint": bool(d and d["maint"]),
+                           "lat": round(d["lat_sum"] / d["lat_n"], 2) if d and d["lat_n"] else None})
+            if d:
+                up_total, checks_total = up_total + d["up"], checks_total + checks
+    h24 = await db.one("SELECT AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u "
+                       "FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - 86400))
+    return {"bucket": size, "blocks": blocks, "uptime": (up_total / checks_total) if checks_total else None,
+            "uptime_24h": h24["u"], "has_latency": any(b["lat"] is not None for b in blocks)}
+
+
+@api.get("/status-pages/preview", dependencies=[Depends(require_admin)])
+async def status_page_preview(period: int = 90, ids: str = ""):
+    """Données d'aperçu pour l'éditeur (mêmes calculs que la page publique, avant enregistrement)."""
+    if period not in STATUS_PERIODS:
+        raise HTTPException(400, "Période inconnue")
+    try:
+        wanted = [int(x) for x in ids.split(",") if x.strip()][:200]
+    except ValueError:
+        raise HTTPException(400, "Liste de moniteurs invalide")
+    now = time.time()
+    return {str(mid): await _status_block(mid, period, now) for mid in wanted}
 
 
 @api.get("/status-pages", dependencies=[Depends(require_admin)])
@@ -1410,35 +1496,25 @@ async def _public_status(token: str):
     if not page:
         raise HTTPException(404, "Page de statut introuvable")
     now = time.time()
-    first_day = time.strftime("%Y-%m-%d", time.localtime(now - 89 * 86400))
-    days = [time.strftime("%Y-%m-%d", time.localtime(now - i * 86400)) for i in range(89, -1, -1)]
+    period = page["period_days"] if page["period_days"] in STATUS_PERIODS else 90
     rows = await db.all(
-        "SELECT p.monitor_id, p.label, m.name, m.status, m.enabled, m.last_latency, m.last_check "
+        "SELECT p.monitor_id, p.label, p.w, p.h, p.show_chart, m.name, m.status, m.enabled, m.last_latency "
         "FROM status_page_monitors p JOIN monitors m ON m.id = p.monitor_id WHERE p.page_id=? ORDER BY p.position",
         (page["id"],))
     monitors = []
     for r in rows:
-        daily = {d["day"]: d for d in await db.all(
-            "SELECT day, up, down, maint, lat_sum, lat_n FROM monitor_daily WHERE monitor_id=? AND day >= ?",
-            (r["monitor_id"], first_day))}
-        hist, up90, total90, up30, total30 = [], 0, 0, 0, 0
-        for i, day in enumerate(days):
-            d = daily.get(day)
-            checks = (d["up"] + d["down"]) if d else 0
-            hist.append({"day": day, "uptime": (d["up"] / checks) if checks else None,
-                         "maint": bool(d and d["maint"]), "down": d["down"] if d else 0})
-            if d:
-                up90, total90 = up90 + d["up"], total90 + checks
-                if i >= 60:
-                    up30, total30 = up30 + d["up"], total30 + checks
-        h24 = await db.one("SELECT AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u "
-                           "FROM heartbeats WHERE monitor_id=? AND ts > ?", (r["monitor_id"], now - 86400))
+        block = await _status_block(r["monitor_id"], period, now)
+        chart = bool(r["show_chart"]) and block["has_latency"]
+        if not chart:                                  # latences détaillées seulement si le graphique est affiché
+            for b in block["blocks"]:
+                b.pop("lat", None)
         status = r["status"] if r["enabled"] else -1
         monitors.append({
             "name": r["label"] or r["name"], "status": status,
             "latency": r["last_latency"] if page["show_latency"] and status == 1 else None,
-            "uptime_24h": h24["u"], "uptime_30d": (up30 / total30) if total30 else None,
-            "uptime_90d": (up90 / total90) if total90 else None, "days": hist,
+            "w": r["w"], "h": r["h"], "chart": chart,
+            "uptime": block["uptime"], "uptime_24h": block["uptime_24h"], "bucket": block["bucket"],
+            "blocks": block["blocks"],
         })
     sts = [m["status"] for m in monitors if m["status"] != -1]
     overall = ("unknown" if not sts else "down" if all(s == 0 for s in sts) else
@@ -1456,6 +1532,7 @@ async def _public_status(token: str):
                            "start": full["next_start"], "end": full["next_end"], "active": full["active_now"]})
     maints.sort(key=lambda x: x["start"])
     return {"title": page["title"], "description": page["description"], "show_latency": bool(page["show_latency"]),
+            "period_days": period, "page_width": page["page_width"] or "normal",
             "updated": now, "overall": overall, "monitors": monitors, "maintenances": maints}
 
 

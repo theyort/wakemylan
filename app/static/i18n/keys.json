@@ -1,12 +1,20 @@
 {
+ "&amp;": [
+  "status-common.js"
+ ],
+ "&gt;": [
+  "status-common.js"
+ ],
  "&lt;": [
-  "i18n.js"
+  "i18n.js",
+  "status-common.js"
  ],
  "&nbsp;": [
   "settings.js"
  ],
  "&quot;": [
-  "i18n.js"
+  "i18n.js",
+  "status-common.js"
  ],
  "(Redis 6+, facultatif)": [
   "monitors.js"
@@ -24,7 +32,7 @@
   "monitors.js"
  ],
  "(maintenance)": [
-  "status.js"
+  "status-common.js"
  ],
  "(obligatoires en ligne ; un obligatoire hors ligne = en défaut)": [
   "monitors.js"
@@ -84,14 +92,26 @@
  "192.168.1.50 ou serveur.lan": [
   "monitors.js"
  ],
+ "24 heures": [
+  "status-common.js"
+ ],
+ "30 jours": [
+  "status-common.js"
+ ],
  "514 (UDP / TCP), 6514 (TLS).": [
   "settings.js"
+ ],
+ "7 jours": [
+  "status-common.js"
  ],
  "8 caractères minimum": [
   "auth.js"
  ],
  "8 caractères minimum.": [
   "users.js"
+ ],
+ "90 jours": [
+  "status-common.js"
  ],
  "AAAA": [
   "checks.py",
@@ -169,7 +189,7 @@
  "Adresses IP": [
   "devices.js"
  ],
- "Afficher le temps de réponse": [
+ "Afficher le dernier temps de réponse": [
   "statuspages.js"
  ],
  "Afficher les appareils non placés ({0})": [
@@ -185,6 +205,9 @@
   "monitors.js"
  ],
  "Ajouter un moniteur": [
+  "statuspages.js"
+ ],
+ "Ajoutez des moniteurs pour composer la page.": [
   "statuspages.js"
  ],
  "Ajoutez ntfy (gratuit, application mobile) ou Pushover pour être prévenu sur votre téléphone.": [
@@ -676,6 +699,9 @@
  "Couleur attendue au format #rrggbb": [
   "api.py"
  ],
+ "Courbe du temps de réponse sur la période": [
+  "statuspages.js"
+ ],
  "Créer": [
   "users.js"
  ],
@@ -743,9 +769,6 @@
  "Dernières données affichées ci-dessous.": [
   "status.js"
  ],
- "Descendre": [
-  "statuspages.js"
- ],
  "Description (facultatif)": [
   "groups.js",
   "maintenances.js",
@@ -767,11 +790,17 @@
  "Disponibilité 7 j": [
   "monitors.js"
  ],
+ "Disposition": [
+  "statuspages.js"
+ ],
  "Disposition automatique": [
   "diagram.js"
  ],
  "Droits insuffisants pour cette action": [
   "access.py"
+ ],
+ "Durée d'observation": [
+  "statuspages.js"
  ],
  "Durée des sessions (jours)": [
   "settings.js"
@@ -1044,11 +1073,20 @@
  "Glisser pour brancher ailleurs": [
   "map.js"
  ],
+ "Glisser pour déplacer": [
+  "statuspages.js"
+ ],
  "Glisser sur l'appareil auquel il est branché": [
   "map.js"
  ],
+ "Glissez la poignée ⋮⋮ pour déplacer un bloc, tirez son coin inférieur droit pour le redimensionner (largeur en douzièmes de page, hauteur en rangées). Le nom public peut être modifié directement.": [
+  "statuspages.js"
+ ],
  "Glissez un appareil (poignée ⠿) sur celui auquel il est branché : box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.": [
   "map.js"
+ ],
+ "Graphique": [
+  "statuspages.js"
  ],
  "Groupe": [
   "groups.js",
@@ -1118,6 +1156,9 @@
  "Historique des moniteurs (jours)": [
   "settings.js"
  ],
+ "Historique en barres et graphiques sur cette durée.": [
+  "statuspages.js"
+ ],
  "Home Assistant": [
   "mqtt.py"
  ],
@@ -1170,6 +1211,12 @@
   "db.py"
  ],
  "INTEGER NOT NULL DEFAULT 1": [
+  "db.py"
+ ],
+ "INTEGER NOT NULL DEFAULT 12": [
+  "db.py"
+ ],
+ "INTEGER NOT NULL DEFAULT 90": [
   "db.py"
  ],
  "INTEGER REFERENCES devices(id) ON DELETE SET NULL": [
@@ -1372,6 +1419,15 @@
  "Langue non prise en charge": [
   "api.py"
  ],
+ "Large": [
+  "status-common.js"
+ ],
+ "Largeur de la page": [
+  "statuspages.js"
+ ],
+ "Largeur de page inconnue": [
+  "api.py"
+ ],
  "Latence (ms)": [
   "components.js"
  ],
@@ -1472,6 +1528,9 @@
  ],
  "Linux / macOS": [
   "monitors.js"
+ ],
+ "Liste de moniteurs invalide": [
+  "api.py"
  ],
  "Lun": [
   "maintenances.js"
@@ -1637,9 +1696,6 @@
  "Modifier la maintenance": [
   "maintenances.js"
  ],
- "Modifier la page": [
-  "statuspages.js"
- ],
  "Modifier le canal": [
   "notifications.js"
  ],
@@ -1691,17 +1747,11 @@
   "devices.js",
   "monitors.js"
  ],
- "Moniteurs affichés": [
-  "statuspages.js"
- ],
  "Moniteurs concernés": [
   "maintenances.js"
  ],
  "Moniteurs hors ligne": [
   "mqtt.py"
- ],
- "Monter": [
-  "statuspages.js"
  ],
  "Mot de passe": [
   "auth.js",
@@ -1774,7 +1824,7 @@
  "Nom d'hôte": [
   "devices.js"
  ],
- "Nom public (par défaut :": [
+ "Nom public — moniteur :": [
   "statuspages.js"
  ],
  "Nom à résoudre": [
@@ -1788,6 +1838,9 @@
  ],
  "Non vérifié": [
   "wol.js"
+ ],
+ "Normale": [
+  "status-common.js"
  ],
  "Notes": [
   "devices.js"
@@ -1881,6 +1934,9 @@
  ],
  "Ouvrir la fiche →": [
   "diagram.js"
+ ],
+ "Ouvrir la page ↗": [
+  "statuspages.js"
  ],
  "Ouvrir ↗": [
   "statuspages.js"
@@ -1990,6 +2046,9 @@
  "Pas de réponse au ping ({0})": [
   "monitors.py"
  ],
+ "Pas de temps de réponse mesuré pour cette sonde sur la période": [
+  "statuspages.js"
+ ],
  "Passerelle": [
   "settings.js"
  ],
@@ -2004,6 +2063,9 @@
  ],
  "Personnaliser": [
   "devices.js"
+ ],
+ "Personnaliser la page": [
+  "statuspages.js"
  ],
  "Perturbations sur certains services": [
   "status.js"
@@ -2132,6 +2194,12 @@
   "notifications.js",
   "notify.py"
  ],
+ "Période d'observation attendue : 1, 7, 30 ou 90 jours": [
+  "api.py"
+ ],
+ "Période inconnue": [
+  "api.py"
+ ],
  "REAL": [
   "db.py"
  ],
@@ -2198,7 +2266,7 @@
  "Requête (facultatif)": [
   "monitors.js"
  ],
- "Retirer": [
+ "Retirer de la page": [
   "statuspages.js"
  ],
  "Retirer des favoris": [
@@ -2543,6 +2611,9 @@
  "TEXT": [
   "db.py"
  ],
+ "TEXT NOT NULL DEFAULT 'normal'": [
+  "db.py"
+ ],
  "TEXT NOT NULL DEFAULT 'viewer'": [
   "db.py"
  ],
@@ -2592,6 +2663,9 @@
  ],
  "Texte sélectionné : Ctrl+C pour le copier": [
   "monitors.js"
+ ],
+ "Tirer pour redimensionner": [
+  "statuspages.js"
  ],
  "Titre": [
   "maintenances.js",
@@ -2644,6 +2718,9 @@
  ],
  "Tout décocher": [
   "groups.js"
+ ],
+ "Toute la largeur": [
+  "status-common.js"
  ],
  "Toutes les machines": [
   "users.js"
@@ -2954,7 +3031,7 @@
   "users.js"
  ],
  "aujourd'hui": [
-  "status.js"
+  "status-common.js"
  ],
  "authentification refusée (token / identifiants)": [
   "influx.py"
@@ -2970,6 +3047,9 @@
  ],
  "canaux de notification": [
   "backup.py"
+ ],
+ "card svc": [
+  "status.js"
  ],
  "carte du réseau": [
   "devices.js"
@@ -3171,11 +3251,20 @@
  "hors ligne : {0}": [
   "extra"
  ],
+ "il n": [
+  "status-common.js"
+ ],
+ "il y a 24 h": [
+  "status-common.js"
+ ],
  "il y a 30 jours": [
-  "status.js"
+  "status-common.js"
+ ],
+ "il y a 7 jours": [
+  "status-common.js"
  ],
  "il y a 90 jours": [
-  "status.js"
+  "status-common.js"
  ],
  "il y a {0} h": [
   "extra",
@@ -3252,6 +3341,9 @@
  "moniteurs": [
   "extra"
  ],
+ "moy. {0} ms · max {1} ms": [
+  "status-common.js"
+ ],
  "muted small": [
   "status.js"
  ],
@@ -3283,7 +3375,7 @@
   "settings.js"
  ],
  "pas de données": [
-  "status.js"
+  "status-common.js"
  ],
  "planifiée": [
   "maintenances.js",
@@ -3373,6 +3465,9 @@
  ],
  "type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes": [
   "mfa.js"
+ ],
+ "un bloc : barres d": [
+  "status-common.js"
  ],
  "un d": [
   "map.js"
@@ -3680,7 +3775,9 @@
  "✎ Modifier": [
   "maintenances.js",
   "monitors.js",
-  "notifications.js",
+  "notifications.js"
+ ],
+ "✎ Personnaliser": [
   "statuspages.js"
  ],
  "✓ Tout marquer connu": [

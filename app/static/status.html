@@ -7,36 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <title>État des services</title>
   <link rel="stylesheet" href="/static/style.css">
-  <style>
-    .sp { max-width: 860px; margin: 0 auto; padding: 32px 16px 60px; }
-    .sp h1 { font-size: 1.7rem; }
-    .sp .desc { color: var(--muted); margin: 6px 0 0; white-space: pre-line; }
-    .banner { margin: 22px 0; padding: 16px 20px; border-radius: var(--radius); font-weight: 700; font-size: 1.05rem;
-      display: flex; align-items: center; gap: 12px; color: #fff; background: var(--unknown); }
-    .banner.up { background: var(--up); } .banner.down { background: var(--down); }
-    .banner.partial, .banner.pending { background: var(--pending); } .banner.maintenance { background: var(--maint); }
-    .svc { padding: 16px 18px; border-bottom: 1px solid var(--border); }
-    .svc:last-child { border-bottom: none; }
-    .svc-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .svc-head .n { font-weight: 600; }
-    .svc-head .u { margin-left: auto; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
-    .days { display: flex; gap: 2px; margin-top: 10px; height: 30px; }
-    .days span { flex: 1; border-radius: 2px; background: var(--panel-2); min-width: 2px; }
-    .days .d100 { background: var(--up); }
-    .days .d99 { background: color-mix(in srgb, var(--up) 65%, var(--pending)); }
-    .days .d95 { background: var(--pending); }
-    .days .dlow { background: var(--down); }
-    .days .dm { background: var(--maint); }
-    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; margin-top: 4px; }
-    .maint-item { padding: 12px 18px; border-bottom: 1px solid var(--border); }
-    .maint-item:last-child { border-bottom: none; }
-    .foot { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
-    @media (max-width: 640px) { .days span:nth-child(-n+60) { display: none; } .scale .s90 { display: none; } .scale .s30 { display: inline; } }
-    .scale .s30 { display: none; }
-  </style>
 </head>
 <body>
-  <div class="sp">
+  <div class="sp" id="sp">
     <div id="err" class="error-box" hidden></div>
     <div id="page" hidden>
       <h1 id="title"></h1>
@@ -46,7 +19,7 @@
         <div class="card-head"><h2>Maintenances</h2></div>
         <div id="maint-list"></div>
       </div>
-      <div class="card" id="services"></div>
+      <div class="sp-grid" id="services"></div>
       <p class="foot" id="foot"></p>
     </div>
   </div>

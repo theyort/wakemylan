@@ -384,3 +384,55 @@ tbody tr.selected { background: var(--accent-soft); }
 .diagram-panel .t { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .diagram-empty { position: absolute; inset: 40% 0 auto; }
 .diagram-help { padding: 8px 14px; border-top: 1px solid var(--border); }
+
+/* ------------------------------------------------------------ page de statut (publique et éditeur) */
+.sp { max-width: 860px; margin: 0 auto; padding: 32px 16px 60px; }
+.sp.wide { max-width: 1240px; }
+.sp.full { max-width: none; padding-left: 28px; padding-right: 28px; }
+.sp h1 { font-size: 1.7rem; }
+.sp .desc { color: var(--muted); margin: 6px 0 0; white-space: pre-line; }
+.sp .banner { margin: 22px 0; padding: 16px 20px; border-radius: var(--radius); font-weight: 700; font-size: 1.05rem;
+  display: flex; align-items: center; gap: 12px; color: #fff; background: var(--unknown); }
+.sp .banner.up { background: var(--up); } .sp .banner.down { background: var(--down); }
+.sp .banner.pending { background: var(--pending); } .sp .banner.maintenance { background: var(--maint); }
+.sp .banner.partial { background: var(--partial); }
+.sp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(96px, auto); gap: 14px; }
+.svc { padding: 14px 16px; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.svc-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.svc-head .n { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.svc-head .u { margin-left: auto; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.days { display: flex; gap: 2px; margin-top: 10px; height: 30px; flex: none; }
+.days span { flex: 1; border-radius: 2px; background: var(--panel-2); min-width: 1px; }
+.days .d100 { background: var(--up); }
+.days .d99 { background: color-mix(in srgb, var(--up) 65%, var(--pending)); }
+.days .d95 { background: var(--pending); }
+.days .dlow { background: var(--down); }
+.days .dm { background: var(--maint); }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; margin-top: 4px; }
+.chart-wrap { flex: 1; display: flex; flex-direction: column; min-height: 70px; margin-top: 10px; }
+.chart-wrap .legend { color: var(--muted); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.lat-chart { flex: 1; width: 100%; min-height: 50px; display: block; }
+.lat-chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.lat-chart .area { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.lat-chart .hits rect { fill: transparent; }
+.lat-chart .hits rect:hover { fill: color-mix(in srgb, var(--text) 8%, transparent); }
+.maint-item { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.maint-item:last-child { border-bottom: none; }
+.sp .foot { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
+@media (max-width: 700px) { .sp-grid > * { grid-column: 1 / -1 !important; grid-row: auto !important; } }
+
+/* éditeur de page de statut : déplacement et redimensionnement à la souris */
+.sp-editor { background: var(--bg); border: 1px dashed var(--border); border-radius: var(--radius); padding: 14px; margin: 0 auto; }
+.sp-editor.normal { max-width: 860px; } .sp-editor.wide { max-width: 1240px; }
+.sp-editor .svc { user-select: none; padding-bottom: 22px; }
+.sp-editor .svc.dragging { opacity: .55; outline: 2px dashed var(--accent); }
+.sp-editor .svc.resizing { outline: 2px solid var(--accent); }
+.svc .grip { cursor: grab; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 2px 4px; border-radius: 6px; touch-action: none; }
+.svc .grip:hover { background: var(--panel-2); color: var(--text); }
+.svc .resize { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 58%, transparent 58%,
+    transparent 70%, var(--muted) 70%, var(--muted) 78%, transparent 78%); border-radius: 0 0 8px 0; opacity: .6; }
+.svc .resize:hover { opacity: 1; }
+.svc .size { position: absolute; right: 24px; bottom: 4px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.svc .label-in { flex: 1; min-width: 80px; font-weight: 600; padding: 3px 6px; }
+.svc .tools { display: flex; gap: 4px; align-items: center; }

@@ -4,6 +4,20 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.13.0 — 3 décembre 2026
+- **Pages de statut personnalisables** (bouton « Personnaliser ») :
+  - **durée d'observation** : 24 heures (48 tranches de 30 min), 7 jours (56 tranches de 3 h),
+    30 ou 90 jours (un bloc par jour) ; la disponibilité affichée porte sur cette durée (+ 24 h) ;
+  - **disposition à la souris** : chaque moniteur est un bloc sur une grille de 12 colonnes,
+    déplaçable par sa poignée ⋮⋮ et **redimensionnable** par son coin (largeur de 3 à 12 colonnes,
+    hauteur de 1 à 8 rangées) ; aperçu fidèle avec les vraies données pendant l'édition ;
+  - **graphique du temps de réponse** par bloc, proposé seulement quand la sonde mesure une
+    latence sur la période (moyenne, maximum, infobulle par tranche) ;
+  - **largeur de la page** : normale, large ou toute la largeur ; sur mobile, les blocs
+    s'empilent en pleine largeur.
+- Les latences détaillées ne sont publiées que pour les blocs dont le graphique est affiché.
+- Sauvegarde / import : la disposition des pages de statut est incluse.
+
 ## 0.12.4 — 3 décembre 2026
 - **Couleurs des groupes** : palette de 24 couleurs (au lieu de 8) et sélecteur de couleur libre ;
   les couleurs déjà prises sont marquées d'un point (le survol indique par quels groupes). Un nouveau
