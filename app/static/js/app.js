@@ -15,6 +15,8 @@ import Maintenances from './views/maintenances.js';
 import StatusPages from './views/statuspages.js';
 import NetworkMap from './views/map.js';
 import Logs from './views/logs.js';
+import Help from './views/help.js';
+import About from './views/about.js';
 
 const { createApp } = Vue;
 const { createRouter, createWebHashHistory } = VueRouter;
@@ -40,6 +42,8 @@ const routes = [
   { path: '/logs', component: Logs, meta: { role: 'admin' } },
   { path: '/wol', component: Wol },
   { path: '/settings', component: Settings },
+  { path: '/help', component: Help },
+  { path: '/about', component: About },
   { path: '/:p(.*)*', redirect: '/' },
 ];
 
@@ -121,6 +125,9 @@ const Shell = {
         <router-link v-if="can('admin')" to="/users">☺ Utilisateurs</router-link>
         <router-link v-if="can('admin')" to="/logs">≡ Journal</router-link>
         <router-link to="/settings">⚙ {{ can('admin') ? 'Paramètres' : 'Mon compte' }}</router-link>
+        <div class="nav-sep"></div>
+        <router-link to="/help"><i class="i-help"></i> Aide</router-link>
+        <router-link to="/about"><i class="i-info"></i> À propos</router-link>
       </nav>
       <div class="sidebar-foot">
         <span class="live" :class="{ on: store.wsOnline }">{{ store.wsOnline ? 'Temps réel connecté' : 'Reconnexion…' }}</span>

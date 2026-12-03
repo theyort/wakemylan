@@ -4,6 +4,15 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.14.1 — 3 décembre 2026
+- **Menu Aide** : instructions de base (premiers pas, réseau, moniteurs, Wake-on-LAN et watchdog,
+  maintenances, pages de statut, notifications, comptes, sauvegarde) avec liens vers les vues
+  concernées, et renvoi vers la documentation sur GitHub.
+- **Menu À propos** : version installée, auteur, licence, liens vers le projet et l'historique des
+  versions, composants tiers et leurs licences.
+- **Licence** : fichier `LICENSE` (tous droits réservés, usage personnel et non commercial) et section
+  « Licence » du README.
+
 ## 0.14.0 — 3 décembre 2026
 - **Logo de l'application** : barre latérale, écran de connexion, icône d'onglet (interface et pages
   de statut publiques), icône d'écran d'accueil (iPhone, Android) et README.

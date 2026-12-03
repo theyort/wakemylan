@@ -104,3 +104,9 @@ que ces versions testées. Pour passer à des versions plus récentes :
 # … tester l'application …
 .venv/bin/python tools/freeze_deps.py            # régénère constraints.txt
 ```
+
+## Licence
+
+© 2026 theyort. Tous droits réservés : usage personnel et non commercial, sans copie, modification ni
+redistribution sans l'autorisation écrite de l'auteur. Texte complet et licences des composants tiers :
+[LICENSE](LICENSE).

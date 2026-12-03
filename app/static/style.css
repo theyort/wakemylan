@@ -452,3 +452,24 @@ tbody tr.selected { background: var(--accent-soft); }
 .tl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; background: var(--muted); }
 .tl-dot.up { background: var(--up); } .tl-dot.down { background: var(--down); }
 .tl-dot.partial { background: var(--partial); } .tl-dot.maint { background: var(--maint); }
+
+/* aide et à propos */
+.i-help { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.4-2.6 4'/%3E%3Cpath d='M12 17.6h.01' stroke-width='2.8'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.4-2.6 4'/%3E%3Cpath d='M12 17.6h.01' stroke-width='2.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+.i-info { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Cpath d='M12 7.4h.01' stroke-width='2.8'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Cpath d='M12 7.4h.01' stroke-width='2.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+.nav-sep { height: 1px; background: var(--border); margin: 8px 12px; }
+.help .card, .about-head + .card, .about-head ~ .card { margin-bottom: 16px; }
+.help h2 { margin-top: 0; }
+.help p, .help li { line-height: 1.55; }
+.help ol { padding-left: 1.3em; margin: 10px 0 8px; }
+.help-links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; font-weight: 500; }
+.about-head { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
+.about-logo { width: 72px; height: 72px; border-radius: 16px; box-shadow: 0 0 0 1px var(--border); flex: none; }
+.about-list { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; }
+.about-list dt { color: var(--muted); font-weight: 600; }
+.about-list dd { margin: 0; }
+.about-table { width: 100%; border-collapse: collapse; }
+.about-table td { padding: 5px 8px; border-top: 1px solid var(--border); }

@@ -1,0 +1,103 @@
+// Aide : instructions de base, liens vers les vues concernées et vers la documentation complète.
+import { can } from '../store.js';
+
+export const REPO = 'https://github.com/theyort/wakemylan';
+
+export default {
+  methods: { can },
+  data: () => ({ REPO }),
+  template: `
+  <div class="help" style="max-width:900px">
+    <div class="page-head"><h1>Aide</h1></div>
+
+    <div class="card card-pad">
+      <h2>Premiers pas</h2>
+      <ol>
+        <li>Ouvrez la vue Réseau : les appareils apparaissent au fil des scans ARP (toutes les 2 minutes par défaut).</li>
+        <li>Donnez un nom aux appareils importants et marquez-les comme connus, ou en favoris.</li>
+        <li>Créez des moniteurs pour les machines et services à surveiller, avec le Wake-on-LAN si besoin.</li>
+        <li>Ajoutez un canal de notification (ntfy ou Pushover) pour être prévenu des pannes.</li>
+      </ol>
+      <div class="help-links"><router-link to="/devices">→ Réseau</router-link>
+        <router-link to="/monitors">→ Moniteurs</router-link>
+        <router-link v-if="can('operator')" to="/notifications">→ Notifications</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Réseau</h2>
+      <p>Chaque adresse MAC vue sur le réseau devient un appareil. Un appareil nouveau est signalé par le badge « nouveau »
+        jusqu'à ce qu'il soit marqué comme connu. Les téléphones et tablettes utilisent souvent une adresse MAC aléatoire :
+        les anciens appareils de ce type peuvent être purgés depuis la vue Réseau.</p>
+      <p>Les groupes rassemblent des machines (par pièce, par usage…) : ils servent à filtrer, à réveiller plusieurs
+        machines d'un coup et à limiter ce que voit un utilisateur.</p>
+      <div class="help-links"><router-link to="/devices">→ Réseau</router-link>
+        <router-link to="/map">→ Carte du réseau</router-link><router-link to="/groups">→ Groupes</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Moniteurs</h2>
+      <p>Un moniteur vérifie régulièrement une machine ou un service : ping, présence ARP, port TCP, page web,
+        DNS, base de données, serveur de messagerie… Il passe « en attente » au premier échec, puis « hors ligne »
+        après le nombre de nouveaux essais choisi.</p>
+      <p>Le type Push HTTP fonctionne à l'envers : c'est la machine (tâche planifiée, script de sauvegarde…) qui appelle
+        régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.</p>
+      <p>Un groupe de moniteurs représente un service complet : il est en panne si un membre obligatoire l'est, et
+        partiellement en ligne selon le nombre de membres facultatifs disponibles.</p>
+      <div class="help-links"><router-link to="/monitors">→ Moniteurs</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Wake-on-LAN et watchdog</h2>
+      <p>Le Wake-on-LAN réveille une machine éteinte par le réseau. Il doit être activé dans le BIOS / UEFI et sur la
+        carte réseau de la machine.</p>
+      <p>Sur un moniteur, l'option Wake-on-LAN active le watchdog : après le nombre d'échecs choisi, un paquet de réveil
+        est envoyé automatiquement, éventuellement seulement dans une plage horaire, avec un nombre limité de tentatives.</p>
+      <div class="help-links"><router-link to="/wol">→ Wake-on-LAN</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Maintenances et pages de statut</h2>
+      <p>Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni
+        alerte ni réveil.</p>
+      <p>Une page de statut publique montre l'état et la disponibilité des moniteurs choisis, via un lien secret, sans
+        compte ni adresse IP affichée.</p>
+      <div class="help-links"><router-link to="/maintenances">→ Maintenances</router-link>
+        <router-link v-if="can('admin')" to="/status-pages">→ Pages de statut</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Notifications et intégrations</h2>
+      <p>Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers ntfy ou Pushover. Home Assistant
+        reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le
+        journal. Ces intégrations se règlent dans les paramètres.</p>
+      <div class="help-links"><router-link v-if="can('operator')" to="/notifications">→ Notifications</router-link>
+        <router-link v-if="can('admin')" to="/settings">→ Paramètres</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Comptes et sécurité</h2>
+      <p>Trois rôles : l'administrateur a tous les droits ; l'opérateur réveille les machines et gère appareils et
+        moniteurs ; le lecteur consulte seulement. Un opérateur ou un lecteur peut être limité à certains groupes de
+        machines. La vérification en deux étapes (MFA) se configure dans les paramètres de chaque compte.</p>
+      <div class="help-links"><router-link v-if="can('admin')" to="/users">→ Utilisateurs</router-link>
+        <router-link to="/settings">→ {{ can('admin') ? 'Paramètres' : 'Mon compte' }}</router-link></div>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Sauvegarde</h2>
+      <p>Une copie de la base est faite chaque jour. La configuration peut aussi être exportée puis importée (par exemple
+        pour une nouvelle installation) depuis les paramètres.</p>
+    </div>
+
+    <div class="card card-pad">
+      <h2>Documentation complète</h2>
+      <p>Installation, mise à jour, configuration détaillée, Home Assistant et historique des versions : voir la
+        documentation sur GitHub (accès au dépôt nécessaire).</p>
+      <div class="help-links">
+        <a :href="REPO + '#readme'" target="_blank" rel="noopener">Documentation ↗</a>
+        <a :href="REPO + '/blob/main/CHANGELOG.md'" target="_blank" rel="noopener">Historique des versions ↗</a>
+        <router-link to="/about">→ À propos</router-link>
+      </div>
+    </div>
+  </div>`,
+};

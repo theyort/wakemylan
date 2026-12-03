@@ -1,0 +1,43 @@
+WakeMyLAN
+Copyright (c) 2026 theyort. Tous droits réservés.
+
+Ce logiciel, son code source, sa documentation et son logo sont la propriété exclusive de leur
+auteur. Aucune licence libre n'est accordée.
+
+Sauf autorisation écrite préalable de l'auteur, il est interdit de copier, modifier, adapter,
+traduire, distribuer, publier, sous-licencier, louer ou vendre tout ou partie de ce logiciel, ainsi
+que de le proposer comme service à des tiers.
+
+Toute personne ayant reçu l'accès au dépôt peut installer et utiliser ce logiciel pour son usage
+personnel et non commercial, sur ses propres équipements.
+
+CE LOGICIEL EST FOURNI « TEL QUEL », SANS GARANTIE D'AUCUNE SORTE, EXPRESSE OU IMPLICITE, NOTAMMENT
+SANS GARANTIE DE QUALITÉ MARCHANDE, D'ADÉQUATION À UN USAGE PARTICULIER OU D'ABSENCE DE CONTREFAÇON.
+EN AUCUN CAS L'AUTEUR NE POURRA ÊTRE TENU RESPONSABLE D'UN DOMMAGE, D'UNE PERTE DE DONNÉES OU DE
+TOUTE AUTRE RÉCLAMATION LIÉE À L'UTILISATION DE CE LOGICIEL.
+
+--------------------------------------------------------------------------------------------------
+Composants tiers
+
+WakeMyLAN utilise les bibliothèques suivantes, qui restent soumises à leur propre licence :
+
+Interface (fichiers inclus dans app/static/vendor/)
+  Vue 3.5.13 ........................ MIT          https://vuejs.org
+  Vue Router 4.5.0 .................. MIT          https://router.vuejs.org
+  Chart.js 4.4.7 .................... MIT          https://www.chartjs.org
+
+Serveur (installées par pip, versions exactes dans constraints.txt)
+  FastAPI ........................... MIT
+  Uvicorn ........................... BSD-3-Clause
+  aiosqlite ......................... MIT
+  HTTPX ............................. BSD-3-Clause
+  dnspython ......................... ISC
+  icmplib ........................... LGPL-3.0
+  segno ............................. BSD-3-Clause
+  aiomqtt ........................... BSD-3-Clause
+  PyMySQL ........................... MIT
+  python-tds ........................ MIT
+  PyMongo ........................... Apache-2.0
+  pg8000 ............................ BSD-3-Clause
+
+Base des fabricants (OUI) : registre public de l'IEEE, https://standards-oui.ieee.org

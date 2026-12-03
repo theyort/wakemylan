@@ -198,6 +198,10 @@
  "Afficher les appareils non placés ({0})": [
   "diagram.js"
  ],
+ "Aide": [
+  "app.js",
+  "help.js"
+ ],
  "Ajouter": [
   "statuspages.js"
  ],
@@ -216,6 +220,9 @@
  "Ajoutez ntfy (gratuit, application mobile) ou Pushover pour être prévenu sur votre téléphone.": [
   "notifications.js"
  ],
+ "Ajoutez un canal de notification (ntfy ou Pushover) pour être prévenu des pannes.": [
+  "help.js"
+ ],
  "Annuler": [
   "groups.js",
   "maintenances.js",
@@ -226,6 +233,9 @@
   "settings.js",
   "statuspages.js",
   "users.js"
+ ],
+ "Apache-2.0": [
+  "about.js"
  ],
  "Aperçu{0} :": [
   "monitors.js"
@@ -385,6 +395,9 @@
  "Audit": [
   "logs.js"
  ],
+ "Auteur": [
+  "about.js"
+ ],
  "Authentification requise": [
   "auth.py"
  ],
@@ -407,6 +420,9 @@
  "Avertissement": [
   "logs.js",
   "settings.js"
+ ],
+ "BSD-3-Clause": [
+  "about.js"
  ],
  "Basculer clair / sombre": [
   "app.js"
@@ -534,6 +550,9 @@
  "Changer le mot de passe": [
   "settings.js"
  ],
+ "Chaque adresse MAC vue sur le réseau devient un appareil. Un appareil nouveau est signalé par le badge « nouveau » jusqu'à ce qu'il soit marqué comme connu. Les téléphones et tablettes utilisent souvent une adresse MAC aléatoire : les anciens appareils de ce type peuvent être purgés depuis la vue Réseau.": [
+  "help.js"
+ ],
  "Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la ligne pointillée (délai maximal), le moniteur passe hors ligne.": [
   "monitors.js"
  ],
@@ -545,6 +564,9 @@
  ],
  "Chaque jour": [
   "maintenances.js"
+ ],
+ "Chart.js": [
+  "about.js"
  ],
  "Choisir un appareil": [
   "monitors.js"
@@ -605,6 +627,12 @@
  ],
  "Commencer": [
   "mfa.js"
+ ],
+ "Composants tiers": [
+  "about.js"
+ ],
+ "Comptes et sécurité": [
+  "help.js"
  ],
  "Compté dans les seuils ci-dessous": [
   "monitors.js"
@@ -732,6 +760,9 @@
  "Créez d'abord un groupe": [
   "users.js"
  ],
+ "Créez des moniteurs pour les machines et services à surveiller, avec le Wake-on-LAN si besoin.": [
+  "help.js"
+ ],
  "Créez une application sur pushover.net/apps/build.": [
   "notifications.js"
  ],
@@ -813,6 +844,15 @@
  ],
  "Disposition automatique": [
   "diagram.js"
+ ],
+ "Documentation complète": [
+  "help.js"
+ ],
+ "Documentation ↗": [
+  "help.js"
+ ],
+ "Donnez un nom aux appareils importants et marquez-les comme connus, ou en favoris.": [
+  "help.js"
  ],
  "Droits insuffisants pour cette action": [
   "access.py"
@@ -1066,6 +1106,9 @@
  "Fait partie du groupe (facultatif)": [
   "monitors.js"
  ],
+ "FastAPI": [
+  "about.js"
+ ],
  "Favori": [
   "devices.js"
  ],
@@ -1180,6 +1223,9 @@
   "mqtt.py",
   "store.js"
  ],
+ "HTTPX": [
+  "about.js"
+ ],
  "Heure attendue au format HH:MM": [
   "api.py"
  ],
@@ -1192,6 +1238,10 @@
  ],
  "Historique des moniteurs (jours)": [
   "settings.js"
+ ],
+ "Historique des versions ↗": [
+  "about.js",
+  "help.js"
  ],
  "Historique en barres et graphiques sur cette durée.": [
   "statuspages.js"
@@ -1275,6 +1325,9 @@
  "IP{0}": [
   "devices.js"
  ],
+ "ISC": [
+  "about.js"
+ ],
  "Identifiant": [
   "auth.js",
   "users.js"
@@ -1345,6 +1398,9 @@
  "Info": [
   "logs.js",
   "settings.js"
+ ],
+ "Installation, mise à jour, configuration détaillée, Home Assistant et historique des versions : voir la documentation sur GitHub (accès au dépôt nécessaire).": [
+  "help.js"
  ],
  "Interface": [
   "settings.js"
@@ -1427,6 +1483,9 @@
  "L'utilisateur ne verra ni ne pourra réveiller que les machines de ces groupes.": [
   "users.js"
  ],
+ "LGPL-3.0": [
+  "about.js"
+ ],
  "La MFA est déjà active": [
   "api.py"
  ],
@@ -1488,6 +1547,9 @@
  "Latence (ms)": [
   "components.js"
  ],
+ "Le Wake-on-LAN réveille une machine éteinte par le réseau. Il doit être activé dans le BIOS / UEFI et sur la carte réseau de la machine.": [
+  "help.js"
+ ],
  "Le canal « {0} » fonctionne.": [
   "api.py"
  ],
@@ -1545,14 +1607,23 @@
  "Le seuil « en défaut » ne peut pas dépasser le seuil « en ligne »": [
   "checks.py"
  ],
+ "Le type Push HTTP fonctionne à l'envers : c'est la machine (tâche planifiée, script de sauvegarde…) qui appelle régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.": [
+  "help.js"
+ ],
  "Lecteur": [
   "store.js"
+ ],
+ "Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers ntfy ou Pushover. Home Assistant reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le journal. Ces intégrations se règlent dans les paramètres.": [
+  "help.js"
  ],
  "Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.": [
   "settings.js"
  ],
  "Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.": [
   "groups.js"
+ ],
+ "Les groupes rassemblent des machines (par pièce, par usage…) : ils servent à filtrer, à réveiller plusieurs machines d'un coup et à limiter ce que voit un utilisateur.": [
+  "help.js"
  ],
  "Les groupes servent à classer les machines (bureau, serveurs, salle informatique…), à les réveiller toutes d'un coup et à limiter ce que chaque utilisateur voit.": [
   "groups.js"
@@ -1567,6 +1638,9 @@
  ],
  "Les voir": [
   "groups.js"
+ ],
+ "Licence": [
+  "about.js"
  ],
  "Lien Push HTTP": [
   "monitors.js"
@@ -1658,6 +1732,9 @@
  "MFA réinitialisée": [
   "users.js"
  ],
+ "MIT": [
+  "about.js"
+ ],
  "MQTT": [
   "monitors.py",
   "mqtt.py",
@@ -1718,6 +1795,9 @@
  ],
  "Maintenances": [
   "maintenances.js"
+ ],
+ "Maintenances et pages de statut": [
+  "help.js"
  ],
  "Mar": [
   "maintenances.js"
@@ -1791,6 +1871,7 @@
  ],
  "Mon compte": [
   "app.js",
+  "help.js",
   "settings.js"
  ],
  "MongoDB": [
@@ -1827,6 +1908,7 @@
  "Moniteurs": [
   "dashboard.js",
   "devices.js",
+  "help.js",
   "monitors.js"
  ],
  "Moniteurs concernés": [
@@ -1939,6 +2021,9 @@
   "monitors.js",
   "notifications.js"
  ],
+ "Notifications et intégrations": [
+  "help.js"
+ ],
  "Nouveau": [
   "settings.js"
  ],
@@ -2011,6 +2096,9 @@
  ],
  "Origine de la requête refusée": [
   "main.py"
+ ],
+ "Ouvrez la vue Réseau : les appareils apparaissent au fil des scans ARP (toutes les 2 minutes par défaut).": [
+  "help.js"
  ],
  "Ouvrez un appareil dans": [
   "dashboard.js"
@@ -2121,6 +2209,7 @@
  ],
  "Paramètres": [
   "app.js",
+  "help.js",
   "settings.js"
  ],
  "Paramètres enregistrés": [
@@ -2158,6 +2247,9 @@
  ],
  "Passif et regroupement": [
   "monitors.js"
+ ],
+ "Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni alerte ni réveil.": [
+  "help.js"
  ],
  "Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.": [
   "maintenances.js"
@@ -2249,6 +2341,9 @@
  "Pour tous les moniteurs": [
   "notifications.js"
  ],
+ "Premiers pas": [
+  "help.js"
+ ],
  "Première utilisation : créez le compte administrateur.": [
   "auth.js"
  ],
@@ -2257,6 +2352,9 @@
  ],
  "Prochaine : {0}": [
   "maintenances.js"
+ ],
+ "Projet": [
+  "about.js"
  ],
  "Protocole": [
   "settings.js"
@@ -2301,6 +2399,12 @@
  "Pushover": [
   "notifications.js",
   "notify.py"
+ ],
+ "PyMongo": [
+  "about.js"
+ ],
+ "PyMySQL": [
+  "about.js"
  ],
  "Période d'observation attendue : 1, 7, 30 ou 90 jours": [
   "api.py"
@@ -2426,6 +2530,7 @@
  "Réseau": [
   "dashboard.js",
   "devices.js",
+  "help.js",
   "monitors.js"
  ],
  "Résolution DNS": [
@@ -2560,6 +2665,7 @@
   "monitors.js"
  ],
  "Sauvegarde": [
+  "help.js",
   "settings.js"
  ],
  "Sauvegarde invalide : « settings »": [
@@ -2730,6 +2836,12 @@
  "Sur ntfy.sh, choisissez un nom difficile à deviner : le sujet sert de mot de passe.": [
   "notifications.js"
  ],
+ "Sur un moniteur, l'option Wake-on-LAN active le watchdog : après le nombre d'échecs choisi, un paquet de réveil est envoyé automatiquement, éventuellement seulement dans une plage horaire, avec un nombre limité de tentatives.": [
+  "help.js"
+ ],
+ "Surveillance du réseau local, découverte des appareils et réveil automatique (Wake-on-LAN) des machines.": [
+  "about.js"
+ ],
  "Surveillance réseau et Wake-on-LAN": [
   "mqtt.py"
  ],
@@ -2831,6 +2943,9 @@
  "Tous": [
   "devices.js"
  ],
+ "Tous droits réservés. Usage personnel et non commercial ; aucune copie, modification ni redistribution sans l'autorisation écrite de l'auteur. Logiciel fourni « tel quel », sans garantie.": [
+  "about.js"
+ ],
  "Tous les appareils": [
   "settings.js"
  ],
@@ -2887,6 +3002,9 @@
  ],
  "TreeNode": [
   "map.js"
+ ],
+ "Trois rôles : l'administrateur a tous les droits ; l'opérateur réveille les machines et gère appareils et moniteurs ; le lecteur consulte seulement. Un opérateur ou un lecteur peut être limité à certains groupes de machines. La vérification en deux étapes (MFA) se configure dans les paramètres de chaque compte.": [
+  "help.js"
  ],
  "Trop de battements : un toutes les 2 secondes au maximum": [
   "api.py"
@@ -2947,6 +3065,9 @@
   "monitors.js",
   "settings.js"
  ],
+ "Un groupe de moniteurs représente un service complet : il est en panne si un membre obligatoire l'est, et partiellement en ligne selon le nombre de membres facultatifs disponibles.": [
+  "help.js"
+ ],
  "Un groupe ne peut pas contenir l'un de ses groupes parents": [
   "api.py"
  ],
@@ -2956,14 +3077,23 @@
  "Un groupe porte déjà ce nom": [
   "api.py"
  ],
+ "Un moniteur vérifie régulièrement une machine ou un service : ping, présence ARP, port TCP, page web, DNS, base de données, serveur de messagerie… Il passe « en attente » au premier échec, puis « hors ligne » après le nombre de nouveaux essais choisi.": [
+  "help.js"
+ ],
  "Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.": [
   "monitors.js"
  ],
  "Une adresse MAC est nécessaire pour le Wake-on-LAN": [
   "api.py"
  ],
+ "Une copie de la base est faite chaque jour. La configuration peut aussi être exportée puis importée (par exemple pour une nouvelle installation) depuis les paramètres.": [
+  "help.js"
+ ],
  "Une machine peut appartenir à plusieurs groupes.": [
   "groups.js"
+ ],
+ "Une page de statut publique montre l'état et la disponibilité des moniteurs choisis, via un lien secret, sans compte ni adresse IP affichée.": [
+  "help.js"
  ],
  "Une page de statut se consulte": [
   "statuspages.js"
@@ -2998,6 +3128,9 @@
  "Utiliser un code de secours": [
   "auth.js"
  ],
+ "Uvicorn": [
+  "about.js"
+ ],
  "Valeur invalide : {0}": [
   "api.py"
  ],
@@ -3017,10 +3150,14 @@
   "maintenances.js"
  ],
  "Version": [
+  "about.js",
   "settings.js"
  ],
  "Version d'InfluxDB invalide": [
   "api.py"
+ ],
+ "Versions": [
+  "about.js"
  ],
  "Vieux appareils à MAC aléatoire": [
   "devices.js"
@@ -3039,6 +3176,12 @@
  ],
  "Vous ne pouvez surveiller que les machines de vos groupes": [
   "api.py"
+ ],
+ "Vue": [
+  "about.js"
+ ],
+ "Vue Router": [
+  "about.js"
  ],
  "Vu{0}": [
   "devices.js"
@@ -3101,13 +3244,20 @@
  "Wake-on-LAN envoyé à {0} ({1})": [
   "store.js"
  ],
+ "Wake-on-LAN et watchdog": [
+  "help.js"
+ ],
  "WakeMyLAN": [
+  "about.js",
   "app.js",
   "auth.js",
   "main.py",
   "mfa.js",
   "mfa.py",
   "mqtt.py"
+ ],
+ "WakeMyLAN s'appuie sur ces logiciels libres, qui restent soumis à leur propre licence. La base des fabricants provient du registre public de l'IEEE.": [
+  "about.js"
  ],
  "WakeMyLAN — codes de secours ({0})": [
   "mfa.js"
@@ -3418,6 +3568,9 @@
  ],
  "fonctionne partiellement": [
   "store.js"
+ ],
+ "github.com/theyort/wakemylan ↗": [
+  "about.js"
  ],
  "groupe {0} ({1})": [
   "api.py"
@@ -3857,8 +4010,15 @@
  "{{ $tx({0}) }}": [
   "i18n.js"
  ],
+ "© 2026{0} theyort. Texte complet de la licence : fichier LICENSE du projet.": [
+  "about.js"
+ ],
  "« homeassistant » sauf réglage particulier de Home Assistant.": [
   "settings.js"
+ ],
+ "À propos": [
+  "about.js",
+  "app.js"
  ],
  "Échec de l'envoi : {0}": [
   "api.py"
@@ -3927,6 +4087,39 @@
  ],
  "← Retour": [
   "auth.js"
+ ],
+ "→ Carte du réseau": [
+  "help.js"
+ ],
+ "→ Groupes": [
+  "help.js"
+ ],
+ "→ Maintenances": [
+  "help.js"
+ ],
+ "→ Moniteurs": [
+  "help.js"
+ ],
+ "→ Notifications": [
+  "help.js"
+ ],
+ "→ Pages de statut": [
+  "help.js"
+ ],
+ "→ Paramètres": [
+  "help.js"
+ ],
+ "→ Réseau": [
+  "help.js"
+ ],
+ "→ Utilisateurs": [
+  "help.js"
+ ],
+ "→ Wake-on-LAN": [
+  "help.js"
+ ],
+ "→ À propos": [
+  "help.js"
  ],
  "↓ Revenir au direct": [
   "logs.js"
