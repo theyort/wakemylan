@@ -22,7 +22,7 @@ RUN mkdir -p share && (curl -fsSL --retry 3 -o share/oui.csv https://standards-o
     || echo "Base OUI indisponible : elle sera téléchargée dans /data par l'installation classique")
 
 COPY app ./app
-COPY CHANGELOG.md ./
+COPY CHANGELOG.md LICENSE THIRD-PARTY-NOTICES.md ./
 
 VOLUME ["/data"]
 EXPOSE 8088

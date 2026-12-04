@@ -107,6 +107,12 @@ que ces versions testées. Pour passer à des versions plus récentes :
 
 ## Licence
 
-© 2026 theyort. Tous droits réservés : usage personnel et non commercial, sans copie, modification ni
-redistribution sans l'autorisation écrite de l'auteur. Texte complet et licences des composants tiers :
-[LICENSE](LICENSE).
+© 2026 theyort — [PolyForm Noncommercial 1.0.0](LICENSE).
+
+Vous pouvez utiliser, modifier et redistribuer WakeMyLAN, et vous en servir comme base pour un autre projet,
+à des **fins non commerciales** : usage personnel, associations, enseignement, recherche, services publics.
+Les versions redistribuées doivent inclure la licence et la ligne `Required Notice` du fichier `LICENSE`.
+Tout **usage commercial** (vente, intégration dans un produit ou un service payant, usage en entreprise)
+nécessite l'accord de l'auteur.
+
+Composants tiers et leurs licences : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

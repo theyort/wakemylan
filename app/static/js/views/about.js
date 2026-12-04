@@ -30,13 +30,16 @@ export default {
       <dl class="about-list">
         <dt>Version</dt><dd class="mono" v-text="version || '—'"></dd>
         <dt>Auteur</dt><dd>theyort</dd>
-        <dt>Licence</dt><dd>Tous droits réservés. Usage personnel et non commercial ; aucune copie, modification ni
-          redistribution sans l'autorisation écrite de l'auteur. Logiciel fourni « tel quel », sans garantie.</dd>
+        <dt>Licence</dt><dd><a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" target="_blank" rel="noopener"
+          v-text="'PolyForm Noncommercial 1.0.0 ↗'"></a><br>
+          Libre d'utiliser, de modifier et de redistribuer, y compris pour en faire un nouveau projet, à des fins non
+          commerciales : usage personnel, associations, enseignement, recherche, services publics. Tout usage commercial
+          nécessite l'accord de l'auteur. Logiciel fourni « tel quel », sans garantie.</dd>
         <dt>Projet</dt><dd><a :href="REPO" target="_blank" rel="noopener">github.com/theyort/wakemylan ↗</a></dd>
         <dt>Versions</dt><dd><a :href="REPO + '/blob/main/CHANGELOG.md'" target="_blank" rel="noopener">Historique des versions ↗</a></dd>
       </dl>
       <p class="muted small" style="margin:12px 0 0">© 2026{{ year > 2026 ? '–' + year : '' }} theyort.
-        Texte complet de la licence : fichier LICENSE du projet.</p>
+        Texte complet : fichiers LICENSE et THIRD-PARTY-NOTICES.md du projet.</p>
     </div>
 
     <div class="card card-pad">

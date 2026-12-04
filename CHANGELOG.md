@@ -4,6 +4,13 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.14.2 — 4 décembre 2026
+- **Nouvelle licence : PolyForm Noncommercial 1.0.0.** WakeMyLAN peut être utilisé, modifié, redistribué
+  et repris comme base d'un autre projet, à des fins non commerciales (usage personnel, associations,
+  enseignement, recherche, services publics). Tout usage commercial nécessite l'accord de l'auteur.
+- Licences des composants tiers dans `THIRD-PARTY-NOTICES.md` ; page À propos et README mis à jour.
+- Image Docker : fichiers de licence inclus et étiquette `org.opencontainers.image.licenses`.
+
 ## 0.14.1 — 3 décembre 2026
 - **Menu Aide** : instructions de base (premiers pas, réseau, moniteurs, Wake-on-LAN et watchdog,
   maintenances, pages de statut, notifications, comptes, sauvegarde) avec liens vers les vues
