@@ -352,9 +352,11 @@ class MonitorRunner:
                 msg = await self._watchdog(m, st, now, msg)
 
         hb = {"monitor_id": mid, "ts": now, "status": status, "latency": latency, "msg": msg}
-        await db.insert("heartbeats", {**hb, "received": 1} if received else hb)
-        await record_daily(mid, now, status, latency)
-        await db.update("monitors", mid, {"status": status, "last_check": now, "last_latency": latency, "last_msg": msg})
+        async with db.transaction():                # mesure, total du jour et état : écrits ensemble
+            await db.insert("heartbeats", {**hb, "received": 1} if received else hb)
+            await record_daily(mid, now, status, latency)
+            await db.update("monitors", mid, {"status": status, "last_check": now, "last_latency": latency,
+                                              "last_msg": msg})
         if prev in (UP, DOWN) and status in (UP, DOWN) and prev != status:
             log.info("Moniteur « %s » : %s", m["name"], "EN LIGNE" if status == UP else "HORS LIGNE")
         await self._notify(m, prev, status, msg, now)
@@ -411,9 +413,11 @@ class MonitorRunner:
         self.state[mid] = {"fails": 0, "wol_attempts": 0, "exhausted": False}
         msg = f"Maintenance : {mt['title']}"
         hb = {"monitor_id": mid, "ts": now, "status": MAINTENANCE, "latency": None, "msg": msg}
-        await db.insert("heartbeats", hb)
-        await record_daily(mid, now, MAINTENANCE, None)
-        await db.update("monitors", mid, {"status": MAINTENANCE, "last_check": now, "last_latency": None, "last_msg": msg})
+        async with db.transaction():
+            await db.insert("heartbeats", hb)
+            await record_daily(mid, now, MAINTENANCE, None)
+            await db.update("monitors", mid, {"status": MAINTENANCE, "last_check": now, "last_latency": None,
+                                              "last_msg": msg})
         if m["status"] != MAINTENANCE:
             log.info("Moniteur « %s » : début de maintenance (%s)", m["name"], mt["title"])
         await hub.publish("heartbeat", {**hb, "previous": m["status"], **self.runtime(mid)})

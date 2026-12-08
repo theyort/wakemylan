@@ -1,6 +1,7 @@
 // Journal en temps réel : requêtes HTTP, journaux applicatifs et audit (administrateurs).
-import { api, store, dateTime, LOG_MAX } from '../store.js';
-import { locale } from '../i18n.js';
+import { api, store, dateTime, dtf, LOG_MAX } from '../store.js';
+// heure à la seconde (identique à toLocaleTimeString(…, { hour12: false }))
+const TIME = { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false };
 
 const SOURCES = [['http', 'HTTP'], ['app', 'Application'], ['audit', 'Audit']];
 const LEVELS = [['INFO', 'Info'], ['WARNING', 'Avertissement'], ['ERROR', 'Erreur']];
@@ -17,7 +18,7 @@ export default {
   async created() {
     // historique récent, fusionné avec les lignes déjà reçues en direct (sans doublon)
     const r = await api('/logs?limit=' + LOG_MAX);
-    const byId = new Map([...r.entries, ...store.logs].map(e => [e.id, e]));
+    const byId = new Map([...r.entries, ...store.logs].map(e => [e.id, Vue.markRaw(e)]));
     store.logs = [...byId.values()].sort((a, b) => a.id - b.id).slice(-LOG_MAX);
     this.loaded = true;
     this.$nextTick(this.scrollEnd);
@@ -53,7 +54,7 @@ export default {
     lastId() { if (!this.paused && this.follow) this.$nextTick(this.scrollEnd); },
   },
   methods: {
-    time(ts) { return new Date(ts * 1000).toLocaleTimeString(locale(), { hour12: false }) + '.' + String(Math.floor((ts % 1) * 1000)).padStart(3, '0'); },
+    time(ts) { return dtf(TIME).format(ts * 1000) + '.' + String(Math.floor((ts % 1) * 1000)).padStart(3, '0'); },
     dateTime,
     scrollEnd() { const el = this.$refs.box; if (el) el.scrollTop = el.scrollHeight; },
     onScroll() {
@@ -127,7 +128,7 @@ export default {
       </div>
       <div ref="box" class="log-box mono" @scroll="onScroll">
         <div v-if="loaded && !rows.length" class="empty">Aucune ligne ne correspond aux filtres.</div>
-        <div v-for="e in rows" :key="e.id" class="log-line" :class="'src-' + e.source">
+        <div v-for="e in rows" :key="e.id" v-memo="[e]" class="log-line" :class="'src-' + e.source">
           <span class="lt" :title="dateTime(e.ts)">{{ time(e.ts) }}</span>
           <span class="badge ls" :class="lvlClass(e)">{{ e.source === 'http' ? 'HTTP' : e.source === 'audit' ? 'AUDIT' : e.level }}</span>
           <template v-if="e.http">

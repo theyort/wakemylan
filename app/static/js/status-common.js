@@ -1,6 +1,10 @@
 // Rendu commun à la page de statut publique et à son éditeur : barres d'historique et courbe du
 // temps de réponse. Produit du balisage à partir de nombres et de textes échappés uniquement.
-import { tx, locale } from './i18n.js';
+import { tx, dtf } from './i18n.js';
+
+const DAY = { weekday: 'short', day: 'numeric', month: 'short' };
+const SLOT_LONG = { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+const SLOT = { weekday: 'short', hour: '2-digit', minute: '2-digit' };
 
 export const PERIODS = { 1: '24 heures', 7: '7 jours', 30: '30 jours', 90: '90 jours' };
 export const PERIOD_START = { 1: 'il y a 24 h', 7: 'il y a 7 jours', 30: 'il y a 30 jours', 90: 'il y a 90 jours' };
@@ -20,10 +24,8 @@ export function blockClass(b) {
 
 // libellé d'un bloc : « lun. 3 déc. » (par jour) ou « lun. 14:00 » (par tranche horaire)
 export function blockLabel(b, bucket) {
-  if (b.day) return new Date(b.day + 'T12:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
-  const opts = bucket >= 3 * 3600 ? { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { weekday: 'short', hour: '2-digit', minute: '2-digit' };
-  return new Date(b.t * 1000).toLocaleString(locale(), opts);
+  if (b.day) return dtf(DAY).format(new Date(b.day + 'T12:00'));
+  return dtf(bucket >= 3 * 3600 ? SLOT_LONG : SLOT).format(b.t * 1000);
 }
 
 export function barsHtml(blocks, bucket) {

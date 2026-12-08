@@ -112,6 +112,8 @@ export default {
       return Object.keys(this.layout.pos).map(id => store.devices[id]).filter(Boolean);
     },
     gatewayId() { return this.gateway?.id; },
+    // types devinés une fois par changement d'appareils, pas à chaque mouvement de souris
+    types() { const g = this.gatewayId; return Object.fromEntries(this.nodes.map(d => [d.id, guessType(d, g)])); },
     // panneau de détails : un seul appareil sélectionné
     single() { const ids = this.map.selIds; return ids.length === 1 ? store.devices[ids[0]] : null; },
     bandRect() {
@@ -323,7 +325,7 @@ export default {
                 :stroke-width="map.sel[d.id] ? 2.5 : 1.4"></rect>
           <rect x="0" y="0" width="5" :height="NODE_H" rx="2" :fill="d.online ? 'var(--up)' : 'var(--down)'"></rect>
           <g transform="translate(13,17)" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path :d="ICONS[typeOf(d)] || ICONS.other"></path>
+            <path :d="ICONS[types[d.id]] || ICONS.other"></path>
           </g>
           <text x="46" y="24" font-size="12" font-weight="600" fill="var(--text)" font-family="system-ui, sans-serif">{{ label(d) }}</text>
           <text x="46" y="42" font-size="10.5" fill="var(--muted)" font-family="ui-monospace, monospace">{{ d.ip || d.mac }}</text>

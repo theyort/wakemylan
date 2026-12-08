@@ -75,6 +75,20 @@ class InfluxExporter:
         self.last_error: str | None = None
         self.last_error_at: float | None = None
         self._wake = asyncio.Event()
+        self._http: httpx.AsyncClient | None = None     # client réutilisé par les envois périodiques
+        self._http_verify: bool | None = None
+
+    def _client(self, verify: bool) -> httpx.AsyncClient:
+        # créer un client (contexte TLS, certificats) coûte ~40 ms de CPU sur un Pi : une fois, pas à chaque lot
+        if self._http is None or self._http_verify != verify:
+            self._drop_client()
+            self._http, self._http_verify = httpx.AsyncClient(timeout=15, verify=verify), verify
+        return self._http
+
+    def _drop_client(self):
+        if self._http is not None:
+            old, self._http = self._http, None
+            asyncio.get_running_loop().create_task(old.aclose())
 
     # --- configuration ---------------------------------------------------
     @staticmethod
@@ -100,6 +114,7 @@ class InfluxExporter:
     def reconfigured(self):
         if not self.enabled:
             self.buffer.clear()
+        self._drop_client()                         # nouvelle adresse / options : nouvelles connexions
         self.last_error = None
         self._wake.set()
 
@@ -117,6 +132,9 @@ class InfluxExporter:
                 await self._flush()
             except Exception:
                 pass
+        if self._http is not None:
+            await self._http.aclose()
+            self._http = None
 
     # --- points ------------------------------------------------------------
     def add(self, measurement: str, tags: dict, fields: dict, ts: float | None = None):
@@ -171,8 +189,9 @@ class InfluxExporter:
 
     # --- envoi -----------------------------------------------------------------
     @staticmethod
-    async def write(lines: list[str], cfg: dict):
-        """Envoie un lot ; lève une exception avec un message lisible en cas d'échec."""
+    async def write(lines: list[str], cfg: dict, client: httpx.AsyncClient | None = None):
+        """Envoie un lot ; lève une exception avec un message lisible en cas d'échec.
+        Sans client fourni (bouton « Tester ») : client éphémère."""
         url = (cfg["influx_url"] or "").rstrip("/")
         if not url.startswith(("http://", "https://")):
             raise ValueError("L'URL doit commencer par http:// ou https://")
@@ -193,9 +212,12 @@ class InfluxExporter:
             if cfg["influx_token"]:
                 headers["Authorization"] = f"Token {cfg['influx_token']}"
         try:
-            async with httpx.AsyncClient(timeout=15, verify=bool(cfg["influx_verify_tls"])) as c:
-                r = await c.post(endpoint, params=params, headers=headers, auth=auth,
-                                 content="\n".join(lines).encode())
+            body = "\n".join(lines).encode()
+            if client is None:
+                async with httpx.AsyncClient(timeout=15, verify=bool(cfg["influx_verify_tls"])) as c:
+                    r = await c.post(endpoint, params=params, headers=headers, auth=auth, content=body)
+            else:
+                r = await client.post(endpoint, params=params, headers=headers, auth=auth, content=body)
         except httpx.ConnectError as e:
             raise ConnectionError(f"Connexion impossible à {url} : {e}") from e
         except httpx.TimeoutException as e:
@@ -217,7 +239,7 @@ class InfluxExporter:
             # ne peuvent plus être confondus avec lui ; remis en tête si l'envoi est à refaire
             batch = [self.buffer.popleft() for _ in range(min(BATCH, len(self.buffer)))]
             try:
-                await self.write(batch, cfg)
+                await self.write(batch, cfg, self._client(bool(cfg["influx_verify_tls"])))
             except BaseException as e:
                 code = e.args[1] if isinstance(e, RuntimeError) and len(e.args) > 1 else 0
                 if code in (400, 413, 422):     # données refusées : inutile de réessayer ce lot

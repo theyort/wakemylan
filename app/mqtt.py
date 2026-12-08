@@ -54,6 +54,7 @@ class MqttBridge:
         self._last_cmd: dict[str, float] = {}     # anti-rafale des commandes reçues
         self._conn: tuple | None = None           # (broker, port, préfixe, base) de la connexion en cours
         self.states: set[str] = set()             # états conservés (retain) publiés ou trouvés sur le broker
+        self._last_state: dict[str, str] = {}      # dernier état envoyé par sujet : rien n'est renvoyé à l'identique
         self._task: asyncio.Task | None = None
         self._dirty = asyncio.Event()             # la liste des entités a changé
 
@@ -156,6 +157,7 @@ class MqttBridge:
                     self.published.clear()
                     self.existing.clear()
                     self.states.clear()
+                    self._last_state.clear()
                     self._dirty.set()
                     worker = asyncio.create_task(self._worker(client))
                     try:
@@ -207,6 +209,7 @@ class MqttBridge:
             self.published.clear()
             self.existing.clear()
             self.states.clear()
+            self._last_state.clear()
             self._conn = None
 
     async def _worker(self, client):
@@ -221,6 +224,9 @@ class MqttBridge:
             now = time.monotonic()
             try:
                 if self._dirty.is_set() or now - last_sync > 600:
+                    if now - last_sync > 600:
+                        # tout renvoyer de temps en temps : répare un état effacé à la main sur le broker
+                        self._last_state.clear()
                     self._dirty.clear()
                     await self.sync_discovery(client)
                     last_sync = now
@@ -350,10 +356,12 @@ class MqttBridge:
         return {"unique_id": unique_id, "object_id": unique_id, "device": device,
                 "availability_topic": f"{self.base}/status", "has_entity_name": True}
 
-    async def desired_configs(self) -> dict[str, dict]:
+    async def desired_configs(self) -> tuple[dict[str, dict], set[str]]:
+        """Configurations des entités, et sujets d'état conservés qui doivent exister sur le broker."""
         out: dict[str, dict] = {}
         hub = self._hub_device()
         net = f"{self.base}/network/state"
+        keep = {net}
         for key, name, icon in (("devices_online", "Appareils en ligne", "mdi:lan-connect"),
                                 ("devices_new", "Appareils non reconnus", "mdi:help-network"),
                                 ("monitors_down", "Moniteurs hors ligne", "mdi:alert-circle")):
@@ -373,6 +381,7 @@ class MqttBridge:
             dev = {"identifiers": [f"{NODE}_mon_{mid}"], "name": m["name"], "manufacturer": "WakeMyLAN",
                    "model": self.t("Moniteur") + " " + types.get(m["type"], m["type"]), "via_device": NODE}
             state = f"{self.base}/monitor/{mid}/state"
+            keep.add(state)
             out[self._cfg_topic("binary_sensor", f"mon_{mid}_online")] = {
                 **self._common(f"{NODE}_mon_{mid}_online", dev), "name": None, "device_class": "connectivity",
                 "state_topic": state, "value_template": "{{ 'ON' if value_json.online else 'OFF' }}",
@@ -398,6 +407,7 @@ class MqttBridge:
                    "manufacturer": d["vendor"] or None, "via_device": NODE}
             dev = {k: v for k, v in dev.items() if v is not None}
             base = f"{self.base}/device/{mi}"
+            keep |= {f"{base}/presence", f"{base}/attributes"}
             out[self._device_topic(d, "device_tracker", "presence")] = {
                 **self._common(f"{NODE}_dev_{mi}_presence", dev), "name": None, "state_topic": f"{base}/presence",
                 "payload_home": "home", "payload_not_home": "not_home", "source_type": "router",
@@ -405,10 +415,10 @@ class MqttBridge:
             out[self._device_topic(d, "button", "wake")] = {
                 **self._common(f"{NODE}_dev_{mi}_wake", dev), "name": self.t("Réveiller"), "icon": "mdi:power",
                 "command_topic": f"{base}/wake", "payload_press": "PRESS"}
-        return out
+        return out, keep
 
     async def sync_discovery(self, client):
-        desired = await self.desired_configs()
+        desired, keep = await self.desired_configs()
         for topic, cfg in desired.items():
             payload = json.dumps(cfg, ensure_ascii=False, separators=(",", ":"))
             if self.published.get(topic) != payload:
@@ -420,24 +430,19 @@ class MqttBridge:
             self.published.pop(topic, None)
             self.existing.discard(topic)
         # états conservés des moniteurs supprimés et des appareils qui ne sont plus publiés
-        keep = await self._state_topics()
         for topic in self.states - keep:
             await client.publish(topic, b"", qos=1, retain=True)
             self.states.discard(topic)
-
-    async def _state_topics(self) -> set[str]:
-        """États conservés qui doivent exister sur le broker."""
-        out = {f"{self.base}/network/state"}
-        out |= {f"{self.base}/monitor/{r['id']}/state" for r in await db.all("SELECT id FROM monitors")}
-        for d in await self._exposed_devices():
-            b = f"{self.base}/device/{mac_id(d['mac'])}"
-            out |= {f"{b}/presence", f"{b}/attributes"}
-        return out
+            self._last_state.pop(topic, None)
 
     async def _retain(self, client, topic: str, payload, qos: int = 0):
-        """Publie un état conservé, en le notant pour pouvoir l'effacer plus tard."""
+        """Publie un état conservé (sauf s'il est identique au dernier envoyé), en le notant pour
+        pouvoir l'effacer plus tard."""
+        if self._last_state.get(topic) == payload:
+            return
         await client.publish(topic, payload, qos=qos, retain=True)
         self.states.add(topic)
+        self._last_state[topic] = payload
 
     # ------------------------------------------------------------------ états
     async def publish_all_states(self, client):

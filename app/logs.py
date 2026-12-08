@@ -73,9 +73,10 @@ class LogCenter(logging.Handler):
 
     def http(self, method: str, path: str, status: int, ms: float, client: str, user: str | None):
         level = "ERROR" if status >= 500 else "WARNING" if status >= 400 else "INFO"
+        path = mask(path)
         self.add({"ts": time.time(), "level": level, "source": "http", "logger": "http",
-                  "msg": f"{method} {mask(path)} {status} {ms:.0f} ms",
-                  "http": {"method": method, "path": mask(path), "status": status, "ms": round(ms, 1),
+                  "msg": f"{method} {path} {status} {ms:.0f} ms",
+                  "http": {"method": method, "path": path, "status": status, "ms": round(ms, 1),
                            "client": client, "user": user}})
 
     def add(self, entry: dict):

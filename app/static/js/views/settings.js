@@ -10,9 +10,11 @@ export default {
     if (!can('admin')) return;
     // intervalle créé avant le chargement : beforeUnmount le supprime même si l'on quitte la page avant la fin
     this.timer = setInterval(async () => {
-      this.influx = await api('/settings/influx/status').catch(() => this.influx);
-      this.mqtt = await api('/settings/mqtt/status').catch(() => this.mqtt);
-      this.syslog = await api('/settings/syslog/status').catch(() => this.syslog);
+      if (document.hidden) return;                // onglet caché : rien à rafraîchir
+      [this.influx, this.mqtt, this.syslog] = await Promise.all([
+        api('/settings/influx/status').catch(() => this.influx),
+        api('/settings/mqtt/status').catch(() => this.mqtt),
+        api('/settings/syslog/status').catch(() => this.syslog)]);
     }, 10000);
     try { await this.load(); } catch (e) { this.error = e.message; }
   },

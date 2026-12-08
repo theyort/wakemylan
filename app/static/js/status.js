@@ -1,5 +1,5 @@
 // Page de statut publique (/status/<jeton>) : affichage sans authentification.
-import { setupI18n, browserLang, tx, locale } from '/static/js/i18n.js';
+import { setupI18n, browserLang, tx, dtf } from '/static/js/i18n.js';
 import { svcBodyHtml, uptimeText } from '/static/js/status-common.js';
 await setupI18n(browserLang());
 const token = location.pathname.split('/').filter(Boolean).pop();
@@ -11,7 +11,8 @@ const OVERALL = {
 const STATUS = { 1: ['up', 'Opérationnel'], 0: ['down', 'Hors service'], 2: ['pending', 'Perturbé'],
                  3: ['maint', 'Maintenance'], 4: ['partial', 'Partiel'], [-1]: ['', 'Inconnu'] };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = tx(text); return e; };
-const fmt = ts => new Date(ts * 1000).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+const UPDATED = { dateStyle: 'medium', timeStyle: 'short' };
+const fmt = ts => dtf(UPDATED).format(ts * 1000);
 
 function render(d) {
   document.title = tx(`${d.title} — état des services`);
@@ -64,4 +65,6 @@ async function load() {
     if (!document.getElementById('page').hidden) err.textContent += ' ' + tx('Dernières données affichées ci-dessous.');
   }
 }
-load(); setInterval(load, 60000);
+load();
+setInterval(() => { if (!document.hidden) load(); }, 60000);       // onglet caché : pas de rafraîchissement
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

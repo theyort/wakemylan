@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+from contextlib import asynccontextmanager
 
 log = logging.getLogger(__name__)
 
@@ -13,6 +14,24 @@ class EventHub:
         self.tokens: dict = {}           # websocket -> jeton de session (fermeture à la déconnexion)
         self.listeners: list = []        # coroutines internes appelées pour chaque événement (MQTT…)
         self._tasks: set = set()
+        self._held: dict = {}            # tâche -> événements mis de côté (voir deferred)
+
+    @asynccontextmanager
+    async def deferred(self):
+        """Événements de la tâche courante mis de côté, puis diffusés à la sortie du bloc (abandonnés en
+        cas d'erreur). À placer autour d'une transaction : la base n'attend jamais un navigateur lent,
+        et rien n'est annoncé qui serait ensuite annulé."""
+        task = asyncio.current_task()
+        if task in self._held:                   # déjà dans un bloc : il diffusera à sa sortie
+            yield
+            return
+        self._held[task] = buf = []
+        try:
+            yield
+        finally:
+            self._held.pop(task, None)
+        for kind, data, user_id, roles in buf:  # (pas atteint si le bloc a échoué)
+            await self.publish(kind, data, user_id, roles)
 
     def add(self, ws, user_id: int, role: str = "viewer", token: str | None = None):
         self.clients[ws] = user_id
@@ -32,6 +51,10 @@ class EventHub:
 
     async def publish(self, kind: str, data, user_id: int | None = None, roles: set | None = None):
         """Diffuse un événement aux clients autorisés à le voir (ou à un seul utilisateur)."""
+        held = self._held.get(asyncio.current_task()) if self._held else None
+        if held is not None:
+            held.append((kind, data, user_id, roles))
+            return
         from .access import scope_for, visible
         for listener in (self.listeners if kind != "logs" else ()):   # en tâche de fond, sans le journal
             t = asyncio.create_task(listener(kind, data))

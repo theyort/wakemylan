@@ -6,7 +6,7 @@ export default {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
   },
   watch: { deviceId(id) { if (id) this.mac = store.devices[id].mac; } },
-  mounted() { this.load(); this.timer = setInterval(this.load, 15000); },
+  mounted() { this.load(); this.timer = setInterval(() => { if (!document.hidden) this.load(); }, 15000); },
   beforeUnmount() { clearInterval(this.timer); },
   methods: {
     deviceLabel, dateTime, duration, can,

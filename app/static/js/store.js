@@ -1,6 +1,6 @@
 // État global, appels API, WebSocket temps réel et utilitaires d'affichage.
 const { reactive } = Vue;
-import { locale } from './i18n.js';
+import { dtf } from './i18n.js';
 
 // ---------------------------------------------------------------- API
 export async function api(path, { method = 'GET', body } = {}) {
@@ -90,9 +90,12 @@ export function freeGroupColor(groups) {
 }
 export const groupColor = (g) => g?.color || '#64748b';
 
-export async function refreshMonitors() {
-  const mons = await api('/monitors');
-  store.monitors = Object.fromEntries(mons.map(m => [m.id, m]));
+// un seul chargement à la fois (rafale de battements d'un moniteur pas encore connu, par exemple)
+let monLoad = null;
+export function refreshMonitors() {
+  return monLoad ||= api('/monitors')
+    .then(mons => { store.monitors = Object.fromEntries(mons.map(m => [m.id, m])); })
+    .finally(() => { monLoad = null; });
 }
 
 export function toast(text, kind = 'info', link = null) {
@@ -102,14 +105,19 @@ export function toast(text, kind = 'info', link = null) {
 }
 
 // ---------------------------------------------------------------- WebSocket
-let ws = null, wsTimer = null, wsFails = 0;
+let ws = null, wsTimer = null, wsFails = 0, wsReady = null, wsReadyDone = null;
 
+// Ouvre le temps réel ; la promesse se résout quand les données ont été chargées après l'ouverture
+// (rien n'est manqué entre le chargement et les premiers événements), ou dès l'échec de la connexion.
 export function connectWs() {
-  if (ws) return;
+  if (ws) return wsReady;
+  wsReady = new Promise(r => { wsReadyDone = r; });
+  const done = wsReadyDone;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   ws = new WebSocket(`${proto}://${location.host}/ws`);
-  ws.onopen = () => { store.wsOnline = true; wsFails = 0; loadAll().catch(() => {}); };
+  ws.onopen = () => { store.wsOnline = true; wsFails = 0; loadAll().catch(() => {}).finally(done); };
   ws.onclose = ev => {
+    done();
     store.wsOnline = false; ws = null;
     if (!store.user) return;
     wsFails++;
@@ -122,6 +130,7 @@ export function connectWs() {
   ws.onmessage = ev => {
     try { handle(JSON.parse(ev.data)); } catch (e) { console.error(e); }
   };
+  return wsReady;
 }
 
 export function disconnectWs() {
@@ -152,7 +161,8 @@ function handle({ type, data }) {
     }
     case 'scan': store.scan = data; break;
     case 'logs':
-      store.logs.push(...data);
+      // lignes figées une fois reçues : pas de suivi réactif (jusqu'à 1 500 lignes rafraîchies toutes les 0,5 s)
+      store.logs.push(...data.map(Vue.markRaw));
       if (store.logs.length > LOG_MAX) store.logs.splice(0, store.logs.length - LOG_MAX);
       break;
     case 'heartbeat': {
@@ -203,9 +213,12 @@ export function ago(ts) {
   return dateTime(ts);
 }
 
+export { dtf };
+const DATE_TIME = { dateStyle: 'short', timeStyle: 'medium' };
+
 export function dateTime(ts) {
   if (!ts) return '—';
-  return new Date(ts * 1000).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'medium' });
+  return dtf(DATE_TIME).format(ts * 1000);
 }
 
 export function duration(s) {

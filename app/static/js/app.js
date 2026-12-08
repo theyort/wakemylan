@@ -78,7 +78,12 @@ router.beforeEach(async (to) => {
   if (store.user?.mfa_setup) return to.path === '/mfa-setup' ? true : '/mfa-setup';
   if (to.path === '/mfa-setup') return '/';
   if (to.meta.role && !can(to.meta.role)) return '/';
-  if (store.user && !store.wsOnline) { await loadAll().catch(() => {}); connectWs(); }
+  if (store.user && !store.wsOnline) {
+    // un seul chargement : celui fait à l'ouverture du temps réel ; sans temps réel au bout de 4 s
+    // (proxy sans WebSocket, réseau lent), chargement direct comme avant
+    const ready = await Promise.race([connectWs().then(() => true), new Promise(r => setTimeout(r, 4000, false))]);
+    if (!ready || !store.wsOnline) await loadAll().catch(() => {});
+  }
 });
 
 const Shell = {

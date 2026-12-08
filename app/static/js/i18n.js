@@ -18,6 +18,18 @@ const cache = new Map();
 export const currentLang = () => lang;
 export const locale = () => LOCALES[lang] || 'fr-FR';
 
+// formateurs de dates réutilisés (en créer un à chaque date affichée coûte cher) ; les options doivent
+// être des constantes, pas des objets recréés à chaque appel
+const dtfCache = new Map();
+export function dtf(opts) {
+  const loc = locale();
+  let byOpts = dtfCache.get(loc);
+  if (!byOpts) dtfCache.set(loc, byOpts = new WeakMap());
+  let f = byOpts.get(opts);
+  if (!f) byOpts.set(opts, f = new Intl.DateTimeFormat(loc, opts));
+  return f;
+}
+
 export function browserLang() {
   try { const l = localStorage.getItem(STORE_KEY); if (LANGS[l]) return l; } catch (e) { /* stockage indisponible */ }
   for (const l of navigator.languages || [navigator.language || 'fr']) {
@@ -46,7 +58,9 @@ export async function setupI18n(l) {
     if (!/\{\d+\}/.test(k) || typeof v !== 'string') continue;
     const order = [];
     const re = escapeRe(k).replace(/\\\{(\d+)\\\}/g, (_, i) => { order.push(Number(i)); return '([\\s\\S]+?)'; });
-    patterns.push({ key: k, re: new RegExp('^' + re + '$'), out: v, order, weight: k.replace(/\{\d+\}/g, '').length });
+    const lit = k.split(/\{\d+\}/);          // texte fixe au début et à la fin : filtre rapide avant la regex
+    patterns.push({ key: k, re: new RegExp('^' + re + '$'), out: v, order, weight: k.replace(/\{\d+\}/g, '').length,
+                    pre: lit[0], suf: lit[lit.length - 1] });
   }
   patterns.sort((a, b) => b.weight - a.weight);       // motifs les plus précis d'abord
 }
@@ -59,7 +73,7 @@ export function tx(value) {
   if (lang === 'fr' || typeof value !== 'string' || !/[A-Za-zÀ-ÿ]/.test(value)) return value;
   if (cache.has(value)) return cache.get(value);
   const out = translate(value);
-  if (cache.size > 5000) cache.clear();
+  if (cache.size >= 5000) cache.delete(cache.keys().next().value);   // on oublie le plus ancien, pas tout
   cache.set(value, out);
   return out;
 }
@@ -72,6 +86,7 @@ function translate(s) {
   const deco = trimmed.match(/^([—·]\s*)(.+?)(\s*[—·])?$/);
   if (deco && dict[deco[2]] !== undefined) return lead + deco[1] + dict[deco[2]] + (deco[3] || '') + trail;
   for (const p of patterns) {
+    if (!trimmed.startsWith(p.pre) || !trimmed.endsWith(p.suf)) continue;   // ne peut pas correspondre
     const m = trimmed.match(p.re);
     if (m) {
       const vals = {};

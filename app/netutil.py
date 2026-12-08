@@ -3,6 +3,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import ipaddress
+import itertools
 import json
 import logging
 import re
@@ -121,6 +122,7 @@ class ArpEngine:
         self._loop: asyncio.AbstractEventLoop | None = None
         self.packets = 0
         self._mac_checked = 0.0
+        self._mac_b: tuple[str, bytes] = ("", b"")     # (MAC, octets) déjà convertis
 
     def start(self, iface: IfaceInfo):
         self.stop()
@@ -195,7 +197,9 @@ class ArpEngine:
                     self.iface.mac = mac
             except OSError:
                 pass
-        return mac_bytes(self.iface.mac)
+        if self._mac_b[0] != self.iface.mac:        # conversion faite une fois par MAC, pas par paquet
+            self._mac_b = (self.iface.mac, mac_bytes(self.iface.mac))
+        return self._mac_b[1]
 
     def _request(self, target_ip: str) -> bytes:
         me = self._my_mac()
@@ -215,13 +219,14 @@ class ArpEngine:
         """Envoie une requête ARP à toutes les adresses du sous-réseau."""
         if not self.sock:
             return 0
-        hosts = [str(h) for h in self.iface.network.hosts() if str(h) != self.iface.ip]
-        if len(hosts) > 4094:            # garde-fou pour les très grands réseaux
-            hosts = hosts[:4094]
+        me = self.iface.ip
+        # garde-fou pour les très grands réseaux : 4094 adresses au plus, sans construire toute la liste
+        hosts = [h for h in map(str, itertools.islice(self.iface.network.hosts(), 4095)) if h != me][:4094]
         for _ in range(passes):
-            for ip in hosts:
+            for i, ip in enumerate(hosts, 1):
                 self.send_request(ip)
-                await asyncio.sleep(delay)
+                if i % 4 == 0:                    # même débit moyen, 4 fois moins de réveils
+                    await asyncio.sleep(delay * 4)
             await asyncio.sleep(1)
         return len(hosts)
 

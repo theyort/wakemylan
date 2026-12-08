@@ -11,6 +11,7 @@ import imaplib
 import poplib
 import smtplib
 import socket
+import functools
 import ssl
 import struct
 import time
@@ -29,7 +30,9 @@ def _ms(t0: float) -> float:
     return round((time.perf_counter() - t0) * 1000, 2)
 
 
+@functools.cache                    # ~30 ms de CPU pour charger les certificats : une fois par mode
 def _tls_context(verify: bool) -> ssl.SSLContext:
+    # contexte partagé entre sondes et threads : il n'est jamais modifié après sa création
     ctx = ssl.create_default_context()
     if not verify:
         ctx.check_hostname = False

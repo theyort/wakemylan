@@ -4,6 +4,24 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.15.1 — 9 décembre 2026
+Optimisation des performances, sans changement de fonctionnement.
+- **Base de données** : nouvel index sur l'historique des mesures, disponibilités 24 h / 7 j / 30 j
+  calculées 3 à 4 fois plus vite (créé automatiquement au premier démarrage). Écritures regroupées
+  sur la carte SD : une seule par vérification de moniteur (au lieu de trois) et une seule par lot
+  d'appareils vus sur le réseau (au lieu de deux par appareil) ; moins d'usure, et plus de données
+  à moitié écrites en cas de coupure.
+- Enregistrement des groupes, membres, maintenances, pages de statut, notifications et accès des
+  utilisateurs en tout ou rien.
+- Événements temps réel diffusés après l'écriture en base : un navigateur lent ne bloque plus la base.
+- Contextes TLS réutilisés (vérifications HTTPS et sondes), client InfluxDB réutilisé, états MQTT
+  identiques non renvoyés, détection de l'interface réseau hors de la boucle principale, balayage
+  ARP plus économe.
+- Fichiers de l'interface compressés (environ 5 fois moins à transférer).
+- Interface : un seul chargement des données au démarrage, Journal qui ne redessine plus toutes ses
+  lignes à chaque arrivée, formats de date et traductions plus rapides, schéma du réseau plus fluide,
+  pas de rafraîchissement quand l'onglet est caché.
+
 ## 0.15.0 — 8 décembre 2026
 - **Docker : le conteneur ne tourne plus en root.** L'application s'exécute sous un utilisateur dédié
   (uid/gid 1000) avec la seule capacité NET_RAW, attachée à Python ; l'image ne contient plus aucun

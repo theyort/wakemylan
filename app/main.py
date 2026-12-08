@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import __version__, backup
 from .api import api, public
@@ -219,7 +220,10 @@ async def websocket(ws: WebSocket):
         hub.remove(ws)
 
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+# fichiers statiques compressés (bibliothèques, code, traductions : ~5 fois moins à transférer) ;
+# l'API n'est pas compressée (pas de mélange de secrets et de données reflétées dans une réponse gzip)
+app.mount("/static", GZipMiddleware(StaticFiles(directory=STATIC_DIR), minimum_size=1024, compresslevel=6),
+          name="static")
 
 
 @app.get("/status/{token}")

@@ -131,10 +131,24 @@ def _status_ok(code: int, spec: str) -> bool:
     return False
 
 
+_VERIFY_CTX = None
+
+
+def _verify(flag: bool):
+    """Contexte TLS vérifiant les certificats, créé une seule fois : le construire à chaque vérification
+    coûte ~40 ms de CPU et bloque la boucle (ce qui fausserait aussi les temps de réponse mesurés)."""
+    global _VERIFY_CTX
+    if not flag:
+        return False
+    if _VERIFY_CTX is None:
+        _VERIFY_CTX = httpx.create_ssl_context()
+    return _VERIFY_CTX
+
+
 async def check_http(url: str, cfg: dict, timeout: float):
     start = time.perf_counter()
     try:
-        async with httpx.AsyncClient(verify=cfg["verify_tls"], follow_redirects=cfg["follow_redirects"],
+        async with httpx.AsyncClient(verify=_verify(cfg["verify_tls"]), follow_redirects=cfg["follow_redirects"],
                                      timeout=timeout, headers={"User-Agent": USER_AGENT}) as c:
             async with c.stream(cfg["method"], url) as r:
                 body = ""

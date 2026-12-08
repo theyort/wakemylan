@@ -128,11 +128,11 @@ class Discovery:
         await asyncio.gather(*self._tasks, return_exceptions=True)
         self.engine.stop()
 
-    def _ensure_engine(self):
+    async def _ensure_engine(self):
         """(Re)démarre la socket ARP si besoin. Retourne True si opérationnelle."""
         wanted = db.setting("interface") or None
         try:
-            info = interface_info(wanted)
+            info = await asyncio.to_thread(interface_info, wanted)     # commandes « ip » : hors boucle
         except Exception as e:
             self.error = str(e)
             self.engine.stop()
@@ -184,8 +184,12 @@ class Discovery:
             await asyncio.sleep(2)
             try:
                 items, self.pending = self.pending, {}
-                for (mac, ip), ts in items.items():
-                    await self._upsert(mac, ip, ts)
+                if items:
+                    # une seule écriture sur la carte SD pour tout le lot (au lieu de 2 à 5 par appareil vu)
+                    # événements diffusés après l'écriture : la base n'attend jamais les navigateurs
+                    async with hub.deferred(), db.transaction():
+                        for (mac, ip), ts in items.items():
+                            await self._upsert(mac, ip, ts)
                 if self._new_batch:
                     batch, self._new_batch = self._new_batch, []
                     t = asyncio.create_task(self._notify_new(batch))
@@ -193,8 +197,9 @@ class Discovery:
                     t.add_done_callback(lambda t: t in self._tasks and self._tasks.remove(t))
                 tick += 1
                 if tick % 5 == 0:                       # toutes les ~10 s
-                    await self._touch_self()
-                    await self._mark_offline()
+                    async with hub.deferred(), db.transaction():
+                        await self._touch_self()
+                        await self._mark_offline()
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -305,7 +310,7 @@ class Discovery:
             # d'interface, commande MQTT…) déclenche bien un nouveau passage juste après
             self._scan_now.clear()
             try:
-                if self._ensure_engine():
+                if await self._ensure_engine():
                     self.scanning = True
                     await hub.publish("scan", self.status())
                     n = await self.engine.sweep()

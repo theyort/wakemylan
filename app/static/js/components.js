@@ -1,6 +1,9 @@
 // Composants partagés.
 import { STATUS, dateTime, ms, duration, store } from './store.js';
-import { locale, tx } from './i18n.js';
+import { locale, tx, dtf } from './i18n.js';
+
+const TICK_DAY = { day: '2-digit', month: '2-digit' };
+const TICK_HOUR = { hour: '2-digit', minute: '2-digit' };
 
 export const Beats = {
   props: { beats: { type: Array, default: () => [] }, max: { type: Number, default: 40 }, big: Boolean },
@@ -116,8 +119,8 @@ export const StateTimeline = {
     },
     ticks() {
       const { from, to } = this.win;
-      const opts = this.hours > 48 ? { day: '2-digit', month: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
-      return [0, 0.25, 0.5, 0.75].map(f => new Date((from + (to - from) * f) * 1000).toLocaleString(locale(), opts));
+      const f = dtf(this.hours > 48 ? TICK_DAY : TICK_HOUR);
+      return [0, 0.25, 0.5, 0.75].map(k => f.format((from + (to - from) * k) * 1000));
     },
   },
   methods: {

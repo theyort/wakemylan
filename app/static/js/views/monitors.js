@@ -142,7 +142,7 @@ export const MonitorDetail = {
     'm.last_check'(v, old) {
       if (!old || !v || !this.m) return;
       const last = this.m.beats?.at(-1);
-      if (last && last.ts === v) this.history = [...this.history, last];
+      if (last && last.ts === v) this.history = Vue.markRaw([...this.history, Vue.toRaw(last)]);
     },
   },
   methods: {
@@ -151,7 +151,8 @@ export const MonitorDetail = {
       try { this.full = await api(`/monitors/${this.id}`); this.loadHistory(); } catch (e) { this.error = e.message; }
     },
     async loadHistory() {
-      this.history = await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`);
+      // jusqu'à 1 500 points, jamais modifiés sur place (remplacés) : pas de suivi réactif profond
+      this.history = Vue.markRaw(await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`));
       if (this.m?.type === 'push') this.loadGaps(); else this.gaps = null;
     },
     async loadGaps() { this.gaps = await api(`/monitors/${this.id}/push-gaps?hours=${this.hours}`); },

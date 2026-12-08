@@ -40,6 +40,11 @@ def tx(text: str, lang: str) -> str:
     """Traduit un texte français (correspondance exacte, motif, puis morceau par morceau)."""
     if lang == "fr" or lang not in LANGS or not isinstance(text, str) or not LETTERS.search(text):
         return text
+    return _tx(text, lang)
+
+
+@lru_cache(maxsize=4096)            # mêmes messages répétés (états MQTT, notifications) : calcul une fois
+def _tx(text: str, lang: str) -> str:
     data, patterns = _load(lang)
     s = text.strip()
     if not s:

@@ -1,5 +1,6 @@
 """API REST de l'interface."""
 import asyncio
+import functools
 import json
 from urllib.parse import urlsplit
 import re
@@ -34,7 +35,8 @@ from .wol import wake
 
 STARTED = time.time()
 HISTORY_POINTS = 1500          # points au plus renvoyés pour le graphique d'un moniteur
-_status_cache: dict[str, tuple[float, dict]] = {}   # page de statut publique : jeton -> (heure, données)
+_status_cache: dict[str, tuple[float, bytes]] = {}  # page de statut publique : jeton -> (heure, JSON encodé)
+_status_locks: dict[str, asyncio.Lock] = {}          # un seul calcul à la fois par page
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -243,6 +245,16 @@ async def _with_groups(d: dict) -> dict:
     return d
 
 
+def _atomic(fn):
+    """Écritures de la fonction en une seule transaction (tout ou rien, un seul enregistrement sur la
+    carte SD) ; ses événements temps réel sont diffusés après la validation."""
+    @functools.wraps(fn)
+    async def wrapper(*args, **kwargs):
+        async with hub.deferred(), db.transaction():
+            return await fn(*args, **kwargs)
+    return wrapper
+
+
 async def _scoped_device(did: int, scope: Scope) -> dict:
     d = await device_row(did)
     if not d or not scope.device(did):
@@ -354,6 +366,7 @@ async def _check_parent(did: int, parent_id: int | None) -> int | None:
     return parent_id
 
 
+@_atomic
 async def _set_device_groups(did: int, groups: list[int]):
     valid = {r["id"] for r in await db.all("SELECT id FROM machine_groups")}
     await db.run("DELETE FROM machine_group_members WHERE device_id=?", (did,))
@@ -518,6 +531,7 @@ async def _check_group_links(mid: int | None, body: MonitorIn):
             raise HTTPException(400, "Un groupe ne peut pas contenir l'un de ses groupes parents")
 
 
+@_atomic
 async def _save_monitor_members(gid: int, members: list | None):
     if members is None:
         return
@@ -530,6 +544,7 @@ async def _save_monitor_members(gid: int, members: list | None):
         await db.run("UPDATE monitors SET parent_id=?, group_required=? WHERE id=?", (gid, int(required), x))
 
 
+@_atomic
 async def _save_monitor_notifiers(mid: int, ids: list[int]):
     await db.run("DELETE FROM monitor_notifiers WHERE monitor_id=?", (mid,))
     valid = {r["id"] for r in await db.all("SELECT id FROM notifiers")}
@@ -543,12 +558,13 @@ async def _monitor_full(mid: int):
     if not m:
         return None
     now = time.time()
-    for label, secs in (("uptime_24h", 86400), ("uptime_7d", 7 * 86400), ("uptime_30d", 30 * 86400)):
-        r = await db.one("SELECT AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u, AVG(latency) AS l "
-                         "FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - secs))
+    up = "AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u"
+    r = await db.one(f"SELECT {up}, AVG(latency) AS l FROM heartbeats WHERE monitor_id=? AND ts > ?",
+                     (mid, now - 86400))
+    m["uptime_24h"], m["avg_latency_24h"] = r["u"], r["l"]
+    for label, secs in (("uptime_7d", 7 * 86400), ("uptime_30d", 30 * 86400)):     # temps de réponse inutile ici
+        r = await db.one(f"SELECT {up} FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - secs))
         m[label] = r["u"]
-        if label == "uptime_24h":
-            m["avg_latency_24h"] = r["l"]
     beats = await db.all("SELECT ts, status, latency, msg FROM heartbeats WHERE monitor_id=? "
                          "ORDER BY ts DESC LIMIT 60", (mid,))
     m["beats"] = beats[::-1]
@@ -969,6 +985,7 @@ async def _group_full(gid: int) -> dict | None:
     return g
 
 
+@_atomic
 async def _save_group_members(gid: int, device_ids: list[int]):
     valid = {r["id"] for r in await db.all("SELECT id FROM devices")}
     await db.run("DELETE FROM machine_group_members WHERE group_id=?", (gid,))
@@ -1074,6 +1091,7 @@ async def _user_full(uid: int) -> dict | None:
     return u
 
 
+@_atomic
 async def _save_user_groups(uid: int, body: UserIn):
     valid = {r["id"] for r in await db.all("SELECT id FROM machine_groups")}
     await db.run("DELETE FROM user_machine_groups WHERE user_id=?", (uid,))
@@ -1319,6 +1337,7 @@ def _check_maintenance_scope(body: MaintenanceIn, scope: Scope):
         raise HTTPException(403, "Vous ne pouvez planifier que des maintenances sur vos moniteurs")
 
 
+@_atomic
 async def _save_maintenance(body: MaintenanceIn, mid: int | None) -> int:
     data = body.model_dump(exclude={"monitors"})
     data["weekdays"] = ",".join(str(d) for d in body.weekdays) or None
@@ -1430,6 +1449,7 @@ async def _status_page_full(row: dict) -> dict:
     return row
 
 
+@_atomic
 async def _save_status_page(body: StatusPageIn, pid: int | None) -> int:
     data = {"title": body.title, "description": body.description, "show_latency": int(body.show_latency),
             "enabled": int(body.enabled), "period_days": body.period_days, "page_width": body.page_width}
@@ -1533,8 +1553,8 @@ async def update_status_page(pid: int, body: StatusPageIn):
 
 @api.post("/status-pages/{pid}/regenerate", dependencies=[Depends(require_admin)])
 async def regenerate_status_page(pid: int):
-    _status_cache.clear()                       # un ancien lien ne doit plus fonctionner
     """Nouveau lien secret : l'ancien cesse immédiatement de fonctionner."""
+    _status_cache.clear()
     await db.run("UPDATE status_pages SET token=? WHERE id=?", (secrets.token_urlsafe(18), pid))
     row = await db.one("SELECT * FROM status_pages WHERE id=?", (pid,))
     if not row:
@@ -1555,15 +1575,21 @@ async def public_status(token: str):
     ne puisse pas surcharger le Pi."""
     if len(token) > 64:
         raise HTTPException(404, "Page de statut introuvable")
-    now = time.time()
     hit = _status_cache.get(token)
-    if hit and now - hit[0] < 30:
-        return hit[1]
-    data = await _public_status(token)
-    if len(_status_cache) > 100:
-        _status_cache.clear()
-    _status_cache[token] = (now, data)
-    return data
+    if hit and time.time() - hit[0] < 30:
+        return Response(hit[1], media_type="application/json")     # déjà encodé : rien à recalculer
+    lock = _status_locks.setdefault(token, asyncio.Lock())
+    async with lock:                                # visites simultanées : un seul calcul
+        hit = _status_cache.get(token)
+        if hit and time.time() - hit[0] < 30:
+            return Response(hit[1], media_type="application/json")
+        data = await _public_status(token)          # lien inconnu : 404, jamais mis en cache
+        body = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        if len(_status_cache) > 100:
+            _status_cache.clear()
+            _status_locks.clear()
+        _status_cache[token] = (time.time(), body)
+    return Response(body, media_type="application/json")
 
 
 async def _public_status(token: str):
@@ -1598,11 +1624,9 @@ async def _public_status(token: str):
     ids = {r["monitor_id"] for r in rows}
     maints = []
     for mt in await db.all("SELECT * FROM maintenances WHERE active=1"):
-        mons = {x["monitor_id"] for x in await db.all(
-            "SELECT monitor_id FROM maintenance_monitors WHERE maintenance_id=?", (mt["id"],))}
-        if not (mt["all_monitors"] or mons & ids):
-            continue
         full = await _maintenance_full(mt)
+        if not (full["all_monitors"] or set(full["monitors"]) & ids):
+            continue
         if full["next_start"] and full["next_start"] < now + 7 * 86400:
             maints.append({"title": full["title"], "description": full["description"], "summary": full["summary"],
                            "start": full["next_start"], "end": full["next_end"], "active": full["active_now"]})
