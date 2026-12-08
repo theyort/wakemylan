@@ -1,5 +1,7 @@
 # WakeMyLAN — image Docker (amd64, arm64)
 # À lancer en réseau hôte avec la capacité NET_RAW : voir docker-compose.yml.
+# L'application tourne sous un utilisateur dédié (uid/gid 1000), jamais en root : la seule capacité
+# dont elle a besoin (NET_RAW, ARP brut) est attachée à l'interpréteur Python (setcap).
 FROM python:3.13-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,9 +11,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WAKEMYLAN_PORT=8088
 
 # iproute2 : commande « ip » (interfaces, routes) ; tzdata : fuseau horaire (TZ) ; curl : base des fabricants
+# libcap2-bin : setcap, le temps de donner NET_RAW à Python, puis retiré
 RUN apt-get update \
- && apt-get install -y --no-install-recommends iproute2 curl ca-certificates tzdata \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends iproute2 curl ca-certificates tzdata libcap2-bin \
+ && setcap cap_net_raw+ep "$(readlink -f /usr/local/bin/python3)" \
+ && apt-get purge -y libcap2-bin \
+ && rm -rf /var/lib/apt/lists/* \
+ && find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
+ && groupadd --gid 1000 wakemylan \
+ && useradd --uid 1000 --gid 1000 --no-create-home --home-dir /data --shell /usr/sbin/nologin wakemylan \
+ && mkdir -p /data && chown 1000:1000 /data
 
 WORKDIR /app
 COPY requirements.txt constraints.txt ./
@@ -24,6 +33,7 @@ RUN mkdir -p share && (curl -fsSL --retry 3 -o share/oui.csv https://standards-o
 COPY app ./app
 COPY CHANGELOG.md LICENSE THIRD-PARTY-NOTICES.md ./
 
+USER 1000:1000
 VOLUME ["/data"]
 EXPOSE 8088
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \

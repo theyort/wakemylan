@@ -1815,6 +1815,54 @@ async def push(token: str, status: str = "up", msg: str | None = None, ping: flo
     return {"ok": True}
 
 
+class TopologyIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=2000)
+    parent_id: int | None = None             # vide : appareils détachés (non placés)
+
+
+@api.post("/devices/topology", dependencies=[Depends(require_operator)])
+async def set_topology(body: TopologyIn, scope: Scope = Depends(get_scope)):
+    """Branche plusieurs appareils sur le même parent, en une fois : tout ou rien."""
+    ids = list(dict.fromkeys(body.ids))
+    for did in ids:
+        await _scoped_device(did, scope)
+    if body.parent_id is not None and body.parent_id in ids:
+        raise HTTPException(400, "Un appareil ne peut pas être branché sur lui-même")
+    async with db.transaction():
+        for did in ids:
+            # contrôle de boucle sur l'état en cours : un appareil sélectionné ne peut pas devenir
+            # l'ancêtre de son propre parent (cas d'un switch et de ses appareils sélectionnés ensemble)
+            parent = await _check_parent(did, body.parent_id)
+            await db.run("UPDATE devices SET parent_id=? WHERE id=?", (parent, did))
+    rows = []
+    for did in ids:
+        row = await _with_groups(await device_row(did))
+        await hub.publish("device", row)
+        rows.append(row)
+    return rows
+
+
+class PositionsIn(BaseModel):
+    class Item(BaseModel):
+        id: int
+        x: float = Field(ge=-100000, le=100000)
+        y: float = Field(ge=-100000, le=100000)
+    items: list[Item] = Field(min_length=1, max_length=2000)
+
+
+@api.post("/devices/positions", dependencies=[Depends(require_operator)])
+async def set_positions(body: PositionsIn, scope: Scope = Depends(get_scope)):
+    """Schéma réseau : positions de plusieurs appareils déplacés ensemble."""
+    for it in body.items:
+        await _scoped_device(it.id, scope)
+    async with db.transaction():
+        for it in body.items:
+            await db.run("UPDATE devices SET map_x=?, map_y=? WHERE id=?", (it.x, it.y, it.id))
+    for it in body.items:
+        await hub.publish("device", await _with_groups(await device_row(it.id)))
+    return {"ok": True}
+
+
 @api.post("/devices/layout/reset", dependencies=[Depends(require_operator)])
 async def reset_layout(scope: Scope = Depends(get_scope)):
     """Schéma réseau : retour à la disposition automatique."""

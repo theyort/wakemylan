@@ -25,6 +25,26 @@ Pensé pour tourner sur un Raspberry Pi.
   **vérification en deux étapes** (TOTP), interface en **5 langues** (fr, en, de, it, es).
 - **Sauvegarde** : export / import de la configuration, copie quotidienne de la base.
 
+## Pré-requis
+
+| | Minimum | Recommandé |
+|---|---|---|
+| **Processeur** | 1 vCPU, 64 bits (ARM64 ou x86-64) | 2 vCPU |
+| **Mémoire vive** | 256 Mo disponibles pour WakeMyLAN | 512 Mo |
+| **Disque** | 500 Mo (application + données) | 1 Go |
+
+- **Système** : Linux. Docker (images amd64 et arm64) ou Debian / Raspberry Pi OS avec Python ≥ 3.11
+  pour le service systemd (qui fonctionne aussi en 32 bits). Docker Desktop pour Windows ou macOS ne
+  convient pas : son réseau isolé empêche la découverte ARP et le Wake-on-LAN.
+- **Réseau** : la machine doit être branchée sur le réseau local à surveiller (même sous-réseau ;
+  une connexion filaire est préférable pour le Wake-on-LAN).
+- **Repères mesurés** sur un Raspberry Pi 4 avec 58 appareils et 12 moniteurs : environ 105 Mo de
+  mémoire, moins de 1 % d'un cœur en moyenne et des pics vers 10 % pendant les scans. Un Raspberry Pi 3,
+  un Pi Zero 2 W ou la plus petite machine virtuelle suffisent pour un réseau domestique.
+- Données sur ce même Pi, avec la conservation par défaut (30 jours de mesures) : base d'environ
+  11 Mo, plus les sauvegardes quotidiennes (environ 40 Mo). Les durées de conservation se règlent
+  dans les paramètres.
+
 ## Installation
 
 ### Docker (recommandé)
@@ -32,14 +52,19 @@ Pensé pour tourner sur un Raspberry Pi.
 ```bash
 mkdir wakemylan && cd wakemylan
 curl -O https://raw.githubusercontent.com/theyort/wakemylan/main/docker-compose.yml   # ou copiez le fichier
-# puis :
+mkdir data && sudo chown 1000:1000 data       # dossier des données, à l'utilisateur du conteneur
 docker compose up -d
 ```
 
 Ouvrez `http://<adresse du serveur>:8088` et créez le compte administrateur.
 
 Le conteneur tourne en **réseau hôte** (indispensable pour l'ARP et le Wake-on-LAN) avec la seule
-capacité `NET_RAW`. Les données sont dans `./data` (à sauvegarder).
+capacité `NET_RAW`, sous un **utilisateur dédié (uid/gid 1000), jamais en root**. Les données sont dans
+`./data` (à sauvegarder), qui doit appartenir à cet utilisateur.
+
+> **Mise à jour depuis la 0.14.2 ou avant** (le conteneur tournait alors en root) : avant
+> `docker compose up -d`, rendez le dossier des données à l'utilisateur du conteneur :
+> `sudo chown -R 1000:1000 data`. Sinon, WakeMyLAN s'arrête au démarrage avec ce même conseil.
 
 > Dépôt privé : l'image `ghcr.io/theyort/wakemylan` est privée elle aussi. Avant le premier
 > `docker compose pull`, connectez-vous : `docker login ghcr.io` avec votre nom GitHub et un jeton

@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import sys
 import time
 from contextlib import asynccontextmanager
 
@@ -231,7 +232,26 @@ async def index():
     return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
+def _check_data_dir():
+    """Dossier de données inutilisable (droits) : message clair plutôt qu'une erreur SQLite obscure."""
+    from .config import DATA_DIR
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        probe = DATA_DIR / f".write-test-{os.getpid()}"
+        probe.write_bytes(b"")
+        probe.unlink()
+        for f in DATA_DIR.glob("wakemylan.db*"):
+            if not os.access(f, os.R_OK | os.W_OK):
+                raise PermissionError(f)
+    except OSError as e:
+        uid, gid = os.getuid(), os.getgid()
+        sys.exit(f"Dossier de données inutilisable : {DATA_DIR} ({e}).\n"
+                 f"WakeMyLAN tourne sous l'utilisateur {uid}:{gid}, qui doit pouvoir y écrire.\n"
+                 f"Docker : depuis le dossier du docker-compose.yml, lancez  sudo chown -R {uid}:{gid} data")
+
+
 def run():
+    _check_data_dir()
     # en-têtes X-Forwarded-* (https, IP du client) acceptés seulement des proxys de confiance
     uvicorn.run(app, host=HOST, port=PORT, log_level="info", proxy_headers=True,
                 forwarded_allow_ips=TRUSTED_PROXIES)

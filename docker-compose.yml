@@ -3,6 +3,9 @@
 #
 # Réseau hôte : indispensable pour découvrir le réseau (ARP) et envoyer les paquets Wake-on-LAN.
 # NET_RAW : seule capacité nécessaire (sockets ARP brutes) ; toutes les autres sont retirées.
+# L'application tourne sous l'utilisateur 1000:1000 (pas root) : le dossier ./data doit lui appartenir.
+#   Première installation :  mkdir data && sudo chown 1000:1000 data
+#   Mise à jour depuis une version ≤ 0.14.2 (conteneur root) :  sudo chown -R 1000:1000 data
 services:
   wakemylan:
     image: ghcr.io/theyort/wakemylan:latest      # ou « build: . » pour construire localement
@@ -11,8 +14,8 @@ services:
     restart: unless-stopped
     cap_drop: [ALL]
     cap_add: [NET_RAW]
-    security_opt:
-      - no-new-privileges:true
+    # pas de « no-new-privileges » : il empêcherait Python de recevoir NET_RAW (capacité de fichier) ;
+    # l'image ne contient aucun programme setuid et cap_drop limite le conteneur à NET_RAW
     read_only: true
     tmpfs:
       - /tmp

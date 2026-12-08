@@ -4,6 +4,23 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.15.0 — 8 décembre 2026
+- **Docker : le conteneur ne tourne plus en root.** L'application s'exécute sous un utilisateur dédié
+  (uid/gid 1000) avec la seule capacité NET_RAW, attachée à Python ; l'image ne contient plus aucun
+  programme setuid. ⚠️ **Mise à jour d'une installation Docker existante** : avant de redémarrer,
+  lancez `sudo chown -R 1000:1000 data` dans le dossier du `docker-compose.yml`, et reprenez le
+  nouveau `docker-compose.yml` (option `no-new-privileges` retirée). Si le dossier n'est pas
+  accessible, WakeMyLAN s'arrête au démarrage en indiquant cette commande.
+- **Carte du réseau — sélection multiple** : cases à cocher dans la vue Topologie (et « Tout
+  sélectionner » parmi les non placés), barre « Brancher la sélection sur… » ; glisser un appareil
+  sélectionné emmène toute la sélection. Dans le Schéma : Ctrl / Maj + clic, sélection par zone
+  (Maj + glisser) et déplacement groupé. Le branchement groupé est atomique : refusé en entier s'il
+  créait une boucle.
+- « Tout brancher sur la box » en une seule opération.
+- Image Docker testée automatiquement avant publication (utilisateur, capacités, démarrage) ; plus
+  d'attestation de provenance, qui contenait l'adresse e-mail de la personne ayant publié.
+- README : section « Pré-requis » (processeur, mémoire, disque, réseau), avec des mesures réelles.
+
 ## 0.14.2 — 4 décembre 2026
 - **Nouvelle licence : PolyForm Noncommercial 1.0.0.** WakeMyLAN peut être utilisé, modifié, redistribué
   et repris comme base d'un autre projet, à des fins non commerciales (usage personnel, associations,

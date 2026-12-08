@@ -23,7 +23,7 @@ const TreeNode = {
       return walk(this.node.id);
     },
     isOver() { return this.map.dnd.overId === this.node.id; },
-    isDragged() { return this.map.dnd.dragId === this.node.id; },
+    isDragged() { return this.map.dnd.dragIds.includes(this.node.id); },
   },
   methods: {
     deviceLabel,
@@ -42,7 +42,7 @@ const TreeNode = {
       ev.preventDefault(); ev.stopPropagation();
       const id = this.map.dnd.dragId;
       this.map.endDrag();
-      if (this.map.canDrop(id, this.node.id)) { this.open = true; this.map.place(id, this.node.id); }
+      if (this.map.canDrop(id, this.node.id)) { this.open = true; this.map.placeMany(this.map.dragIds(id), this.node.id); }
     },
     async choose(value) {
       this.editing = false;
@@ -52,11 +52,13 @@ const TreeNode = {
   },
   template: `
   <li>
-    <div class="node" :class="{ off: !node.online, over: isOver, dragging: isDragged }"
+    <div class="node" :class="{ off: !node.online, over: isOver, dragging: isDragged, picked: map.sel[node.id] }"
          :draggable="map.editable" @dragstart.stop="map.startDrag($event, node.id)" @dragend="map.endDrag()"
          @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
       <button v-if="children.length" class="toggle" @click="open = !open" :title="open ? 'Replier' : 'Déplier'">{{ open ? '−' : '+' }}</button>
       <span v-else class="toggle-space"></span>
+      <input v-if="map.editable" type="checkbox" class="pick" :checked="!!map.sel[node.id]" @change="map.toggleSel(node.id)"
+             title="Sélectionner (pour déplacer plusieurs appareils ensemble)">
       <span v-if="map.editable" class="grip" title="Glisser pour brancher ailleurs">⠿</span>
       <span class="dot" :class="node.online ? 'up' : 'down'"></span>
       <router-link :to="'/devices/' + node.id" class="n" draggable="false">{{ deviceLabel(node) }}</router-link>
@@ -83,7 +85,7 @@ const TreeNode = {
 export default {
   components: { TreeNode, NetworkDiagram },
   provide() { return { map: this }; },
-  data: () => ({ view: 'tree', q: '', busy: {}, dnd: { dragId: null, overId: null, zone: null } }),
+  data: () => ({ view: 'tree', q: '', busy: {}, sel: {}, dnd: { dragId: null, dragIds: [], overId: null, zone: null } }),
   computed: {
     editable() { return can('operator'); },
     devices() { return Object.values(store.devices); },
@@ -108,6 +110,9 @@ export default {
         .filter(d => !q || [d.name, d.hostname, d.ip, d.mac, d.vendor].some(v => v && v.toLowerCase().includes(q)))
         .sort(byIp);
     },
+    // sélection multiple (appareils encore présents)
+    selIds() { return Object.keys(this.sel).map(Number).filter(id => store.devices[id]); },
+    allUnplacedPicked() { return this.unplaced.length > 0 && this.unplaced.every(d => this.sel[d.id]); },
     hubs() { return new Set([...Object.keys(this.kids).map(Number), ...(this.gateway ? [this.gateway.id] : [])]); },
     groups() {
       const list = Object.values(store.groups).sort((a, b) => a.name.localeCompare(b.name)).map(g => ({
@@ -118,8 +123,22 @@ export default {
       return list;
     },
   },
+  watch: { view() { this.clearSel(); } },          // sélection propre à chaque vue
+  mounted() { addEventListener('keydown', this.onKey); },
+  beforeUnmount() { removeEventListener('keydown', this.onKey); },
   methods: {
     can, deviceLabel, shortHost, groupColor,
+    onKey(ev) {
+      if (ev.key === 'Escape' && this.selIds.length && !ev.target.closest?.('select, textarea, input:not([type=checkbox])')) this.clearSel();
+    },
+    toggleSel(id) { if (this.sel[id]) delete this.sel[id]; else this.sel[id] = true; },
+    clearSel() { this.sel = {}; },
+    toggleUnplaced() {
+      const all = this.allUnplacedPicked;
+      for (const d of this.unplaced) { if (all) delete this.sel[d.id]; else this.sel[d.id] = true; }
+    },
+    // appareils emmenés par un glisser : toute la sélection si l'appareil saisi en fait partie
+    dragIds(id) { return this.sel[id] && this.selIds.length > 1 ? this.selIds : [id]; },
     // un appareil et tous ses descendants (on ne peut pas le brancher sur l'un d'eux)
     subtree(id) {
       const out = new Set([id]);
@@ -129,28 +148,31 @@ export default {
     },
     canDrop(dragId, targetId) {
       if (!dragId || !targetId || !this.editable) return false;
-      if (store.devices[dragId]?.parent_id === targetId) return false;          // déjà branché là
-      return !this.subtree(dragId).has(targetId);
+      const ids = this.dragIds(dragId);
+      if (ids.every(id => store.devices[id]?.parent_id === targetId)) return false;   // déjà branchés là
+      return !ids.some(id => this.subtree(id).has(targetId));
     },
     // points de branchement possibles pour un appareil : box / switch / bornes d'abord
-    parentsFor(id) {
-      const excluded = id ? this.subtree(id) : new Set();
+    parentsFor(idOrIds) {
+      const excluded = new Set();
+      for (const id of [].concat(idOrIds || [])) for (const x of this.subtree(id)) excluded.add(x);
       return this.devices.filter(d => !excluded.has(d.id))
         .sort((a, b) => this.hubs.has(b.id) - this.hubs.has(a.id) || byIp(a, b))
         .map(d => ({ id: d.id, label: `${this.hubs.has(d.id) ? '★ ' : ''}${deviceLabel(d)} — ${d.ip || d.mac}` }));
     },
     startDrag(ev, id) {
       if (!this.editable) return;
-      this.dnd.dragId = id;
+      const ids = this.dragIds(id);
+      this.dnd.dragId = id; this.dnd.dragIds = ids;
       ev.dataTransfer.effectAllowed = 'move';
       ev.dataTransfer.setData(DRAG_TYPE, String(id));
-      ev.dataTransfer.setData('text/plain', deviceLabel(store.devices[id] || {}));
+      ev.dataTransfer.setData('text/plain', ids.length > 1 ? tx(`${ids.length} appareils`) : deviceLabel(store.devices[id] || {}));
     },
-    endDrag() { this.dnd.dragId = null; this.dnd.overId = null; this.dnd.zone = null; },
+    endDrag() { this.dnd.dragId = null; this.dnd.dragIds = []; this.dnd.overId = null; this.dnd.zone = null; },
     // zones de dépôt « détacher » (colonne Non placés) et « racine » (fond de l'arbre)
     zoneOver(ev, zone) {
       const id = this.dnd.dragId;
-      if (!id || !this.editable || !store.devices[id]?.parent_id) return;         // déjà sans parent
+      if (!id || !this.editable || !this.dragIds(id).some(i => store.devices[i]?.parent_id)) return;   // déjà sans parent
       ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
       this.dnd.zone = zone; this.dnd.overId = null;
     },
@@ -159,7 +181,27 @@ export default {
       ev.preventDefault();
       const id = this.dnd.dragId;
       this.endDrag();
-      if (id && store.devices[id]?.parent_id) this.place(id, null);
+      if (!id) return;
+      const ids = this.dragIds(id).filter(i => store.devices[i]?.parent_id);
+      if (ids.length) this.placeMany(ids, null);
+    },
+    // plusieurs appareils d'un coup : un seul appel, refusé en entier en cas de boucle
+    async placeMany(ids, parentId) {
+      if (ids.length === 1) return this.place(ids[0], parentId);
+      for (const id of ids) this.busy[id] = true;
+      try {
+        const rows = await api('/devices/topology', { method: 'POST', body: { ids, parent_id: parentId } });
+        for (const row of rows) store.devices[row.id] = { ...store.devices[row.id], ...row };
+        const p = parentId && store.devices[parentId];
+        toast(p ? `${ids.length} appareils branchés sur ${deviceLabel(p)}` : `${ids.length} appareils détachés`, 'up');
+        this.clearSel();
+      } catch (e) { toast(e.message, 'down'); }
+      for (const id of ids) this.busy[id] = false;
+    },
+    selChoose(ev) {
+      const v = ev.target.value;
+      ev.target.value = '';
+      if (v) this.placeMany(this.selIds, v === 'none' ? null : Number(v));
     },
     async place(id, parentId) {
       const d = store.devices[id];
@@ -176,12 +218,7 @@ export default {
     async placeAllOnGateway() {
       if (!this.gateway) return;
       if (!confirm(`Brancher les ${this.unplaced.length} appareils non placés sur ${deviceLabel(this.gateway)} ?`)) return;
-      for (const d of this.unplaced.slice()) {
-        try {
-          const row = await api(`/devices/${d.id}`, { method: 'PATCH', body: { parent_id: this.gateway.id } });
-          store.devices[d.id] = { ...store.devices[d.id], ...row };
-        } catch (e) { toast(e.message, 'down'); break; }
-      }
+      await this.placeMany(this.unplaced.map(d => d.id), this.gateway.id);
     },
   },
   template: `
@@ -194,9 +231,21 @@ export default {
       </div>
     </div>
 
+    <div v-if="editable && selIds.length && view !== 'groups'" class="sel-bar card">
+      <b>{{ selIds.length }} appareil(s) sélectionné(s)</b>
+      <select @change="selChoose" :disabled="selIds.some(id => busy[id])">
+        <option value="">Brancher la sélection sur…</option>
+        <option value="none">— détacher (non placés) —</option>
+        <option v-for="p in parentsFor(selIds)" :key="p.id" :value="p.id">{{ p.label }}</option>
+      </select>
+      <button class="btn sm" @click="clearSel">Tout désélectionner</button>
+      <span class="muted small">ou glissez l'un d'eux : toute la sélection suit.</span>
+    </div>
+
     <template v-if="view === 'tree'">
       <p class="muted" style="margin:-8px 0 16px" v-if="editable">Glissez un appareil (poignée ⠿) sur celui auquel il est branché :
-        box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.</p>
+        box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.
+        Cochez plusieurs appareils pour les déplacer ensemble.</p>
       <div class="grid two-col">
         <div class="card card-pad tree-zone" :class="{ 'zone-over': dnd.zone === 'root' }"
              @dragover="zoneOver($event, 'root')" @dragleave="zoneLeave($event, 'root')" @drop="zoneDrop">
@@ -212,13 +261,17 @@ export default {
           <div class="card-head"><h2>Non placés <span class="muted">({{ unplaced.length }})</span></h2>
             <div class="actions" v-if="editable && gateway && unplaced.length">
               <button class="btn sm" @click="placeAllOnGateway">Tout brancher sur la box</button></div></div>
-          <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
+          <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…">
+            <label v-if="editable && unplaced.length" class="check small"><input type="checkbox" :checked="allUnplacedPicked"
+              @change="toggleUnplaced"> Tout sélectionner</label></div>
           <div v-if="dnd.zone === 'unplaced'" class="zone-hint">Déposer ici pour détacher l'appareil</div>
           <div v-if="!unplaced.length" class="empty">Tous les appareils sont placés. 🎉</div>
           <div class="mon-list" style="max-height:640px;overflow:auto">
-            <div v-for="d in unplaced" :key="d.id" class="mon-row unplaced-row" style="grid-template-columns:auto auto minmax(0,1fr)"
-                 :class="{ dragging: dnd.dragId === d.id }" :draggable="editable"
+            <div v-for="d in unplaced" :key="d.id" class="mon-row unplaced-row" style="grid-template-columns:auto auto auto minmax(0,1fr)"
+                 :class="{ dragging: dnd.dragIds.includes(d.id), picked: sel[d.id] }" :draggable="editable"
                  @dragstart="startDrag($event, d.id)" @dragend="endDrag()">
+              <input v-if="editable" type="checkbox" class="pick" :checked="!!sel[d.id]" @change="toggleSel(d.id)"
+                     title="Sélectionner (pour déplacer plusieurs appareils ensemble)"><span v-else></span>
               <span v-if="editable" class="grip" title="Glisser sur l'appareil auquel il est branché">⠿</span><span v-else></span>
               <span class="dot" :class="d.online ? 'up' : 'down'"></span>
               <div class="info">

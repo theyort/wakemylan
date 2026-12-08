@@ -56,8 +56,9 @@ export function guessType(d, gatewayId) {
 }
 
 export default {
+  inject: ['map'],                       // sélection partagée avec la vue Topologie
   props: { devices: Array, kids: Object, roots: Array, unplaced: Array, gateway: Object },
-  data: () => ({ view: { x: 0, y: 0, w: 1200, h: 700 }, drag: null, pan: null, selected: null, showUnplaced: false,
+  data: () => ({ view: { x: 0, y: 0, w: 1200, h: 700 }, drag: null, pan: null, band: null, showUnplaced: false,
                  TYPES, ICONS, NODE_W, NODE_H }),
   computed: {
     // disposition automatique : sous-arbres côte à côte, appareils terminaux en grille sous leur parent
@@ -111,12 +112,19 @@ export default {
       return Object.keys(this.layout.pos).map(id => store.devices[id]).filter(Boolean);
     },
     gatewayId() { return this.gateway?.id; },
+    // panneau de détails : un seul appareil sélectionné
+    single() { const ids = this.map.selIds; return ids.length === 1 ? store.devices[ids[0]] : null; },
+    bandRect() {
+      const b = this.band;
+      return b && { x: Math.min(b.x0, b.x1), y: Math.min(b.y0, b.y1), w: Math.abs(b.x1 - b.x0), h: Math.abs(b.y1 - b.y0) };
+    },
   },
   mounted() { this.$nextTick(this.fit); },
   methods: {
     deviceLabel,
     typeOf(d) { return guessType(d, this.gatewayId); },
-    p(id) { return this.drag?.id === Number(id) ? this.drag.pos : this.layout.pos[id]; },
+    p(id) { return this.drag?.pos[id] || this.layout.pos[id]; },
+    selectOnly(id) { this.map.sel = { [id]: true }; },
     edgePath(a, b, kind) {
       const pa = this.p(a), pb = this.p(b);
       if (!pa || !pb) return '';
@@ -163,42 +171,79 @@ export default {
       this.view = { x: c.x - (c.x - this.view.x) * k, y: c.y - (c.y - this.view.y) * k, w, h: this.view.h * k };
     },
     onWheel(ev) { ev.preventDefault(); this.zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, this.toSvg(ev)); },
+    // souris : clic = sélection (Ctrl / Maj + clic : ajouter ou retirer), glisser un appareil = le déplacer
+    // avec toute la sélection, glisser le fond = déplacer la vue (Maj : sélection par zone)
     onDown(ev, d) {
       if (ev.button !== 0) return;
-      const pt = this.toSvg(ev);
-      if (d && can('operator')) {
-        const p0 = this.layout.pos[d.id];
-        this.drag = { id: d.id, dx: pt.x - p0.x, dy: pt.y - p0.y, pos: { ...p0 }, moved: false };
-      } else if (!d) {
-        this.pan = { x: ev.clientX, y: ev.clientY, view: { ...this.view } };
-        this.selected = null;
+      const pt = this.toSvg(ev), multi = ev.ctrlKey || ev.metaKey || ev.shiftKey, editor = can('operator');
+      if (d && editor) {
+        const sel = this.map.selIds.filter(id => this.layout.pos[id]);
+        const ids = !multi && this.map.sel[d.id] && sel.length > 1 ? sel : [d.id];
+        const start = Object.fromEntries(ids.map(id => [id, { ...this.layout.pos[id] }]));
+        this.drag = { id: d.id, ids, pt0: pt, start, pos: { ...start }, moved: false, multi };
+      } else if (d) {
+        this.selectOnly(d.id);
+      } else if (multi && editor) {
+        this.band = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
       } else {
-        this.selected = d.id;
+        this.pan = { x: ev.clientX, y: ev.clientY, view: { ...this.view }, moved: false };
       }
       ev.currentTarget.setPointerCapture?.(ev.pointerId);
     },
     onMove(ev) {
       if (this.drag) {
+        const pt = this.toSvg(ev), d = this.drag;
+        const dx = Math.round((pt.x - d.pt0.x) / 4) * 4, dy = Math.round((pt.y - d.pt0.y) / 4) * 4;
+        d.moved ||= Math.hypot(dx, dy) > 3;
+        if (d.moved) d.pos = Object.fromEntries(d.ids.map(id => [id, { x: d.start[id].x + dx, y: d.start[id].y + dy }]));
+      } else if (this.band) {
         const pt = this.toSvg(ev);
-        const pos = { x: Math.round((pt.x - this.drag.dx) / 4) * 4, y: Math.round((pt.y - this.drag.dy) / 4) * 4 };
-        this.drag.moved ||= Math.hypot(pos.x - this.drag.pos.x, pos.y - this.drag.pos.y) > 3;
-        this.drag.pos = pos;
+        this.band.x1 = pt.x; this.band.y1 = pt.y;
       } else if (this.pan) {
         const r = this.$refs.svg.getBoundingClientRect();
+        this.pan.moved ||= Math.hypot(ev.clientX - this.pan.x, ev.clientY - this.pan.y) > 3;
         this.view = { ...this.pan.view, x: this.pan.view.x - (ev.clientX - this.pan.x) / r.width * this.view.w,
                       y: this.pan.view.y - (ev.clientY - this.pan.y) / r.height * this.view.h };
       }
     },
-    async onUp() {
+    async onUp(ev) {
+      const released = ev?.type === 'pointerup';           // (pointerleave : fin de geste, jamais un clic)
+      if (this.band) {
+        const b = this.bandRect;
+        if (b.w > 3 || b.h > 3) {
+          for (const n of this.nodes) {
+            const q = this.layout.pos[n.id];
+            if (q.x < b.x + b.w && q.x + NODE_W > b.x && q.y < b.y + b.h && q.y + NODE_H > b.y) this.map.sel[n.id] = true;
+          }
+        }
+        this.band = null;
+        return;
+      }
+      if (this.pan) {
+        if (released && !this.pan.moved) this.map.clearSel();     // clic sur le fond : tout désélectionner
+        this.pan = null;
+        return;
+      }
       const d = this.drag;
-      this.pan = null;
       if (!d) return;
       this.drag = null;
-      if (!d.moved) { this.selected = d.id; return; }
-      const dev = store.devices[d.id];
-      if (dev) { dev.map_x = d.pos.x; dev.map_y = d.pos.y; }        // affichage immédiat
-      try { await api(`/devices/${d.id}`, { method: 'PATCH', body: { map_x: d.pos.x, map_y: d.pos.y } }); }
-      catch (e) { toast(e.message, 'down'); }
+      if (!d.moved) {
+        if (!released) return;
+        if (d.multi) this.map.toggleSel(d.id); else if (!(this.map.sel[d.id] && this.map.selIds.length > 1)) this.selectOnly(d.id);
+        return;
+      }
+      for (const id of d.ids) {                               // affichage immédiat
+        const dev = store.devices[id];
+        if (dev) { dev.map_x = d.pos[id].x; dev.map_y = d.pos[id].y; }
+      }
+      try {
+        if (d.ids.length === 1) {
+          const q = d.pos[d.id];
+          await api(`/devices/${d.id}`, { method: 'PATCH', body: { map_x: q.x, map_y: q.y } });
+        } else {
+          await api('/devices/positions', { method: 'POST', body: { items: d.ids.map(id => ({ id, ...d.pos[id] })) } });
+        }
+      } catch (e) { toast(e.message, 'down'); }
     },
     async setType(d, type) {
       try {
@@ -273,9 +318,9 @@ export default {
           </template>
         </g>
         <g v-for="d in nodes" :key="d.id" :transform="'translate(' + p(d.id).x + ',' + p(d.id).y + ')'" class="dnode"
-           :class="{ sel: selected === d.id, dragging: drag && drag.id === d.id }" @pointerdown.stop="onDown($event, d)">
-          <rect :width="NODE_W" :height="NODE_H" rx="10" fill="var(--panel)" :stroke="selected === d.id ? 'var(--accent)' : d.online ? 'var(--border)' : 'var(--down)'"
-                :stroke-width="selected === d.id ? 2.5 : 1.4"></rect>
+           :class="{ sel: map.sel[d.id], dragging: drag && drag.moved && drag.ids.includes(d.id) }" @pointerdown.stop="onDown($event, d)">
+          <rect :width="NODE_W" :height="NODE_H" rx="10" fill="var(--panel)" :stroke="map.sel[d.id] ? 'var(--accent)' : d.online ? 'var(--border)' : 'var(--down)'"
+                :stroke-width="map.sel[d.id] ? 2.5 : 1.4"></rect>
           <rect x="0" y="0" width="5" :height="NODE_H" rx="2" :fill="d.online ? 'var(--up)' : 'var(--down)'"></rect>
           <g transform="translate(13,17)" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path :d="ICONS[typeOf(d)] || ICONS.other"></path>
@@ -284,23 +329,27 @@ export default {
           <text x="46" y="42" font-size="10.5" fill="var(--muted)" font-family="ui-monospace, monospace">{{ d.ip || d.mac }}</text>
           <title>{{ deviceLabel(d) }} — {{ d.ip }} · {{ d.mac }}{{ d.vendor ? ' · ' + d.vendor : '' }}</title>
         </g>
+        <rect v-if="bandRect" :x="bandRect.x" :y="bandRect.y" :width="bandRect.w" :height="bandRect.h" rx="4"
+              fill="var(--accent)" fill-opacity="0.08" stroke="var(--accent)" stroke-dasharray="6 4" stroke-width="1.2"></rect>
       </svg>
-      <div v-if="selected && store.devices[selected]" class="diagram-panel card">
-        <div class="t"><b>{{ deviceLabel(store.devices[selected]) }}</b>
-          <button class="btn ghost icon sm" @click="selected = null">✕</button></div>
-        <div class="muted small mono">{{ store.devices[selected].ip }} · {{ store.devices[selected].mac }}</div>
-        <div class="muted small">{{ store.devices[selected].vendor }}</div>
+      <div v-if="single" class="diagram-panel card">
+        <div class="t"><b>{{ deviceLabel(single) }}</b>
+          <button class="btn ghost icon sm" @click="map.clearSel()">✕</button></div>
+        <div class="muted small mono">{{ single.ip }} · {{ single.mac }}</div>
+        <div class="muted small">{{ single.vendor }}</div>
         <label v-if="can('operator')" class="field" style="margin-top:8px"><span>Type d'appareil</span>
-          <select :value="store.devices[selected].icon || ''" @change="setType(store.devices[selected], $event.target.value)">
-            <option value="">Automatique ({{ tx(TYPES[typeOf({ ...store.devices[selected], icon: null })]) }})</option>
+          <select :value="single.icon || ''" @change="setType(single, $event.target.value)">
+            <option value="">Automatique ({{ tx(TYPES[typeOf({ ...single, icon: null })]) }})</option>
             <option v-for="(l, k) in TYPES" :key="k" :value="k">{{ l }}</option>
           </select></label>
-        <router-link :to="'/devices/' + selected" class="btn sm" style="margin-top:8px">Ouvrir la fiche →</router-link>
+        <router-link :to="'/devices/' + single.id" class="btn sm" style="margin-top:8px">Ouvrir la fiche →</router-link>
       </div>
       <div v-if="!nodes.length" class="empty diagram-empty">Aucune topologie : placez d'abord des appareils (vue « Topologie »),
         ou cochez « Afficher les appareils non placés ».</div>
     </div>
     <div class="muted small diagram-help">Molette : zoom · glisser le fond : déplacer la vue · glisser un appareil : le repositionner
-      (position enregistrée) · clic : détails et type d'appareil.</div>
+      (position enregistrée) · clic : détails et type d'appareil.
+      <template v-if="can('operator')"><br>Ctrl ou Maj + clic : sélection multiple · Maj + glisser le fond : sélection par zone ·
+        glisser un appareil sélectionné déplace toute la sélection.</template></div>
   </div>`,
 };
