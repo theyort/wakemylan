@@ -4,6 +4,13 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.1 — 10 décembre 2026
+- **Carte du réseau — remplacement d'un équipement** : bouton ✎ puis « Permuter avec… ». Le nouvel
+  appareil (nouvelle box, nouveau switch) prend la place de l'ancien : point de branchement, port,
+  position sur le schéma et tous les appareils qui y étaient branchés ; l'ancien prend la place du
+  nouveau (en général « Non placés »). Fonctionne aussi si le nouveau était branché derrière l'ancien.
+  Opération en tout ou rien, inscrite au journal d'audit ; une seconde permutation rétablit l'état initial.
+
 ## 0.16.0 — 9 décembre 2026
 - **Six nouveaux canaux de notification** :
   - **Gotify** (serveur auto-hébergé) : priorité respectée, lien cliquable ;

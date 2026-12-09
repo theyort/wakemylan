@@ -1,5 +1,6 @@
 // Carte du réseau : topologie (à quoi chaque appareil est branché) et vue par groupe.
-// Réaffectation : glisser-déposer à la souris, ou bouton ✎ (menu « Branché sur… », utilisable au tactile).
+// Réaffectation : glisser-déposer à la souris, ou bouton ✎ (menus « Branché sur… » et « Permuter avec… »,
+// utilisables au tactile).
 import { api, store, can, deviceLabel, shortHost, ipKey, groupColor, toast } from '../store.js';
 import { tx } from '../i18n.js';
 import NetworkDiagram from './diagram.js';
@@ -49,6 +50,12 @@ const TreeNode = {
       if (value === '') return;
       await this.map.place(this.node.id, value === 'none' ? null : Number(value));
     },
+    async swapWith(ev) {
+      const v = ev.target.value;
+      ev.target.value = '';
+      if (!v) return;
+      if (await this.map.swap(this.node.id, Number(v))) this.editing = false;
+    },
   },
   template: `
   <li>
@@ -73,6 +80,11 @@ const TreeNode = {
         <option value="">Branché sur…</option>
         <option value="none">— détacher (non placé) —</option>
         <option v-for="p in map.parentsFor(node.id)" :key="p.id" :value="p.id" :disabled="p.id === node.parent_id">{{ p.label }}</option>
+      </select>
+      <!-- remplacement d'un équipement (nouvelle box, nouveau switch) : il prend la place de l'ancien -->
+      <select @change="swapWith" :value="''" title="L'autre appareil prend sa place et récupère les appareils qui y sont branchés">
+        <option value="">Permuter avec…</option>
+        <option v-for="p in map.swapCandidates(node.id)" :key="p.id" :value="p.id">{{ p.label }}</option>
       </select>
       <button class="btn sm" @click="editing = false">Annuler</button>
     </div>
@@ -160,6 +172,32 @@ export default {
         .sort((a, b) => this.hubs.has(b.id) - this.hubs.has(a.id) || byIp(a, b))
         .map(d => ({ id: d.id, label: `${this.hubs.has(d.id) ? '★ ' : ''}${deviceLabel(d)} — ${d.ip || d.mac}` }));
     },
+    // permutation : tous les autres appareils, nouveaux (non placés) d'abord, puis box / switch / bornes
+    swapCandidates(id) {
+      const placed = d => (d.parent_id && store.devices[d.parent_id]) || this.kids[d.id] || d === this.gateway;
+      const rank = d => (!placed(d) ? 0 : this.hubs.has(d.id) ? 1 : 2);
+      return this.devices.filter(d => d.id !== id)
+        .sort((a, b) => rank(a) - rank(b) || byIp(a, b))
+        .map(d => ({ id: d.id, label: `${placed(d) ? (this.hubs.has(d.id) ? '★ ' : '') : '＋ '}${deviceLabel(d)} — ${d.ip || d.mac}` }));
+    },
+    // remplacement d'un équipement : b prend la place de a (branchement, port, position, appareils
+    // branchés) et a celle de b ; renvoie true si effectué
+    async swap(a, b) {
+      const da = store.devices[a], db_ = store.devices[b];
+      if (!da || !db_) return false;
+      const old = deviceLabel(da), neu = deviceLabel(db_);
+      const n = (this.kids[a] || []).filter(c => c.id !== b).length;
+      if (!confirm(n ? `Permuter ${old} et ${neu} ? ${neu} prend la place de ${old} et récupère ses ${n} appareil(s) branché(s), et inversement.`
+        : `Permuter ${old} et ${neu} ? ${neu} prend la place de ${old}, et inversement.`)) return false;
+      this.busy[a] = this.busy[b] = true;
+      try {
+        const rows = await api('/devices/swap', { method: 'POST', body: { a, b } });
+        for (const row of rows) store.devices[row.id] = { ...store.devices[row.id], ...row };
+        toast(`${deviceLabel(db_)} a pris la place de ${deviceLabel(da)}`, 'up');
+        return true;
+      } catch (e) { toast(e.message, 'down'); return false; }
+      finally { this.busy[a] = this.busy[b] = false; }
+    },
     startDrag(ev, id) {
       if (!this.editable) return;
       const ids = this.dragIds(id);
@@ -245,6 +283,7 @@ export default {
     <template v-if="view === 'tree'">
       <p class="muted" style="margin:-8px 0 16px" v-if="editable">Glissez un appareil (poignée ⠿) sur celui auquel il est branché :
         box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎.
+        Pour remplacer un équipement (nouvelle box, nouveau switch) : bouton ✎ puis « Permuter avec… ».
         Cochez plusieurs appareils pour les déplacer ensemble.</p>
       <div class="grid two-col">
         <div class="card card-pad tree-zone" :class="{ 'zone-over': dnd.zone === 'root' }"

@@ -1861,6 +1861,48 @@ async def set_topology(body: TopologyIn, scope: Scope = Depends(get_scope)):
     return rows
 
 
+class SwapIn(BaseModel):
+    a: int
+    b: int
+
+
+@api.post("/devices/swap", dependencies=[Depends(require_operator)])
+async def swap_devices(body: SwapIn, scope: Scope = Depends(get_scope)):
+    """Permute deux appareils dans la topologie (remplacement d'une box, d'un switch…) : chacun prend
+    le point de branchement, le port, la position sur le schéma et les appareils branchés de l'autre.
+    C'est un simple échange d'étiquettes : il ne peut pas créer de boucle, même si l'un est branché
+    derrière l'autre. Tout ou rien."""
+    a, b = body.a, body.b
+    if a == b:
+        raise HTTPException(400, "Choisissez un autre appareil pour la permutation")
+    for did in (a, b):
+        await _scoped_device(did, scope)
+    swap = {a: b, b: a}
+    async with db.transaction():
+        rows = {r["id"]: r for r in await db.all(
+            "SELECT id, parent_id, port, map_x, map_y FROM devices WHERE id IN (?, ?)", (a, b))}
+        kids = await db.all("SELECT id, parent_id FROM devices WHERE parent_id IN (?, ?) AND id NOT IN (?, ?)",
+                            (a, b, a, b))
+        # appareils rebranchés hors du périmètre d'un opérateur : refusé (il ne les voit pas)
+        hidden = [k["id"] for k in kids if not scope.device(k["id"])]
+        if hidden:
+            raise HTTPException(403, "Des appareils branchés sur l'un des deux sont hors de votre périmètre")
+        for me, other in ((a, b), (b, a)):
+            o = rows[other]
+            await db.run("UPDATE devices SET parent_id=?, port=?, map_x=?, map_y=? WHERE id=?",
+                         (swap.get(o["parent_id"], o["parent_id"]), o["port"], o["map_x"], o["map_y"], me))
+        for k in kids:
+            await db.run("UPDATE devices SET parent_id=? WHERE id=?", (swap[k["parent_id"]], k["id"]))
+    out = []
+    for did in (a, b, *(k["id"] for k in kids)):
+        row = await _with_groups(await device_row(did))
+        await hub.publish("device", row)
+        out.append(row)
+    label = lambda r: r.get("name") or r.get("hostname") or r.get("ip") or r.get("mac")   # noqa: E731
+    audit.info("Topologie : « %s » et « %s » permutés", label(out[0]), label(out[1]))
+    return out
+
+
 class PositionsIn(BaseModel):
     class Item(BaseModel):
         id: int
