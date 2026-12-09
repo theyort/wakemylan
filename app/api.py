@@ -1169,7 +1169,7 @@ async def delete_user(uid: int, me=Depends(require_admin)):
 
 
 # =========================================================================
-# Canaux de notification (ntfy, Pushover)
+# Canaux de notification (ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp, Signal, webhook)
 # =========================================================================
 class NotifierIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
@@ -1197,13 +1197,6 @@ async def _notifier_body(body: NotifierIn, nid: int | None = None) -> dict:
             raise HTTPException(404, "Canal de notification introuvable")
         if row["type"] == body.type:
             prev = json.loads(row["config"] or "{}")
-            # secret laissé vide : conservé seulement s'il part toujours vers le même serveur / compte
-            if body.type == "ntfy":
-                new = {k: str((body.config or {}).get(k) or "").strip() for k in ("server", "username")}
-                new["server"] = (new["server"] or "https://ntfy.sh").rstrip("/")
-                moved = new["server"] != prev.get("server") or new["username"] != prev.get("username", "")
-                if moved and any(prev.get(k) and not (body.config or {}).get(k) for k in ("token", "password")):
-                    raise HTTPException(400, "Le serveur ou le compte ntfy a changé : ressaisissez le jeton / mot de passe")
     try:
         cfg = notify.clean_config(body.type, body.config, prev)
     except ValueError as e:
@@ -1217,14 +1210,16 @@ async def _notifier_body(body: NotifierIn, nid: int | None = None) -> dict:
 
 @api.get("/notifiers/types", dependencies=[Depends(require_operator)])
 async def notifier_types():
-    return {k: v["label"] for k, v in notify.TYPES.items()}
+    return {"categories": notify.CATEGORIES,
+            "types": {k: {"label": v["label"], "category": v["category"], "defaults": v["defaults"]}
+                      for k, v in notify.TYPES.items()}}
 
 
 @api.get("/notifiers")
 async def notifiers(user=Depends(require_operator)):
     if user["role"] != "admin":
         # un opérateur choisit seulement les canaux de ses moniteurs : ni configuration (sujet ntfy,
-        # clé Pushover…) ni liste des moniteurs reliés
+        # numéro, adresse de webhook…) ni liste des moniteurs reliés
         return await db.all("SELECT id, name, type, enabled FROM notifiers ORDER BY name COLLATE NOCASE")
     rows = await db.all("SELECT * FROM notifiers ORDER BY name COLLATE NOCASE")
     links = await db.all("SELECT notifier_id, monitor_id FROM monitor_notifiers")

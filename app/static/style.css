@@ -478,3 +478,10 @@ tbody tr.selected { background: var(--accent-soft); }
 .about-list dd { margin: 0; }
 .about-table { width: 100%; border-collapse: collapse; }
 .about-table td { padding: 5px 8px; border-top: 1px solid var(--border); }
+
+/* notifications : services classés par catégorie */
+.notif-types { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 4px; }
+.notif-type-cat { display: flex; flex-direction: column; gap: 6px; }
+.notif-cat { padding: 10px 16px 4px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted); }
+.mon-list + .mon-list { border-top: 1px solid var(--border); }

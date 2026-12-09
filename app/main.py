@@ -31,6 +31,9 @@ from . import logs
 os.umask(0o077)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# chaque requête sortante serait journalisée avec son adresse complète, qui peut contenir un secret
+# (jeton d'un bot Telegram, adresse d'un webhook Discord…)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logs.install()
 log = logging.getLogger("wakemylan")
 

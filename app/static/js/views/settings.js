@@ -182,8 +182,8 @@ export default {
         <legend>Interface</legend>
         <label class="field"><span>Adresse publique de l'interface (facultatif)</span>
           <input type="text" class="mono" v-model="s.public_url" :placeholder="'http://' + (sys?.scan?.interface?.ip || '192.168.1.10') + ':8088'">
-          <span class="hint">Sert à mettre un lien cliquable dans les notifications ntfy et Pushover.</span></label>
-        <label class="field" style="margin-top:12px"><span>Langue des notifications (ntfy, Pushover)</span>
+          <span class="hint">Sert à mettre un lien cliquable dans les notifications.</span></label>
+        <label class="field" style="margin-top:12px"><span>Langue des notifications</span>
           <select v-model="s.notify_lang"><option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select></label>
       </fieldset>
       <fieldset>
@@ -390,7 +390,7 @@ export default {
           <h3>Configuration (JSON)</h3>
           <p class="muted small" style="margin:4px 0 10px">Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification,
             maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.</p>
-          <label class="check"><input type="checkbox" v-model="withSecrets"> Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)</label>
+          <label class="check"><input type="checkbox" v-model="withSecrets"> Inclure les secrets (jetons, mots de passe, adresses de webhook)</label>
           <p v-if="withSecrets" class="note" style="margin-top:8px">⚠ Le fichier contiendra des secrets en clair : conservez-le en lieu sûr.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button type="button" class="btn" @click="download('/backup/export?with_secrets=' + withSecrets)">⇩ Exporter la configuration</button>

@@ -250,8 +250,8 @@ async def _import(data: dict, checked: dict) -> dict:
             for k in NOTIFIER_TYPES[n["type"]]["secrets"]:
                 cfg[k] = cfg.get(k) or prev.get(k, "")
         values = {"config": json.dumps(cfg), **{k: int(bool(n.get(k))) for k in NOTIFIER_FLAGS}}
-        missing = [k for k in NOTIFIER_TYPES[n["type"]]["secrets"] if k == "token" and not cfg.get(k)]
-        if missing and n["type"] == "pushover":
+        missing = [k for k in NOTIFIER_TYPES[n["type"]]["required"] if not cfg.get(k)]
+        if missing:
             values["enabled"] = 0
             values["last_error"] = "Importé sans son jeton : ressaisissez-le puis réactivez le canal"
         if old:

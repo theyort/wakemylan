@@ -77,6 +77,9 @@
  "+ {0} autres": [
   "groups.js"
  ],
+ "+33698765432, group.…": [
+  "notifications.js"
+ ],
  ", elle est considérée hors ligne. Lien secret : ne le partagez pas.": [
   "monitors.js"
  ],
@@ -88,6 +91,12 @@
  ],
  "0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.": [
   "settings.js"
+ ],
+ "123456789 ou -100… ou @canal": [
+  "notifications.js"
+ ],
+ "123456789:AA…": [
+  "notifications.js"
  ],
  "1883 (8883 avec TLS).": [
   "settings.js"
@@ -129,6 +138,9 @@
  "AUTH": [
   "probes.py"
  ],
+ "AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u": [
+  "api.py"
+ ],
  "Accepter un certificat auto-signé": [
   "settings.js"
  ],
@@ -156,6 +168,9 @@
  ],
  "Adresse": [
   "monitors.js"
+ ],
+ "Adresse (URL)": [
+  "notifications.js"
  ],
  "Adresse IP": [
   "devices.js"
@@ -185,6 +200,12 @@
  ],
  "Adresse de broadcast (facultatif)": [
   "wol.js"
+ ],
+ "Adresse de webhook Discord invalide (https://discord.com/api/webhooks/…)": [
+  "notify.py"
+ ],
+ "Adresse du webhook": [
+  "notifications.js"
  ],
  "Adresse publique de l'interface (facultatif)": [
   "settings.js"
@@ -217,11 +238,11 @@
  "Ajoutez des moniteurs pour composer la page.": [
   "statuspages.js"
  ],
- "Ajoutez ntfy (gratuit, application mobile) ou Pushover pour être prévenu sur votre téléphone.": [
-  "notifications.js"
- ],
- "Ajoutez un canal de notification (ntfy ou Pushover) pour être prévenu des pannes.": [
+ "Ajoutez un canal de notification (ntfy, Telegram, Discord, WhatsApp, Signal, webhook…) pour être prévenu des pannes.": [
   "help.js"
+ ],
+ "Ajoutez une application de notification (ntfy, Pushover, Gotify), une messagerie (Telegram, Discord, WhatsApp, Signal) ou un webhook pour être prévenu des pannes.": [
+  "notifications.js"
  ],
  "Annuler": [
   "groups.js",
@@ -283,6 +304,10 @@
  ],
  "Application": [
   "logs.js"
+ ],
+ "Applications de notification": [
+  "notifications.js",
+  "notify.py"
  ],
  "Après N échecs consécutifs": [
   "monitors.js"
@@ -401,6 +426,9 @@
  "Authentification requise": [
   "auth.py"
  ],
+ "Authorization": [
+  "notifications.js"
+ ],
  "Automatique (route par défaut)": [
   "settings.js"
  ],
@@ -442,6 +470,9 @@
  ],
  "Bearer {0}": [
   "notify.py"
+ ],
+ "Bearer …": [
+  "notifications.js"
  ],
  "Borne Wi-Fi": [
   "diagram.js"
@@ -592,6 +623,9 @@
  "Clé :": [
   "mfa.js"
  ],
+ "Clé API CallMeBot": [
+  "notifications.js"
+ ],
  "Clé utilisateur": [
   "notifications.js"
  ],
@@ -649,7 +683,7 @@
  "Configuration invalide : {0}": [
   "monitors.py"
  ],
- "Configurer ntfy ou Pushover →": [
+ "Configurer les notifications →": [
   "monitors.js"
  ],
  "Configurez d'abord l'authentification à deux facteurs": [
@@ -766,6 +800,9 @@
  "Créez des moniteurs pour les machines et services à surveiller, avec le Wake-on-LAN si besoin.": [
   "help.js"
  ],
+ "Créez un bot avec @BotFather dans Telegram.": [
+  "notifications.js"
+ ],
  "Créez une application sur pushover.net/apps/build.": [
   "notifications.js"
  ],
@@ -801,6 +838,9 @@
   "mqtt.py",
   "store.js"
  ],
+ "Dans Gotify : Apps → Create application, puis copiez le jeton.": [
+  "notifications.js"
+ ],
  "Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker : les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.": [
   "settings.js"
  ],
@@ -826,12 +866,22 @@
   "maintenances.js",
   "statuspages.js"
  ],
+ "Destinataires": [
+  "notifications.js"
+ ],
+ "Destinataires Signal : numéros au format international ou groupes (group.…), séparés par des virgules": [
+  "notify.py"
+ ],
  "Deutsch": [
   "i18n.js",
   "i18n.py"
  ],
  "Dim": [
   "maintenances.js"
+ ],
+ "Discord": [
+  "notifications.js",
+  "notify.py"
  ],
  "Disponibilité": [
   "monitors.js"
@@ -997,6 +1047,9 @@
   "logs.js",
   "store.js"
  ],
+ "En-tête HTTP (facultatif)": [
+  "notifications.js"
+ ],
  "Enceinte / multimédia": [
   "diagram.js"
  ],
@@ -1016,6 +1069,9 @@
  ],
  "Envoi Syslog impossible : {0}": [
   "api.py"
+ ],
+ "Envoi par le service gratuit CallMeBot, uniquement vers votre propre numéro : suivez les instructions « WhatsApp » sur callmebot.com pour obtenir votre clé API.": [
+  "notifications.js"
  ],
  "Envoie PING (et AUTH si un mot de passe est indiqué).": [
   "monitors.js"
@@ -1047,6 +1103,9 @@
   "settings.js"
  ],
  "Envoyer un test": [
+  "notifications.js"
+ ],
+ "Envoyez un message à votre bot, puis ouvrez https://api.telegram.org/bot&lt;jeton&gt;/getUpdates : c'est le champ « chat » → « id ». Un groupe commence par « - ».": [
   "notifications.js"
  ],
  "Erreur": [
@@ -1171,6 +1230,10 @@
  "Glissez un appareil (poignée ⠿) sur celui auquel il est branché : box, switch ou borne Wi-Fi. Déposez-le dans « Non placés » pour le détacher. Au clavier ou sur tablette : bouton ✎. Cochez plusieurs appareils pour les déplacer ensemble.": [
   "map.js"
  ],
+ "Gotify": [
+  "notifications.js",
+  "notify.py"
+ ],
  "Graphique": [
   "statuspages.js"
  ],
@@ -1220,6 +1283,9 @@
  ],
  "HOST": [
   "config.py"
+ ],
+ "HTML": [
+  "notify.py"
  ],
  "HTTP": [
   "logs.js"
@@ -1345,6 +1411,12 @@
  "Identifiant SQL refusé : {0}": [
   "db.py"
  ],
+ "Identifiant de discussion Telegram invalide (nombre, ou @nom_du_canal)": [
+  "notify.py"
+ ],
+ "Identifiant de la discussion": [
+  "notifications.js"
+ ],
  "Identifiant et mot de passe obligatoires": [
   "api.py"
  ],
@@ -1381,7 +1453,7 @@
  "Imprimante": [
   "diagram.js"
  ],
- "Inclure les secrets (jetons, mots de passe InfluxDB / ntfy / Pushover)": [
+ "Inclure les secrets (jetons, mots de passe, adresses de webhook)": [
   "settings.js"
  ],
  "Inconnu": [
@@ -1389,6 +1461,15 @@
   "devices.js",
   "status.js",
   "store.js"
+ ],
+ "Indiquez la clé API reçue de CallMeBot": [
+  "notify.py"
+ ],
+ "Indiquez le jeton de l'application Gotify": [
+  "notify.py"
+ ],
+ "Indiquez le nom de l'en-tête HTTP (ex. Authorization)": [
+  "notify.py"
  ],
  "Indiquez un début et une fin (la fin après le début)": [
   "api.py"
@@ -1433,6 +1514,10 @@
  "Intervalle entre deux scans (s)": [
   "settings.js"
  ],
+ "Intégrations": [
+  "notifications.js",
+  "notify.py"
+ ],
  "Invoke-RestMethod -Uri \"{0}\"": [
   "monitors.js"
  ],
@@ -1452,6 +1537,12 @@
  ],
  "Jeton d'application": [
   "notifications.js"
+ ],
+ "Jeton du bot": [
+  "notifications.js"
+ ],
+ "Jeton du bot Telegram invalide (fourni par @BotFather, ex. 123456:ABC…)": [
+  "notify.py"
  ],
  "Jeu": [
   "maintenances.js"
@@ -1475,7 +1566,16 @@
  "L'administrateur l'impose pour votre rôle : configurez-la pour continuer.": [
   "mfa.js"
  ],
+ "L'adresse du serveur Gotify doit commencer par http:// ou https://": [
+  "notify.py"
+ ],
  "L'adresse du serveur ntfy doit commencer par http:// ou https://": [
+  "notify.py"
+ ],
+ "L'adresse du serveur signal-cli-rest-api doit commencer par http:// ou https://": [
+  "notify.py"
+ ],
+ "L'adresse du webhook doit commencer par http:// ou https://": [
   "notify.py"
  ],
  "L'adresse publique doit commencer par http:// ou https://": [
@@ -1514,6 +1614,9 @@
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
   "notify.py"
  ],
+ "La destination a changé (serveur, compte, numéro ou adresse) : ressaisissez le jeton ou le mot de passe": [
+  "notify.py"
+ ],
  "La machine surveillée appelle ce lien régulièrement. Sans appel pendant": [
   "monitors.js"
  ],
@@ -1539,7 +1642,7 @@
  "Langue de l'interface": [
   "settings.js"
  ],
- "Langue des notifications (ntfy, Pushover)": [
+ "Langue des notifications": [
   "settings.js"
  ],
  "Langue non prise en charge": [
@@ -1608,14 +1711,14 @@
  "Le serveur NTP n'est pas synchronisé (strate 0)": [
   "probes.py"
  ],
- "Le serveur ou le compte ntfy a changé : ressaisissez le jeton / mot de passe": [
-  "api.py"
- ],
  "Le serveur répond mais refuse cette machine : {0}": [
   "probes.py"
  ],
  "Le seuil « en défaut » ne peut pas dépasser le seuil « en ligne »": [
   "checks.py"
+ ],
+ "Le sujet Telegram (thread) est un nombre": [
+  "notify.py"
  ],
  "Le type Push HTTP fonctionne à l'envers : c'est la machine (tâche planifiée, script de sauvegarde…) qui appelle régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.": [
   "help.js"
@@ -1623,7 +1726,7 @@
  "Lecteur": [
   "store.js"
  ],
- "Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers ntfy ou Pushover. Home Assistant reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le journal. Ces intégrations se règlent dans les paramètres.": [
+ "Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers des applications de notification (ntfy, Pushover, Gotify), des messageries (Telegram, Discord, WhatsApp, Signal) ou un webhook. Home Assistant reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le journal. Ces intégrations se règlent dans les paramètres.": [
   "help.js"
  ],
  "Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.": [
@@ -1855,6 +1958,10 @@
  "Messagerie et services": [
   "monitors.js"
  ],
+ "Messageries": [
+  "notifications.js",
+  "notify.py"
+ ],
  "Mis à jour le {0}": [
   "status.js"
  ],
@@ -2002,6 +2109,12 @@
   "monitors.js",
   "notifications.js"
  ],
+ "Nom affiché (facultatif)": [
+  "notifications.js"
+ ],
+ "Nom d'en-tête HTTP invalide (lettres, chiffres et tirets)": [
+  "notify.py"
+ ],
  "Nom d'hôte": [
   "devices.js"
  ],
@@ -2085,6 +2198,21 @@
  ],
  "Nouvelle page de statut": [
   "statuspages.js"
+ ],
+ "Numéro Signal d'envoi invalide : format international, ex. +33612345678": [
+  "notify.py"
+ ],
+ "Numéro WhatsApp invalide : format international, ex. +33612345678": [
+  "notify.py"
+ ],
+ "Numéro d'envoi": [
+  "notifications.js"
+ ],
+ "Numéro enregistré ou relié dans signal-cli.": [
+  "notifications.js"
+ ],
+ "Numéros ou groupes, séparés par des virgules.": [
+  "notifications.js"
  ],
  "Objet connecté": [
   "diagram.js"
@@ -2226,6 +2354,9 @@
   "help.js",
   "settings.js"
  ],
+ "Paramètres du salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL.": [
+  "notifications.js"
+ ],
  "Paramètres enregistrés": [
   "settings.js"
  ],
@@ -2356,6 +2487,9 @@
   "monitors.js"
  ],
  "Pour tous les moniteurs": [
+  "notifications.js"
+ ],
+ "Pour un groupe organisé en sujets : identifiant du sujet.": [
   "notifications.js"
  ],
  "Premiers pas": [
@@ -2495,6 +2629,9 @@
  ],
  "Requête (facultatif)": [
   "monitors.js"
+ ],
+ "Requête POST en JSON : app, event, title, message, priority, link, ts et text (compris tel quel par Slack, Mattermost, Rocket.Chat…).": [
+  "notifications.js"
  ],
  "Requête trop volumineuse": [
   "main.py"
@@ -2716,7 +2853,7 @@
  "Se déconnecter": [
   "mfa.js"
  ],
- "Sert à mettre un lien cliquable dans les notifications ntfy et Pushover.": [
+ "Sert à mettre un lien cliquable dans les notifications.": [
   "settings.js"
  ],
  "Serveur": [
@@ -2741,6 +2878,9 @@
  ],
  "Serveur injoignable : nouvel essai dans quelques secondes": [
   "app.js"
+ ],
+ "Serveur signal-cli-rest-api": [
+  "notifications.js"
  ],
  "Serveur {0} répond": [
   "probes.py"
@@ -2773,6 +2913,13 @@
  "Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».": [
   "monitors.js"
  ],
+ "Signal": [
+  "notifications.js",
+  "notify.py"
+ ],
+ "Signal n'a pas d'API publique : installez le conteneur bbernhard/signal-cli-rest-api et reliez-le à un numéro Signal (de préférence un numéro dédié).": [
+  "notifications.js"
+ ],
  "Signaler un problème": [
   "monitors.js"
  ],
@@ -2790,6 +2937,9 @@
  ],
  "Suivre les redirections": [
   "monitors.js"
+ ],
+ "Sujet (facultatif)": [
+  "notifications.js"
  ],
  "Sujet (topic)": [
   "notifications.js"
@@ -2912,6 +3062,10 @@
  ],
  "Tablette": [
   "diagram.js"
+ ],
+ "Telegram": [
+  "notifications.js",
+  "notify.py"
  ],
  "Temps de réponse": [
   "monitors.js",
@@ -3125,7 +3279,8 @@
   "statuspages.js"
  ],
  "User-Agent": [
-  "checks.py"
+  "checks.py",
+  "notify.py"
  ],
  "Utilisateur": [
   "settings.js"
@@ -3156,6 +3311,9 @@
  ],
  "Uvicorn": [
   "about.js"
+ ],
+ "Valeur de l'en-tête": [
+  "notifications.js"
  ],
  "Valeur invalide : {0}": [
   "api.py"
@@ -3193,6 +3351,9 @@
  ],
  "Voir les machines": [
   "groups.js"
+ ],
+ "Votre numéro WhatsApp": [
+  "notifications.js"
  ],
  "Vous ne pouvez pas supprimer votre propre compte": [
   "api.py"
@@ -3280,7 +3441,9 @@
   "main.py",
   "mfa.js",
   "mfa.py",
-  "mqtt.py"
+  "mqtt.py",
+  "notifications.js",
+  "notify.py"
  ],
  "WakeMyLAN s'appuie sur ces logiciels libres, qui restent soumis à leur propre licence. La base des fabricants provient du registre public de l'IEEE.": [
   "about.js"
@@ -3299,6 +3462,14 @@
  ],
  "Web et DNS": [
   "monitors.js"
+ ],
+ "Webhook": [
+  "notifications.js",
+  "notify.py"
+ ],
+ "WhatsApp": [
+  "notifications.js",
+  "notify.py"
  ],
  "Windows": [
   "monitors.js"
@@ -3547,6 +3718,9 @@
  "erreurs seules": [
   "logs.js"
  ],
+ "est manqué entre le chargement et les premiers événements), ou dès l": [
+  "store.js"
+ ],
  "ex. 192.168.1.10": [
   "settings.js"
  ],
@@ -3765,6 +3939,9 @@
  "pushover, siren…": [
   "notifications.js"
  ],
+ "réponse inattendue de CallMeBot": [
+  "notify.py"
+ ],
  "résolveur système": [
   "checks.py",
   "monitors.js"
@@ -3849,6 +4026,9 @@
  ],
  "ts < ?": [
   "db.py"
+ ],
+ "type de canal inconnu": [
+  "notify.py"
  ],
  "type « basé sur l'heure » (TOTP), 6 chiffres, 30 secondes": [
   "mfa.js"

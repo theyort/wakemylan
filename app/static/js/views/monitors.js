@@ -698,7 +698,7 @@ export const MonitorForm = {
       <legend>Notifications</legend>
       <div class="form">
         <div v-if="!notifiers.length" class="note">Aucun canal de notification configuré.
-          <router-link v-if="can('admin')" to="/notifications" style="color:var(--accent)">Configurer ntfy ou Pushover →</router-link></div>
+          <router-link v-if="can('admin')" to="/notifications" style="color:var(--accent)">Configurer les notifications →</router-link></div>
         <template v-for="n in notifiers" :key="n.id">
           <label v-if="n.all_monitors" class="check"><input type="checkbox" checked disabled>
             {{ n.name }} <span class="badge">{{ n.type }}</span> <span class="muted small">— envoyé pour tous les moniteurs</span></label>

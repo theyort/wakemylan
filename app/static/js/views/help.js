@@ -16,7 +16,7 @@ export default {
         <li>Ouvrez la vue Réseau : les appareils apparaissent au fil des scans ARP (toutes les 2 minutes par défaut).</li>
         <li>Donnez un nom aux appareils importants et marquez-les comme connus, ou en favoris.</li>
         <li>Créez des moniteurs pour les machines et services à surveiller, avec le Wake-on-LAN si besoin.</li>
-        <li>Ajoutez un canal de notification (ntfy ou Pushover) pour être prévenu des pannes.</li>
+        <li>Ajoutez un canal de notification (ntfy, Telegram, Discord, WhatsApp, Signal, webhook…) pour être prévenu des pannes.</li>
       </ol>
       <div class="help-links"><router-link to="/devices">→ Réseau</router-link>
         <router-link to="/monitors">→ Moniteurs</router-link>
@@ -67,7 +67,8 @@ export default {
 
     <div class="card card-pad">
       <h2>Notifications et intégrations</h2>
-      <p>Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers ntfy ou Pushover. Home Assistant
+      <p>Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers des applications de notification
+        (ntfy, Pushover, Gotify), des messageries (Telegram, Discord, WhatsApp, Signal) ou un webhook. Home Assistant
         reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le
         journal. Ces intégrations se règlent dans les paramètres.</p>
       <div class="help-links"><router-link v-if="can('operator')" to="/notifications">→ Notifications</router-link>

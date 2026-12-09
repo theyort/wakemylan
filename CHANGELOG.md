@@ -4,6 +4,22 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.0 — 9 décembre 2026
+- **Six nouveaux canaux de notification** :
+  - **Gotify** (serveur auto-hébergé) : priorité respectée, lien cliquable ;
+  - **Telegram** (bot créé avec @BotFather) : discussion privée, groupe, canal ou sujet d'un groupe ;
+  - **Discord** (webhook d'un salon) : message encadré, coloré selon l'événement ;
+  - **WhatsApp** par le service gratuit CallMeBot, vers son propre numéro ;
+  - **Signal** par un serveur signal-cli-rest-api (numéros ou groupes) ;
+  - **Webhook** : requête POST en JSON, en-tête d'authentification facultatif, champ `text` compris
+    par Slack, Mattermost, Rocket.Chat…
+- Choix du service **classé par catégories** (applications de notification, messageries,
+  intégrations), et liste des canaux regroupée de la même façon.
+- Jetons, clés et adresses de webhook jamais renvoyés au navigateur ; à ressaisir si la
+  destination change. Un canal importé sans son secret est désactivé.
+- Sécurité : les adresses des requêtes sortantes ne sont plus écrites dans le journal système
+  (le jeton d'un bot Telegram en fait partie) ; secrets masqués dans les messages d'erreur.
+
 ## 0.15.1 — 9 décembre 2026
 Optimisation des performances, sans changement de fonctionnement.
 - **Base de données** : nouvel index sur l'historique des mesures, disponibilités 24 h / 7 j / 30 j

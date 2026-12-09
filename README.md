@@ -19,7 +19,8 @@ Pensé pour tourner sur un Raspberry Pi.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.
 - **Maintenances planifiées**, **pages de statut publiques** (lien secret), **carte du réseau**
   (topologie par glisser-déposer).
-- **Notifications** ntfy et Pushover ; **Home Assistant** par MQTT (auto-découverte) ; export
+- **Notifications** : ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
+  (signal-cli-rest-api) et webhook ; **Home Assistant** par MQTT (auto-découverte) ; export
   **InfluxDB**.
 - **Comptes et rôles** (administrateur, opérateur, lecteur), périmètre par groupes de machines,
   **vérification en deux étapes** (TOTP), interface en **5 langues** (fr, en, de, it, es).
