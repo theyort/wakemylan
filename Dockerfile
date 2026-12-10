@@ -11,16 +11,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WAKEMYLAN_PORT=8088
 
 # iproute2 : commande « ip » (interfaces, routes) ; tzdata : fuseau horaire (TZ) ; curl : base des fabricants
-# libcap2-bin : setcap, le temps de donner NET_RAW à Python, puis retiré
+# libcap2-bin : setcap, pour donner NET_RAW à Python. À ne pas désinstaller ensuite : iproute2 en dépend,
+# la commande « ip » partirait avec (setcap est de toute façon sans effet dans un conteneur sans SETFCAP)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iproute2 curl ca-certificates tzdata libcap2-bin \
  && setcap cap_net_raw+ep "$(readlink -f /usr/local/bin/python3)" \
- && apt-get purge -y libcap2-bin \
  && rm -rf /var/lib/apt/lists/* \
  && find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
  && groupadd --gid 1000 wakemylan \
  && useradd --uid 1000 --gid 1000 --no-create-home --home-dir /data --shell /usr/sbin/nologin wakemylan \
- && mkdir -p /data && chown 1000:1000 /data
+ && mkdir -p /data && chown 1000:1000 /data \
+ && ip -V && curl --version
 
 WORKDIR /app
 COPY requirements.txt constraints.txt ./

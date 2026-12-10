@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.2 — 10 décembre 2026
+- **Docker — correction** : erreur « No such file or directory: 'ip' » et réseau non détecté. Depuis la
+  0.15.0, la commande `ip` était absente de l'image (retirée avec un paquet dont elle dépend).
+  L'installation sans Docker n'est pas concernée.
+- Le test de l'image avant publication vérifie désormais la détection des interfaces réseau.
+
 ## 0.16.1 — 10 décembre 2026
 - **Carte du réseau — remplacement d'un équipement** : bouton ✎ puis « Permuter avec… ». Le nouvel
   appareil (nouvelle box, nouveau switch) prend la place de l'ancien : point de branchement, port,
