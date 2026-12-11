@@ -97,9 +97,11 @@ const TreeNode = {
 export default {
   components: { TreeNode, NetworkDiagram },
   provide() { return { map: this }; },
-  data: () => ({ view: 'tree', q: '', busy: {}, sel: {}, dnd: { dragId: null, dragIds: [], overId: null, zone: null } }),
+  data: () => ({ view: 'tree', q: '', busy: {}, sel: {}, dnd: { dragId: null, dragIds: [], overId: null, zone: null },
+         gdnd: { id: null, from: null, over: null, copy: false } }),
   computed: {
     editable() { return can('operator'); },
+    groupEditable() { return can('admin'); },          // groupes d'une machine : administrateurs seulement
     devices() { return Object.values(store.devices); },
     gateway() {
       const gw = store.scan?.interface?.gateway;
@@ -131,7 +133,8 @@ export default {
         ...g, devices: this.devices.filter(d => d.groups?.includes(g.id)).sort(byIp),
       }));
       const none = this.devices.filter(d => !d.groups?.length).sort(byIp);
-      if (none.length) list.push({ id: 'none', name: tx('Sans groupe'), color: null, devices: none });
+      // « Sans groupe » reste affiché pendant un glisser, pour pouvoir y déposer une machine
+      if (none.length || this.gdnd.id) list.push({ id: 'none', name: tx('Sans groupe'), color: null, devices: none });
       return list;
     },
   },
@@ -241,6 +244,54 @@ export default {
       ev.target.value = '';
       if (v) this.placeMany(this.selIds, v === 'none' ? null : Number(v));
     },
+    // vue par groupe : glisser une machine vers un autre groupe (Ctrl : ajout, sans retrait du groupe de départ)
+    gStart(ev, d, g) {
+      if (!this.groupEditable) return;
+      this.gdnd.id = d.id; this.gdnd.from = g.id;
+      ev.dataTransfer.effectAllowed = 'copyMove';
+      ev.dataTransfer.setData(DRAG_TYPE, String(d.id));
+    },
+    gEnd() { this.gdnd.id = null; this.gdnd.from = null; this.gdnd.over = null; this.gdnd.copy = false; },
+    gCanDrop(gid, copy) {
+      const d = store.devices[this.gdnd.id];
+      if (!d || gid === this.gdnd.from) return false;
+      if (gid === 'none') return !copy && this.gdnd.from !== 'none';          // retirer du groupe d'origine
+      return !(copy && d.groups?.includes(gid));
+    },
+    gOver(ev, g) {
+      if (!this.gdnd.id) return;
+      const copy = (ev.ctrlKey || ev.metaKey) && this.gdnd.from !== 'none';
+      if (!this.gCanDrop(g.id, copy)) { if (this.gdnd.over === g.id) this.gdnd.over = null; return; }
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = copy ? 'copy' : 'move';
+      this.gdnd.over = g.id; this.gdnd.copy = copy;
+    },
+    gLeave(ev, g) {
+      if (this.gdnd.over === g.id && !ev.currentTarget.contains(ev.relatedTarget)) this.gdnd.over = null;
+    },
+    async gDrop(ev, g) {
+      ev.preventDefault();
+      const { id, from } = this.gdnd;
+      const copy = (ev.ctrlKey || ev.metaKey) && from !== 'none';
+      const ok = this.gCanDrop(g.id, copy);
+      this.gEnd();
+      const d = store.devices[id];
+      if (!ok || !d) return;
+      const set = new Set(d.groups || []);
+      if (!copy && from !== 'none') set.delete(from);
+      if (g.id !== 'none') set.add(g.id);
+      const name = gid => store.groups[gid]?.name || '?';
+      this.busy[id] = true;
+      try {
+        const row = await api(`/devices/${id}`, { method: 'PATCH', body: { groups: [...set] } });
+        store.devices[id] = { ...store.devices[id], ...row };
+        const label = deviceLabel(d);
+        toast(g.id === 'none' ? `${label} retiré de ${name(from)}`
+          : copy || from === 'none' ? `${label} ajouté à ${name(g.id)}`
+          : `${label} déplacé de ${name(from)} vers ${name(g.id)}`, 'up');
+      } catch (e) { toast(e.message, 'down'); }
+      delete this.busy[id];
+    },
     async place(id, parentId) {
       const d = store.devices[id];
       if (!d) return;
@@ -330,19 +381,27 @@ export default {
     <network-diagram v-else-if="view === 'diagram'" :devices="devices" :kids="kids" :roots="roots"
                      :unplaced="unplaced" :gateway="gateway"></network-diagram>
 
-    <div v-else class="grid group-grid">
-      <div v-for="g in groups" :key="g.id" class="card">
+    <template v-else>
+    <p class="muted" style="margin:-8px 0 16px" v-if="groupEditable">Glissez une machine d'un groupe à un autre pour l'y
+      déplacer ; maintenez Ctrl pour l'ajouter sans la retirer de son groupe. Déposez-la dans « Sans groupe » pour la retirer.</p>
+    <div class="grid group-grid">
+      <div v-for="g in groups" :key="g.id" class="card" :class="{ 'zone-over': gdnd.over === g.id }"
+           @dragover="gOver($event, g)" @dragleave="gLeave($event, g)" @drop="gDrop($event, g)">
         <div class="card-head"><span class="gdot" :style="{ background: groupColor(g) }"></span><h2>{{ g.name }}</h2>
           <span class="muted small" style="margin-left:auto">{{ g.devices.filter(d => d.online).length }}/{{ g.devices.length }} en ligne</span></div>
         <div class="tiles">
-          <router-link v-for="d in g.devices" :key="d.id" :to="'/devices/' + d.id" class="tile" :class="{ off: !d.online }"
+          <router-link v-for="d in g.devices" :key="d.id" :to="'/devices/' + d.id" class="tile"
+                       :class="{ off: !d.online, dragging: gdnd.id === d.id && gdnd.from === g.id, busy: busy[d.id] }"
+                       :draggable="groupEditable" @dragstart="gStart($event, d, g)" @dragend="gEnd()"
                        :title="(d.ip || '') + ' · ' + d.mac + (d.vendor ? ' · ' + d.vendor : '')">
             <span class="dot" :class="d.online ? 'up' : 'down'"></span>
             <span class="tn">{{ deviceLabel(d) }}</span>
             <span class="ti mono">{{ d.ip }}</span>
           </router-link>
+          <div v-if="!g.devices.length" class="muted small tiles-empty">{{ gdnd.id ? 'Déposez ici' : 'Aucune machine' }}</div>
         </div>
       </div>
     </div>
+    </template>
   </div>`,
 };

@@ -294,6 +294,10 @@ tbody tr.selected { background: var(--accent-soft); }
   border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); }
 .tile:hover { border-color: var(--accent); }
 .tile.off { opacity: .6; }
+.tile[draggable=true] { cursor: grab; }
+.tile.dragging { opacity: .45; }
+.tile.busy { opacity: .5; pointer-events: none; }
+.tiles-empty { grid-column: 1 / -1; padding: 6px 2px; }
 .tile .tn { font-weight: 600; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile .ti { grid-column: 2; color: var(--muted); font-size: .78rem; }
 .sidebar { overflow-y: auto; }

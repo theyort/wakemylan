@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.3 — 11 décembre 2026
+- **Carte du réseau, vue « Par groupe » — glisser-déposer** : une machine glissée d'un groupe à un autre
+  y est déplacée ; avec Ctrl, elle est ajoutée sans quitter son groupe ; déposée dans « Sans groupe »,
+  elle est retirée du groupe de départ. Groupe survolé encadré, confirmation après chaque changement.
+  Réservé aux administrateurs (comme le choix des groupes sur la fiche d'une machine).
+
 ## 0.16.2 — 10 décembre 2026
 - **Docker — correction** : erreur « No such file or directory: 'ip' » et réseau non détecté. Depuis la
   0.15.0, la commande `ip` était absente de l'image (retirée avec un paquet dont elle dépend).

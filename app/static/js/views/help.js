@@ -29,7 +29,8 @@ export default {
         jusqu'à ce qu'il soit marqué comme connu. Les téléphones et tablettes utilisent souvent une adresse MAC aléatoire :
         les anciens appareils de ce type peuvent être purgés depuis la vue Réseau.</p>
       <p>Les groupes rassemblent des machines (par pièce, par usage…) : ils servent à filtrer, à réveiller plusieurs
-        machines d'un coup et à limiter ce que voit un utilisateur.</p>
+        machines d'un coup et à limiter ce que voit un utilisateur. Dans la carte du réseau, vue « Par groupe », un
+        administrateur range une machine en la glissant d'un groupe à un autre (Ctrl : l'ajouter sans la retirer).</p>
       <div class="help-links"><router-link to="/devices">→ Réseau</router-link>
         <router-link to="/map">→ Carte du réseau</router-link><router-link to="/groups">→ Groupes</router-link></div>
     </div>
