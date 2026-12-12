@@ -257,6 +257,23 @@ export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', tcp: 'Port T
   mqtt: 'MQTT', ntp: 'NTP', smtp: 'SMTP', imap: 'IMAP', pop: 'POP3' };
 
 // règle d'un groupe, en clair
+// moniteurs rangés sous leur groupe (récursif), en gardant le tri de la liste reçue : les groupes en
+// premier, puis les moniteurs indépendants ; closed = groupes repliés ; lignes { m, depth, n } (n = membres)
+export function monitorTree(list, closed = {}) {
+  const kids = {};
+  for (const m of list) if (m.parent_id && store.monitors[m.parent_id]) (kids[m.parent_id] ||= []).push(m);
+  const out = [], seen = new Set();
+  const walk = (m, depth) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id); out.push({ m, depth, n: (kids[m.id] || []).length });
+    if (!closed[m.id]) for (const c of kids[m.id] || []) walk(c, depth + 1);
+  };
+  const roots = list.filter(m => !m.parent_id || !store.monitors[m.parent_id]);
+  roots.filter(m => m.type === 'group').forEach(m => walk(m, 0));
+  roots.filter(m => m.type !== 'group').forEach(m => walk(m, 0));
+  return out;
+}
+
 export function groupRule(m) {
   const c = m.config || {};
   const req = (m.members || []).filter(x => x.required).length;

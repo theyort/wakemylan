@@ -141,6 +141,9 @@
  "AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u": [
   "api.py"
  ],
+ "Abandonner les modifications non enregistrées ?": [
+  "monitors.js"
+ ],
  "Accepter un certificat auto-signé": [
   "settings.js"
  ],
@@ -344,6 +347,9 @@
  ],
  "Aucun enregistrement {0} pour {1}": [
   "checks.py"
+ ],
+ "Aucun groupe de moniteurs : créez un moniteur de type Groupe": [
+  "dashboard.js"
  ],
  "Aucun groupe n'existe encore.": [
   "users.js"
@@ -599,6 +605,9 @@
  ],
  "Chaque jour": [
   "maintenances.js"
+ ],
+ "Chaque moniteur sous son groupe": [
+  "dashboard.js"
  ],
  "Chart.js": [
   "about.js"
@@ -986,6 +995,7 @@
   "monitors.js"
  ],
  "Déplier": [
+  "dashboard.js",
   "map.js",
   "monitors.js"
  ],
@@ -1197,6 +1207,9 @@
  "Favoris uniquement": [
   "settings.js"
  ],
+ "Fermer": [
+  "monitors.js"
+ ],
  "Filtrer (texte, IP, utilisateur…) — touche /": [
   "logs.js"
  ],
@@ -1249,6 +1262,9 @@
  ],
  "Graphique": [
   "statuspages.js"
+ ],
+ "Graphiques, historique et réveils": [
+  "monitors.js"
  ],
  "Groupe": [
   "groups.js",
@@ -1334,6 +1350,9 @@
  ],
  "Historique en barres et graphiques sur cette durée.": [
   "statuspages.js"
+ ],
+ "Historique →": [
+  "monitors.js"
  ],
  "Home Assistant": [
   "mqtt.py"
@@ -1794,6 +1813,9 @@
  ],
  "Linux / macOS": [
   "monitors.js"
+ ],
+ "Liste": [
+  "dashboard.js"
  ],
  "Liste de moniteurs invalide": [
   "api.py"
@@ -2360,6 +2382,7 @@
   "wol.js"
  ],
  "Par groupe": [
+  "dashboard.js",
   "map.js"
  ],
  "Paramètre « {0} » invalide : {1}": [
@@ -2560,6 +2583,9 @@
  "Présent sur le réseau ({0})": [
   "monitors.py"
  ],
+ "Présentation des moniteurs": [
+  "dashboard.js"
+ ],
  "Publier vers Home Assistant par MQTT (auto-découverte)": [
   "settings.js"
  ],
@@ -2649,6 +2675,7 @@
   "logs.py"
  ],
  "Replier": [
+  "dashboard.js",
   "map.js",
   "monitors.js"
  ],
@@ -3162,6 +3189,9 @@
  ],
  "Tous les moniteurs": [
   "maintenances.js"
+ ],
+ "Tous les moniteurs, les pannes d'abord": [
+  "dashboard.js"
  ],
  "Tous les services fonctionnent": [
   "status.js"
@@ -4234,6 +4264,9 @@
  ],
  "{0} répond, mais avec une autre machine ({1})": [
   "monitors.py"
+ ],
+ "{0} supprimé": [
+  "monitors.js"
  ],
  "{0} · {1} paquets reçus": [
   "settings.js"

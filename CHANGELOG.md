@@ -4,6 +4,14 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.4 — 12 décembre 2026
+- **Tableau de bord — présentation des moniteurs** : « Liste » (tous les moniteurs, les pannes d'abord)
+  ou « Par groupe » (chaque moniteur sous son groupe, groupes repliables). Choix mémorisé dans le navigateur.
+- **Moniteurs — édition directe** : un clic sur un moniteur ouvre son édition à droite de la liste, qui
+  reste affichée (création au même endroit). Enregistrer garde le moniteur ouvert ; confirmation avant
+  d'abandonner des modifications non enregistrées ; bouton Supprimer dans le formulaire ; « Historique → »
+  mène aux graphiques. Les comptes en lecture seule ouvrent toujours la page du moniteur.
+
 ## 0.16.3 — 11 décembre 2026
 - **Carte du réseau, vue « Par groupe » — glisser-déposer** : une machine glissée d'un groupe à un autre
   y est déplacée ; avec Ctrl, elle est ajoutée sans quitter son groupe ; déposée dans « Sans groupe »,

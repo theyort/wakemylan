@@ -1228,3 +1228,13 @@ Permuter {0} et {1} ? {2} prend la place de {3}, et inversement.	Swap {0} and {1
 {0} retiré de {1}	{0} removed from {1}	{0} aus {1} entfernt	{0} rimosso da {1}	{0} quitado de {1}
 Déposez ici	Drop here	Hier ablegen	Rilascia qui	Suelte aquí
 Glissez une machine d'un groupe à un autre pour l'y déplacer ; maintenez Ctrl pour l'ajouter sans la retirer de son groupe. Déposez-la dans « Sans groupe » pour la retirer.	Drag a machine from one group to another to move it there; hold Ctrl to add it without removing it from its group. Drop it on “No group” to remove it.	Ziehen Sie ein Gerät von einer Gruppe in eine andere, um es zu verschieben; halten Sie Strg gedrückt, um es hinzuzufügen, ohne es aus seiner Gruppe zu entfernen. Legen Sie es auf „Ohne Gruppe“ ab, um es zu entfernen.	Trascina una macchina da un gruppo all'altro per spostarla; tieni premuto Ctrl per aggiungerla senza rimuoverla dal suo gruppo. Rilasciala su «Senza gruppo» per rimuoverla.	Arrastre una máquina de un grupo a otro para moverla; mantenga Ctrl para añadirla sin quitarla de su grupo. Suéltela en «Sin grupo» para quitarla.
+{0} supprimé	{0} deleted	{0} gelöscht	{0} eliminato	{0} eliminado
+Abandonner les modifications non enregistrées ?	Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?	Annullare le modifiche non salvate?	¿Descartar los cambios no guardados?
+Aucun groupe de moniteurs : créez un moniteur de type Groupe	No monitor groups: create a monitor of type Group	Keine Monitorgruppen: Erstellen Sie einen Monitor vom Typ Gruppe	Nessun gruppo di monitor: crea un monitor di tipo Gruppo	Ningún grupo de monitores: cree un monitor de tipo Grupo
+Chaque moniteur sous son groupe	Each monitor under its group	Jeder Monitor unter seiner Gruppe	Ogni monitor sotto il suo gruppo	Cada monitor bajo su grupo
+Fermer	Close	Schließen	Chiudi	Cerrar
+Graphiques, historique et réveils	Charts, history and wake-ups	Diagramme, Verlauf und Weckvorgänge	Grafici, cronologia e risvegli	Gráficos, historial y despertares
+Historique →	History →	Verlauf →	Cronologia →	Historial →
+Liste	List	Liste	Elenco	Lista
+Présentation des moniteurs	Monitor layout	Monitordarstellung	Presentazione dei monitor	Presentación de los monitores
+Tous les moniteurs, les pannes d'abord	All monitors, failures first	Alle Monitore, Ausfälle zuerst	Tutti i monitor, guasti per primi	Todos los monitores, fallos primero

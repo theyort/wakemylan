@@ -1,46 +1,45 @@
-import { api, store, can, statusOf, deviceLabel, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
 
 // ======================================================================= liste
 export const MonitorsList = {
+  // id / isNew : moniteur ouvert dans le panneau d'édition, à droite de la liste (opérateurs)
+  props: ['id', 'isNew'],
   data: () => ({ q: '', closed: {} }),
   computed: {
+    editing() { return can('operator') && !!(this.id || this.isNew); },
     // liste à plat avec profondeur : groupes puis leurs membres (récursif) ; recherche = liste plate
     rows() {
       const all = Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name));
       const q = this.q.trim().toLowerCase();
       if (q) return all.filter(m => [m.name, m.target, m.device_ip, m.device_name].some(v => v && v.toLowerCase().includes(q)))
         .map(m => ({ m, depth: 0 }));
-      const kids = {};
-      for (const m of all) if (m.parent_id && store.monitors[m.parent_id]) (kids[m.parent_id] ||= []).push(m);
-      const out = [], seen = new Set();
-      const walk = (m, depth) => {
-        if (seen.has(m.id)) return;
-        seen.add(m.id); out.push({ m, depth, n: (kids[m.id] || []).length });
-        if (!this.closed[m.id]) for (const c of kids[m.id] || []) walk(c, depth + 1);
-      };
-      // groupes en premier, puis moniteurs indépendants
-      const roots = all.filter(m => !m.parent_id || !store.monitors[m.parent_id]);
-      roots.filter(m => m.type === 'group').forEach(m => walk(m, 0));
-      roots.filter(m => m.type !== 'group').forEach(m => walk(m, 0));
-      return out;
+      return monitorTree(all, this.closed);
     },
   },
   mounted() { refreshMonitors().catch(() => {}); },
+  // modifications non enregistrées : confirmation avant d'ouvrir un autre moniteur ou de quitter la page
+  beforeRouteUpdate() { return this.mayLeave(); },
+  beforeRouteLeave() { return this.mayLeave(); },
   methods: {
     statusOf, pct, ms, can, monitorTarget,
     toggle(id) { this.closed[id] = !this.closed[id]; },
+    // un clic ouvre directement l'édition à droite ; lecture seule : la page du moniteur
+    link(m) { return can('operator') ? `/monitors/${m.id}/edit` : `/monitors/${m.id}`; },
+    mayLeave() { return !this.$refs.form?.dirty || confirm('Abandonner les modifications non enregistrées ?'); },
   },
   setup() { return { MONITOR_LABELS }; },
   template: `
   <div>
     <div class="page-head"><h1>Moniteurs</h1>
       <div class="actions" v-if="can('operator')"><router-link to="/monitors/new" class="btn primary">+ Nouveau moniteur</router-link></div></div>
-    <div class="card">
+    <div :class="{ 'mon-split': editing }">
+    <div class="card mon-side">
       <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
       <div v-if="!rows.length" class="empty">Aucun moniteur.</div>
       <div class="mon-list">
-        <router-link v-for="{ m, depth, n } in rows" :key="m.id" :to="'/monitors/' + m.id" class="mon-row"
-                     :class="{ 'is-group': m.type === 'group' }" :style="{ paddingLeft: (18 + depth * 28) + 'px' }">
+        <router-link v-for="{ m, depth, n } in rows" :key="m.id" :to="link(m)" class="mon-row"
+                     :class="{ 'is-group': m.type === 'group', selected: editing && String(m.id) === String(id) }"
+                     :style="{ paddingLeft: (18 + depth * 28) + 'px' }">
           <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'">{{ pct(m.uptime_24h) }}</span>
           <div class="info">
             <div class="t">
@@ -52,9 +51,11 @@ export const MonitorsList = {
               <span v-if="!m.enabled" class="badge">en pause</span></div>
             <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }} · {{ ms(m.last_latency) }}</div>
           </div>
-          <beats :beats="m.beats" :max="40"></beats>
+          <beats :beats="m.beats" :max="editing ? 8 : 40"></beats>
         </router-link>
       </div>
+    </div>
+    <monitor-form v-if="editing" ref="form" :key="id || 'new'" :id="id" embedded></monitor-form>
     </div>
   </div>`,
 };
@@ -325,8 +326,8 @@ const EMPTY = {
 
 export const MonitorForm = {
   components: { PushHelp },
-  props: ['id'],
-  data: () => ({ f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false,
+  props: ['id', 'embedded'],
+  data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false,
                  notifiers: [], DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
@@ -374,6 +375,8 @@ export const MonitorForm = {
       return rows;
     },
     restricted() { return store.user?.role !== 'admin' && !store.user?.all_devices; },
+    // saisie modifiée depuis l'ouverture ou le dernier enregistrement
+    dirty() { return this.snap !== null && this.snapshot() !== this.snap; },
   },
   watch: {
     'f.type'(t, old) {
@@ -408,6 +411,8 @@ export const MonitorForm = {
       this.useWindow = !!m.wol_window_start;
       await this.$nextTick();            // observateurs passés : les saisies suivantes sont traitées normalement
       this.loading = false;
+      this.snap = this.snapshot();
+      return;
     } else if (this.$route.query.device) {
       const d = store.devices[Number(this.$route.query.device)];
       this.f.device_id = Number(this.$route.query.device);
@@ -416,10 +421,24 @@ export const MonitorForm = {
     } else if (!(store.user?.role !== 'admin' && !store.user?.all_devices)) {
       this.mode = 'manual';
     }
+    await this.$nextTick();              // valeurs déduites de l'appareil choisi (nom, MAC) comprises
+    this.snap = this.snapshot();
   },
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
     deviceLabel, can, statusOf,
+    snapshot() { return JSON.stringify([this.f, this.mode, this.useWindow]); },
+    async remove() {
+      if (!confirm(`Supprimer le moniteur « ${this.f.name} » et son historique ?`)) return;
+      try {
+        await api(`/monitors/${this.id}`, { method: 'DELETE' });
+        delete store.monitors[this.id];
+        refreshMonitors().catch(() => {});
+        this.snap = null;
+        toast(`${this.f.name} supprimé`, 'up');
+        this.$router.push('/monitors');
+      } catch (e) { toast(e.message, 'down'); }
+    },
     mailPort() {
       const ports = MAIL_PORTS[this.f.type];
       if (ports && Object.values(ports).includes(this.f.config.port)) this.f.config.port = ports[this.f.config.security];
@@ -458,16 +477,22 @@ export const MonitorForm = {
         store.monitors[m.id] = m;
         if (m.type === 'group' || 'parent_id' in body) await refreshMonitors().catch(() => {});   // appartenance des membres
         toast('Moniteur enregistré', 'up');
-        this.$router.push('/monitors/' + m.id);
+        this.snap = this.snapshot();
+        // nouveau moniteur : il reste ouvert dans le panneau, sous son adresse définitive
+        if (!this.id) this.$router.replace(`/monitors/${m.id}/edit`);
+        else this.pushToken = m.push_token || this.pushToken;
       } catch (e) { this.error = e.message; }
       this.saving = false;
     },
   },
   template: `
-  <form class="form" @submit.prevent="save" style="max-width:900px">
+  <form class="form mon-editor" @submit.prevent="save">
     <div class="page-head">
-      <router-link :to="id ? '/monitors/' + id : '/monitors'" class="btn ghost icon">←</router-link>
-      <h1>{{ id ? 'Modifier le moniteur' : 'Nouveau moniteur' }}</h1>
+      <h2>{{ id ? 'Modifier le moniteur' : 'Nouveau moniteur' }}</h2>
+      <div class="actions">
+        <router-link v-if="id" :to="'/monitors/' + id" class="btn sm" title="Graphiques, historique et réveils">Historique →</router-link>
+        <router-link to="/monitors" class="btn sm ghost icon" title="Fermer">✕</router-link>
+      </div>
     </div>
 
     <fieldset>
@@ -711,8 +736,12 @@ export const MonitorForm = {
 
     <div v-if="error" class="error-box">{{ error }}</div>
     <div class="form-foot">
-      <router-link :to="id ? '/monitors/' + id : '/monitors'" class="btn">Annuler</router-link>
-      <button class="btn primary" :disabled="saving">Enregistrer</button>
+      <button v-if="id" type="button" class="btn danger" style="margin-right:auto" @click="remove">Supprimer</button>
+      <router-link to="/monitors" class="btn">{{ dirty ? 'Annuler' : 'Fermer' }}</router-link>
+      <button class="btn primary" :disabled="saving || (id && !dirty)">Enregistrer</button>
     </div>
   </form>`,
 };
+
+// panneau d'édition de la liste (MonitorForm est défini plus bas)
+MonitorsList.components = { MonitorForm };

@@ -5,7 +5,7 @@ import Login from './views/auth.js';
 import { MfaWizard, MfaSetupPage } from './views/mfa.js';
 import Dashboard from './views/dashboard.js';
 import { DevicesList, DeviceDetail } from './views/devices.js';
-import { MonitorsList, MonitorDetail, MonitorForm } from './views/monitors.js';
+import { MonitorsList, MonitorDetail } from './views/monitors.js';
 import Wol from './views/wol.js';
 import Settings from './views/settings.js';
 import { GroupsList, GroupForm } from './views/groups.js';
@@ -28,9 +28,10 @@ const routes = [
   { path: '/devices', component: DevicesList },
   { path: '/devices/:id', component: DeviceDetail, props: true },
   { path: '/monitors', component: MonitorsList },
-  { path: '/monitors/new', component: MonitorForm, meta: { role: 'operator' } },
+  // création et édition : panneau à droite de la liste des moniteurs
+  { path: '/monitors/new', component: MonitorsList, props: { isNew: true }, meta: { role: 'operator' } },
   { path: '/monitors/:id', component: MonitorDetail, props: true },
-  { path: '/monitors/:id/edit', component: MonitorForm, props: true, meta: { role: 'operator' } },
+  { path: '/monitors/:id/edit', component: MonitorsList, props: true, meta: { role: 'operator' } },
   { path: '/groups', component: GroupsList },
   { path: '/groups/new', component: GroupForm, meta: { role: 'admin' } },
   { path: '/groups/:id/edit', component: GroupForm, props: true, meta: { role: 'admin' } },
