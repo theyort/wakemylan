@@ -91,8 +91,9 @@ Le script crée l'environnement Python, télécharge la base des fabricants et i
 3. L'appareil **WakeMyLAN** apparaît automatiquement, avec :
    - un appareil par moniteur : connectivité, état (en ligne / partiel / en défaut…), temps de
      réponse, bouton « Réveiller » ;
-   - les machines exposées (favoris par défaut) : présence (`device_tracker`) et bouton
-     « Réveiller » ;
+   - les machines exposées (favoris par défaut) : présence (`device_tracker` et capteur
+     « Présent »), adresse IP, adresse MAC, fabricant, dernière connexion (dernière arrivée sur le
+     réseau), première connexion, « Nouveau » (appareil pas encore reconnu) et bouton « Réveiller » ;
    - les compteurs du réseau et un bouton « Scanner le réseau ».
 
 ## Configuration

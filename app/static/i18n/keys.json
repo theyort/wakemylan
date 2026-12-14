@@ -176,7 +176,8 @@
   "notifications.js"
  ],
  "Adresse IP": [
-  "devices.js"
+  "devices.js",
+  "mqtt.py"
  ],
  "Adresse IP (recherche inverse)": [
   "monitors.js"
@@ -190,6 +191,7 @@
  "Adresse MAC": [
   "devices.js",
   "monitors.js",
+  "mqtt.py",
   "wol.js"
  ],
  "Adresse MAC aléatoire (confidentialité)": [
@@ -871,6 +873,9 @@
  "Dernier scan {0}": [
   "dashboard.js"
  ],
+ "Dernière connexion": [
+  "mqtt.py"
+ ],
  "Dernières données affichées ci-dessous.": [
   "status.js"
  ],
@@ -1181,7 +1186,8 @@
   "monitors.js"
  ],
  "Fabricant": [
-  "devices.js"
+  "devices.js",
+  "mqtt.py"
  ],
  "Fabricant{0}": [
   "devices.js"
@@ -2189,6 +2195,7 @@
   "help.js"
  ],
  "Nouveau": [
+  "mqtt.py",
   "settings.js"
  ],
  "Nouveau canal": [
@@ -2531,6 +2538,9 @@
  "PostgreSQL : {0}": [
   "probes.py"
  ],
+ "Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.": [
+  "settings.js"
+ ],
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
  ],
@@ -2542,6 +2552,9 @@
  ],
  "Premiers pas": [
   "help.js"
+ ],
+ "Première connexion": [
+  "mqtt.py"
  ],
  "Première utilisation : créez le compte administrateur.": [
   "auth.js"
@@ -2577,8 +2590,8 @@
  "Présence ARP (fonctionne même si le ping est bloqué)": [
   "monitors.py"
  ],
- "Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.": [
-  "settings.js"
+ "Présent": [
+  "mqtt.py"
  ],
  "Présent sur le réseau ({0})": [
   "monitors.py"

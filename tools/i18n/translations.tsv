@@ -810,7 +810,6 @@ Moniteur	Monitor	Monitor	Monitor	Monitor
 Moniteurs hors ligne	Monitors offline	Monitore offline	Monitor offline	Monitores desconectados
 Origine de la requête refusée	Request origin refused	Herkunft der Anfrage abgelehnt	Origine della richiesta rifiutata	Origen de la solicitud rechazado
 Préfixe de découverte	Discovery prefix	Discovery-Präfix	Prefisso di discovery	Prefijo de descubrimiento
-Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.	Presence and a “Wake up” button for each machine. Monitors are always exposed.	Anwesenheit und Schaltfläche „Wecken“ für jeden Rechner. Monitore werden immer freigegeben.	Presenza e pulsante «Risveglia» per ogni macchina. I monitor sono sempre esposti.	Presencia y botón «Despertar» para cada máquina. Los monitores siempre se exponen.
 Publier vers Home Assistant par MQTT (auto-découverte)	Publish to Home Assistant over MQTT (auto-discovery)	Per MQTT an Home Assistant veröffentlichen (Auto-Discovery)	Pubblica verso Home Assistant tramite MQTT (rilevamento automatico)	Publicar en Home Assistant por MQTT (descubrimiento automático)
 Renseignez l'adresse du broker MQTT	Enter the MQTT broker address	Geben Sie die Adresse des MQTT-Brokers an	Indica l'indirizzo del broker MQTT	Indique la dirección del broker MQTT
 Scanner le réseau	Scan the network	Netzwerk scannen	Scansiona la rete	Escanear la red
@@ -1238,3 +1237,7 @@ Historique →	History →	Verlauf →	Cronologia →	Historial →
 Liste	List	Liste	Elenco	Lista
 Présentation des moniteurs	Monitor layout	Monitordarstellung	Presentazione dei monitor	Presentación de los monitores
 Tous les moniteurs, les pannes d'abord	All monitors, failures first	Alle Monitore, Ausfälle zuerst	Tutti i monitor, guasti per primi	Todos los monitores, fallos primero
+Présent	Home	Anwesend	Presente	Presente
+Dernière connexion	Last connection	Letzte Verbindung	Ultima connessione	Última conexión
+Première connexion	First connection	Erste Verbindung	Prima connessione	Primera conexión
+Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.	For each machine: presence, IP address, MAC address, vendor, last and first connection, “New” (not recognised) and a “Wake up” button. Monitors are always exposed.	Für jedes Gerät: Anwesenheit, IP-Adresse, MAC-Adresse, Hersteller, letzte und erste Verbindung, „Neu“ (nicht erkannt) und eine Schaltfläche „Wecken“. Monitore werden immer bereitgestellt.	Per ogni macchina: presenza, indirizzo IP, indirizzo MAC, produttore, ultima e prima connessione, «Nuovo» (non riconosciuto) e pulsante «Risveglia». I monitor sono sempre esposti.	Para cada máquina: presencia, dirección IP, dirección MAC, fabricante, última y primera conexión, «Nuevo» (no reconocido) y botón «Despertar». Los monitores siempre se exponen.

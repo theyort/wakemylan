@@ -4,6 +4,13 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.16.5 — 15 décembre 2026
+- **Home Assistant (MQTT) — machines plus complètes** : pour chaque machine exposée, nouvelles entités
+  « Présent » (présence), « Adresse IP », « Adresse MAC », « Fabricant », « Dernière connexion »
+  (dernière arrivée sur le réseau), « Première connexion » et « Nouveau » (appareil pas encore reconnu),
+  en plus du `device_tracker` et du bouton « Réveiller ». Dates au format horodatage de Home Assistant.
+  État complet en JSON sur `wakemylan/device/<mac>/state`.
+
 ## 0.16.4 — 12 décembre 2026
 - **Tableau de bord — présentation des moniteurs** : « Liste » (tous les moniteurs, les pannes d'abord)
   ou « Par groupe » (chaque moniteur sous son groupe, groupes repliables). Choix mémorisé dans le navigateur.

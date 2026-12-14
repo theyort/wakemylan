@@ -5,13 +5,16 @@ Home Assistant crée automatiquement :
     bouton « Scanner le réseau » ;
   - un appareil par moniteur : connectivité, état (en ligne / partiel / en défaut…), temps de
     réponse, bouton « Réveiller » si une adresse MAC est configurée ;
-  - un appareil par machine exposée (favoris par défaut) : présence (device_tracker) et bouton
-    « Réveiller ». La MAC est déclarée : HA fusionne avec ses appareils connus ayant la même MAC.
+  - un appareil par machine exposée (favoris par défaut) : présence (device_tracker et capteur
+    « Présent »), adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau »
+    (non reconnu), bouton « Réveiller ». La MAC est déclarée : HA fusionne avec ses appareils connus
+    ayant la même MAC.
 
 Sujets (préfixe configurable, « wakemylan » par défaut) :
   wakemylan/status                       online / offline (message de dernière volonté, conservé)
   wakemylan/monitor/<id>/state           JSON {status, online, latency_ms, message, …}
   wakemylan/device/<mac>/presence        home / not_home      (+ …/attributes en JSON)
+  wakemylan/device/<mac>/state           JSON {home, ip, mac, vendor, hostname, new, first_seen, last_connected, …}
   wakemylan/network/state                JSON des compteurs
   wakemylan/monitor/<id>/wake, wakemylan/device/<mac>/wake, wakemylan/scan   commandes (bouton)
 Les configurations de découverte sont publiées sous <discovery>/<composant>/wakemylan/<objet>/config.
@@ -23,6 +26,7 @@ import re
 import socket
 import ssl
 import time
+from datetime import datetime, timezone
 
 import aiomqtt
 
@@ -40,6 +44,11 @@ TOPIC_RE = re.compile(r"[A-Za-z0-9_\-/]{1,64}")
 
 def mac_id(mac: str) -> str:
     return mac.replace(":", "").lower()
+
+
+def iso(ts: float | None) -> str | None:
+    """Horodatage pour un capteur Home Assistant de classe « timestamp » (ISO 8601 avec fuseau)."""
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds") if ts else None
 
 
 class MqttBridge:
@@ -330,7 +339,7 @@ class MqttBridge:
 
     async def _exposed_devices(self) -> list[dict]:
         rows = await db.all("SELECT id, mac, ip, hostname, vendor, name, known, favorite, is_self, online, "
-                            "last_seen FROM devices")
+                            "first_seen, last_seen FROM devices")
         return [d for d in rows if self._device_exposed(d)]
 
     @staticmethod
@@ -407,11 +416,36 @@ class MqttBridge:
                    "manufacturer": d["vendor"] or None, "via_device": NODE}
             dev = {k: v for k, v in dev.items() if v is not None}
             base = f"{self.base}/device/{mi}"
-            keep |= {f"{base}/presence", f"{base}/attributes"}
+            state = f"{base}/state"
+            keep |= {f"{base}/presence", f"{base}/attributes", state}
             out[self._device_topic(d, "device_tracker", "presence")] = {
                 **self._common(f"{NODE}_dev_{mi}_presence", dev), "name": None, "state_topic": f"{base}/presence",
                 "payload_home": "home", "payload_not_home": "not_home", "source_type": "router",
                 "json_attributes_topic": f"{base}/attributes"}
+            # une entité par information, toutes lues dans le même état JSON
+            out[self._device_topic(d, "binary_sensor", "home")] = {
+                **self._common(f"{NODE}_dev_{mi}_home", dev), "name": self.t("Présent"), "device_class": "presence",
+                "state_topic": state, "value_template": "{{ 'ON' if value_json.home else 'OFF' }}"}
+            out[self._device_topic(d, "sensor", "ip")] = {
+                **self._common(f"{NODE}_dev_{mi}_ip", dev), "name": self.t("Adresse IP"), "icon": "mdi:ip-network",
+                "state_topic": state, "value_template": "{{ value_json.ip }}"}
+            out[self._device_topic(d, "sensor", "mac")] = {
+                **self._common(f"{NODE}_dev_{mi}_mac", dev), "name": self.t("Adresse MAC"), "icon": "mdi:ethernet",
+                "state_topic": state, "value_template": "{{ value_json.mac }}"}
+            out[self._device_topic(d, "sensor", "vendor")] = {
+                **self._common(f"{NODE}_dev_{mi}_vendor", dev), "name": self.t("Fabricant"), "icon": "mdi:factory",
+                "state_topic": state, "value_template": "{{ value_json.vendor }}"}
+            out[self._device_topic(d, "sensor", "last_connected")] = {
+                **self._common(f"{NODE}_dev_{mi}_last_connected", dev), "name": self.t("Dernière connexion"),
+                "device_class": "timestamp", "icon": "mdi:lan-connect", "state_topic": state,
+                "value_template": "{{ value_json.last_connected }}"}
+            out[self._device_topic(d, "sensor", "first_seen")] = {
+                **self._common(f"{NODE}_dev_{mi}_first_seen", dev), "name": self.t("Première connexion"),
+                "device_class": "timestamp", "icon": "mdi:calendar-start", "state_topic": state,
+                "value_template": "{{ value_json.first_seen }}"}
+            out[self._device_topic(d, "binary_sensor", "new")] = {
+                **self._common(f"{NODE}_dev_{mi}_new", dev), "name": self.t("Nouveau"), "icon": "mdi:new-box",
+                "state_topic": state, "value_template": "{{ 'ON' if value_json.new else 'OFF' }}"}
             out[self._device_topic(d, "button", "wake")] = {
                 **self._common(f"{NODE}_dev_{mi}_wake", dev), "name": self.t("Réveiller"), "icon": "mdi:power",
                 "command_topic": f"{base}/wake", "payload_press": "PRESS"}
@@ -466,6 +500,13 @@ class MqttBridge:
         attrs = {"ip": d.get("ip"), "mac": d["mac"], "host_name": d.get("hostname"), "vendor": d.get("vendor"),
                  "last_seen": d.get("last_seen")}
         await self._retain(client, f"{base}/attributes", json.dumps(attrs, ensure_ascii=False))
+        # dernière connexion : dernière arrivée sur le réseau (passage en ligne), sinon première apparition
+        last = await db.one("SELECT MAX(ts) AS ts FROM device_events WHERE device_id=? AND type IN ('online', 'new')",
+                            (d["id"],)) if d.get("id") else None
+        state = {"home": bool(d.get("online")), "ip": d.get("ip"), "mac": d["mac"], "vendor": d.get("vendor"),
+                 "hostname": d.get("hostname"), "new": not d.get("known"), "first_seen": iso(d.get("first_seen")),
+                 "last_connected": iso((last and last["ts"]) or d.get("first_seen")), "last_seen": iso(d.get("last_seen"))}
+        await self._retain(client, f"{base}/state", json.dumps(state, ensure_ascii=False))
 
     async def _publish_network(self, client):
         d = await db.one("SELECT COALESCE(SUM(online), 0) AS online, COALESCE(SUM(known = 0), 0) AS new FROM devices")

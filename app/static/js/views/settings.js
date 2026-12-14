@@ -246,7 +246,7 @@ export default {
                   <option value="all">Tous les appareils</option>
                   <option value="none">Aucune</option>
                 </select>
-                <span class="hint">Présence et bouton « Réveiller » pour chaque machine. Les moniteurs sont toujours exposés.</span></label>
+                <span class="hint">Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.</span></label>
               <label class="field"><span>Sujet de base</span><input type="text" class="mono" v-model.trim="s.mqtt_base_topic" required></label>
               <label class="field"><span>Préfixe de découverte</span><input type="text" class="mono" v-model.trim="s.mqtt_discovery_prefix" required>
                 <span class="hint">« homeassistant » sauf réglage particulier de Home Assistant.</span></label>
