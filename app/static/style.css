@@ -133,6 +133,9 @@ tr:last-child td { border-bottom: none; }
 tbody tr.clickable { cursor: pointer; }
 tbody tr.clickable:hover { background: var(--panel-2); }
 td.actions { text-align: right; white-space: nowrap; }
+.sel-cell { width: 1%; padding: 0; }
+.sel-cell label { display: flex; padding: 12px 4px 12px 14px; cursor: pointer; }
+.sel-cell input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
 .name-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .name-cell .t { font-weight: 600; }
 .name-cell .s { color: var(--muted); font-size: .82rem; }

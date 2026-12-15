@@ -4,6 +4,13 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.17.3 — 15 décembre 2026
+- **Réseau** : les nouveaux appareils ont une case à cocher. Cochez ceux qui vous intéressent (ou tous ceux
+  affichés, avec la case de l'en-tête), puis « Marquer comme connus ».
+- **Journaux du service** (`journalctl`, `docker logs`) : les liens secrets des moniteurs Push HTTP et des pages
+  de statut y sont maintenant masqués (`/api/push/••••`), comme ils l'étaient déjà dans la page Journal et l'envoi
+  Syslog. Les lignes déjà enregistrées ne changent pas : masquez-les avant de partager un ancien extrait.
+
 ## 0.17.2 — 15 décembre 2026
 - **Interface en anglais, allemand, italien et espagnol** : traduction de textes restés en français
   (« groupe », « 7 j », « 30 j », « nouveau », « obligatoire », « facultatif », « jamais », seuils des groupes,

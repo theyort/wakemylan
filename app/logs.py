@@ -56,6 +56,18 @@ def mask(path: str) -> str:
     return SECRET_PATHS.sub(r"\1••••", path)
 
 
+class MaskFilter(logging.Filter):
+    """Sortie du service (journalctl, docker logs) : mêmes masques que dans l'interface pour les lignes d'uvicorn,
+    qui contiennent l'adresse complète de chaque requête."""
+    def filter(self, record):
+        if isinstance(record.args, tuple):
+            record.args = tuple(mask(a) if isinstance(a, str) else a for a in record.args)
+        return True
+
+
+_mask_filter = MaskFilter()
+
+
 class LogCenter(logging.Handler):
     MAX = 3000
 
@@ -302,3 +314,5 @@ def install():
             h.setFormatter(SafeFormatter(h.formatter._fmt, h.formatter.datefmt))
     if center not in root.handlers:
         root.addHandler(center)
+    for name in ("uvicorn.access", "uvicorn.error"):
+        logging.getLogger(name).addFilter(_mask_filter)      # ajouté une seule fois, même si install() est rappelé

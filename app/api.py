@@ -407,6 +407,22 @@ async def ack_all(scope: Scope = Depends(get_scope)):
     return {"ok": True}
 
 
+class AckIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=2000)
+
+
+@api.post("/devices/ack", dependencies=[Depends(require_operator)])
+async def ack_devices(body: AckIn, scope: Scope = Depends(get_scope)):
+    """Marque comme connus les appareils choisis ; ceux hors du périmètre de l'utilisateur sont ignorés."""
+    ids = sorted({i for i in body.ids if scope.device(i)})
+    rows = await db.all(f"SELECT id FROM devices WHERE known=0 AND id IN ({','.join('?' * len(ids))})", ids) if ids else []
+    if rows:
+        ids = [r["id"] for r in rows]
+        await db.run(f"UPDATE devices SET known=1 WHERE id IN ({','.join('?' * len(ids))})", ids)
+        await hub.publish("devices_reload", {})
+    return {"ok": True, "updated": len(rows)}
+
+
 @api.post("/devices/{did}/wake", dependencies=[Depends(require_operator)])
 async def wake_device(did: int, user=Depends(require_user), scope: Scope = Depends(get_scope)):
     d = await _scoped_device(did, scope)

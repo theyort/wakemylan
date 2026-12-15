@@ -3248,8 +3248,14 @@
  "Sécurité attendue : aucune, STARTTLS ou SSL/TLS": [
   "checks.py"
  ],
+ "Sélectionner": [
+  "devices.js"
+ ],
  "Sélectionner (pour déplacer plusieurs appareils ensemble)": [
   "map.js"
+ ],
+ "Sélectionner tous les nouveaux appareils affichés": [
+  "devices.js"
  ],
  "TCP": [
   "mqtt.py",
@@ -3377,6 +3383,7 @@
   "groups.js"
  ],
  "Tout désélectionner": [
+  "devices.js",
   "map.js"
  ],
  "Tout sélectionner": [
@@ -4433,10 +4440,14 @@
  "{0} ajouté à {1}": [
   "map.js"
  ],
+ "{0} appareil(s) marqué(s) comme connu(s)": [
+  "devices.js"
+ ],
  "{0} appareil(s) supprimé(s)": [
   "devices.js"
  ],
  "{0} appareil(s) sélectionné(s)": [
+  "devices.js",
   "map.js"
  ],
  "{0} appareils branchés sur {1}": [
@@ -4782,6 +4793,9 @@
  ],
  "✎ Personnaliser": [
   "statuspages.js"
+ ],
+ "✓ Marquer comme connus": [
+  "devices.js"
  ],
  "✓ Tout marquer connu": [
   "devices.js"

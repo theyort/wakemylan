@@ -8,6 +8,7 @@ const FILTERS = [
 export const DevicesList = {
   data() {
     return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', sortKey: 'ip', sortDir: 1, FILTERS,
+      sel: {}, acking: false,   // nouveaux appareils cochés : { id: true }
       purge: null };   // panneau « vieux appareils à MAC aléatoire » : { days, auto, preview, busy }
   },
   computed: {
@@ -28,6 +29,10 @@ export const DevicesList = {
       }[this.sortKey];
       return list.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * this.sortDir);
     },
+    // seuls les nouveaux appareils affichés peuvent être cochés : un filtre ne cache jamais une sélection active
+    newRows() { return can('operator') ? this.rows.filter(d => !d.known) : []; },
+    selIds() { return this.newRows.filter(d => this.sel[d.id]).map(d => d.id); },
+    allSel() { return this.newRows.length > 0 && this.selIds.length === this.newRows.length; },
     inGroup() {
       const all = Object.values(store.devices);
       if (this.group === 'none') return all.filter(d => !d.groups?.length);
@@ -102,6 +107,18 @@ export const DevicesList = {
         await this.loadPurgePreview();
       } finally { p.busy = false; }
     },
+    toggleAll() {
+      const on = !this.allSel;
+      this.sel = on ? Object.fromEntries(this.newRows.map(d => [d.id, true])) : {};
+    },
+    async ackSelected() {
+      this.acking = true;
+      try {
+        const r = await api('/devices/ack', { method: 'POST', body: { ids: this.selIds } });
+        toast(`${r.updated} appareil(s) marqué(s) comme connu(s)`, 'up');
+        this.sel = {};
+      } catch (e) { toast(e.message, 'down'); } finally { this.acking = false; }
+    },
     async ackAll() {
       if (!confirm(`Marquer les ${this.counts.new} appareils non reconnus comme connus ?`)) return;
       await api('/devices/ack-all', { method: 'POST' });
@@ -142,6 +159,11 @@ export const DevicesList = {
       <label class="check"><input type="checkbox" v-model="purge.auto" @change="savePurgeSettings">
         Supprimer automatiquement (vérification chaque heure, avec la durée ci-dessus)</label>
     </div>
+    <div v-if="selIds.length" class="sel-bar card">
+      <b>{{ selIds.length }} appareil(s) sélectionné(s)</b>
+      <button class="btn sm primary" @click="ackSelected" :disabled="acking">✓ Marquer comme connus</button>
+      <button class="btn sm" @click="sel = {}">Tout désélectionner</button>
+    </div>
     <div class="card">
       <div class="toolbar">
         <input type="search" v-model="q" placeholder="Rechercher (nom, IP, MAC, fabricant…)">
@@ -158,6 +180,8 @@ export const DevicesList = {
       <div class="table-wrap">
         <table>
           <thead><tr>
+            <th v-if="newRows.length" class="sel-cell"><label><input type="checkbox" :checked="allSel" :indeterminate.prop="selIds.length > 0 && !allSel"
+              @change="toggleAll" title="Sélectionner tous les nouveaux appareils affichés" aria-label="Sélectionner tous les nouveaux appareils affichés"></label></th>
             <th class="sortable" @click="sort('name')">Appareil{{ arrow('name') }}</th>
             <th class="sortable" @click="sort('ip')">IP{{ arrow('ip') }}</th>
             <th class="sortable" @click="sort('mac')">MAC{{ arrow('mac') }}</th>
@@ -168,6 +192,7 @@ export const DevicesList = {
           </tr></thead>
           <tbody>
             <tr v-for="d in rows" :key="d.id" class="clickable" @click="$router.push('/devices/' + d.id)">
+              <td v-if="newRows.length" class="sel-cell" @click.stop><label v-if="!d.known"><input type="checkbox" v-model="sel[d.id]" title="Sélectionner" aria-label="Sélectionner"></label></td>
               <td><div class="name-cell">
                 <span class="dot" :class="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></span>
                 <div style="min-width:0">

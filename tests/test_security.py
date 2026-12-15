@@ -119,6 +119,22 @@ def main_tests():
     check("administrateur : requête modifiée acceptée", put(admin) == 200)
     check("mot de passe conservé", json.loads(sql("SELECT config FROM monitors WHERE id=?", mid)[0][0])["password"] == "SECRET")
 
+    print("Appareils marqués comme connus")
+    for i in (9001, 9002, 9003):
+        sql("INSERT INTO devices(id, mac, known) VALUES(?, ?, 0)", i, f"00:00:5e:00:53:{i - 9000:02x}", write=True)
+    sql("INSERT INTO machine_groups(id, name) VALUES(900, 'Test')", write=True)
+    sql("INSERT INTO machine_group_members VALUES(900, 9001)", write=True)
+    admin.post("/users", json={"username": "limite", "password": "mot-de-passe-2", "role": "operator", "all_devices": False, "group_ids": [900]})
+    lim, _ = login("limite", "mot-de-passe-2")
+    known = lambda: [r[0] for r in sql("SELECT id FROM devices WHERE known=1 AND id > 9000 ORDER BY id")]
+    r = lim.post("/devices/ack", json={"ids": [9001, 9002]})
+    check("opérateur limité : seulement ses machines", r.status_code == 200 and known() == [9001], (r.text, known()))
+    r = admin.post("/devices/ack", json={"ids": [9001, 9002, 9999]})
+    check("seuls les appareils choisis sont marqués", r.json().get("updated") == 1 and known() == [9001, 9002], (r.text, known()))
+    check("liste vide refusée", admin.post("/devices/ack", json={"ids": []}).status_code in (400, 422))
+    lect, _ = login("essai", "mot-de-passe-2")
+    check("lecteur : refusé", lect.post("/devices/ack", json={"ids": [9003]}).status_code == 403 and known() == [9001, 9002])
+
     print("MFA imposée aux sessions ouvertes")
     viewer, _ = login("lecteur", "mot-de-passe-2")
     uid = sql("SELECT id FROM users WHERE username='lecteur'")[0][0]
@@ -147,6 +163,16 @@ def main_tests():
     check("lien de statut inconnu : 404", client().get("/public/status/inconnu").status_code == 404)
     pid = admin.post("/status-pages", json={"title": "Page", "monitors": [{"id": mid}]}).json()
     check("page de statut valide", client().get("/public/status/" + pid["path"].split("/")[-1]).status_code == 200)
+    check("moniteur Push HTTP créé", (r := admin.post("/monitors", json={"name": "Push", "type": "push"})).status_code == 200, r.text)
+    token = sql("SELECT push_token FROM monitors WHERE type='push'")[0][0]
+    check("lien Push HTTP : battement accepté", client().get(f"/push/{token}?msg=temoin").status_code == 200)
+    httpx.get(f"http://127.0.0.1:{PORT}{pid['path']}")
+    time.sleep(0.5)
+    out = (DATA / "sortie.txt").read_text()
+    check("sortie du service : liens secrets masqués", token not in out and pid["path"].split("/")[-1] not in out
+          and "/api/push/••••?msg=temoin" in out and "/status/••••" in out)
+    logs = json.dumps(admin.get("/logs").json(), ensure_ascii=False)
+    check("journal de l'interface : liens secrets masqués", token not in logs and "/api/push/••••" in logs)
     return secret, recovery
 
 
