@@ -52,6 +52,7 @@ class LoginGuard:
     """Anti force brute : au-delà de MAX_FAILS échecs en WINDOW secondes pour une même adresse IP
     (ou un même identifiant), nouvelles tentatives refusées pendant LOCK secondes."""
     MAX_FAILS, WINDOW, LOCK = 5, 900, 300
+    LOCK_MFA = 900                  # code MFA : le mot de passe est déjà connu de celui qui essaie
 
     def __init__(self):
         self.fails: dict[str, deque] = defaultdict(deque)
@@ -65,25 +66,61 @@ class LoginGuard:
         return [f"ip:{ip}"] + ([f"user:{username.strip().lower()}"] if username else [])
 
     def check(self, ip: str, username: str | None = None):
-        now = time.time()
         keys = self._keys(ip, username)
-        if username and self.trusted.get((ip, username.strip().lower()), 0) > now - 90 * 86400:
+        if username and self.trusted.get((ip, username.strip().lower()), 0) > time.time() - 90 * 86400:
             keys = keys[:1]                              # seul le blocage de l'IP elle-même s'applique
+        self._check(keys)
+
+    def _check(self, keys: list[str]):
+        now = time.time()
         for k in keys:
             until = self.locked.get(k, 0)
             if until > now:
                 raise HTTPException(429, f"Trop de tentatives : réessayez dans {int(until - now) + 1} s")
 
-    def failure(self, ip: str, username: str | None = None):
+    def attempt(self, ip: str, username: str | None = None) -> list:
+        """Vérifie les blocages puis compte l'essai comme un échec AVANT la vérification du mot de passe
+        ou du code : des essais simultanés ne peuvent pas tous passer avant le premier échec. Essai
+        réussi : success() (connexion complète) ou undo() (étape intermédiaire)."""
+        self.check(ip, username)
+        return self._count(self._keys(ip, username))
+
+    def attempt_account(self, kind: str, user_id: int) -> list:
+        """Essais comptés par compte, quelle que soit l'adresse : code MFA à la connexion (« mfa »),
+        mot de passe ou code redemandé dans une session ouverte (« session »)."""
+        keys = [f"{kind}:{user_id}"]
+        self._check(keys)
+        return self._count(keys)
+
+    def _count(self, keys: list[str]) -> list:
         now = time.time()
-        for k in self._keys(ip, username):
+        done = []
+        for k in keys:
             q = self.fails[k]
-            q.append(now)
             while q and q[0] < now - self.WINDOW:
                 q.popleft()
+            before = list(q)
+            q.append(now)
             if len(q) >= self.MAX_FAILS:
-                self.locked[k] = now + self.LOCK
+                self.locked[k] = now + (self.LOCK_MFA if k.startswith("mfa:") else self.LOCK)
                 q.clear()
+                done.append((k, now, before))
+            else:
+                done.append((k, now, None))
+        self._limit(now)
+        return done
+
+    def undo(self, counted: list):
+        """L'essai était bon : il ne compte plus. Les échecs précédents, eux, restent comptés."""
+        for k, ts, before in counted:
+            if before is not None:                       # cet essai avait déclenché le blocage
+                if self.locked.get(k) == ts + self.LOCK:
+                    del self.locked[k]
+                    self.fails[k] = deque(before + list(self.fails.get(k, ())))
+            elif ts in self.fails.get(k, ()):
+                self.fails[k].remove(ts)
+
+    def _limit(self, now: float):
         # au plus un nettoyage par minute : le relancer à chaque échec coûterait O(n²) en cas de rafale
         if (len(self.fails) > 10000 or len(self.locked) > 10000) and now - self._pruned > 60:
             self._pruned = now
@@ -100,6 +137,10 @@ class LoginGuard:
             for k in sorted(self.fails, key=lambda k: self.fails[k][-1])[:len(self.fails) - 50000]:
                 del self.fails[k]
 
+    def clear_account(self, kind: str, user_id: int):
+        self.fails.pop(f"{kind}:{user_id}", None)
+        self.locked.pop(f"{kind}:{user_id}", None)
+
     def success(self, ip: str, username: str | None = None):
         if username:
             if len(self.trusted) > 5000:
@@ -111,6 +152,12 @@ class LoginGuard:
 
 
 login_guard = LoginGuard()
+
+
+def token_hash(token: str | None) -> str:
+    """Empreinte enregistrée dans la base à la place du jeton : une copie de la base (sauvegarde, carte SD)
+    ne permet pas de reprendre une session ouverte. Le jeton est aléatoire (256 bits) : pas de sel utile."""
+    return "h:" + hashlib.sha256((token or "").encode()).hexdigest()
 
 
 def client_ip(request) -> str:
@@ -125,7 +172,7 @@ async def create_session(user_id: int, mfa_setup: bool = False) -> tuple[str, in
     """mfa_setup : session limitée à la configuration de la MFA imposée (30 min)."""
     token = secrets.token_urlsafe(32)
     max_age = 1800 if mfa_setup else int(db.setting("session_days")) * 86400
-    await db.insert("sessions", {"token": token, "user_id": user_id, "expires": time.time() + max_age,
+    await db.insert("sessions", {"token": token_hash(token), "user_id": user_id, "expires": time.time() + max_age,
                                  "mfa_setup": int(mfa_setup)})
     return token, max_age
 
@@ -138,10 +185,15 @@ def mfa_required_for(role: str) -> bool:
 async def user_from_token(token: str | None):
     if not token:
         return None
-    return await db.one(
+    u = await db.one(
         "SELECT u.id, u.username, u.role, u.all_devices, u.totp_enabled, u.lang, s.mfa_setup "
         "FROM sessions s JOIN users u ON u.id = s.user_id "
-        "WHERE s.token=? AND s.expires > ?", (token, time.time()))
+        "WHERE s.token=? AND s.expires > ?", (token_hash(token), time.time()))
+    # MFA imposée au rôle actuel (réglage modifié, utilisateur promu…) : appliquée tout de suite aux
+    # sessions déjà ouvertes, pas seulement à la prochaine connexion
+    if u and not u["totp_enabled"] and mfa_required_for(u["role"]):
+        u["mfa_setup"] = 1
+    return u
 
 
 async def require_user(request: Request):

@@ -63,6 +63,8 @@ export async function refreshAuth() {
   const st = await api('/auth/state');
   store.user = st.user;
   if (!st.user) { disconnectWs(); clearPrivate(); location.hash = '#/login'; return; }
+  // MFA désormais imposée à ce compte : seule sa configuration reste accessible
+  if (st.user.mfa_setup) { disconnectWs(); clearPrivate(); location.hash = '#/mfa-setup'; return; }
   await loadAll();
 }
 

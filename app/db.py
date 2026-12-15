@@ -285,6 +285,21 @@ class Database:
         # chaque appareil connaît au moins son IP principale
         await self.conn.execute("INSERT OR IGNORE INTO device_ips(device_id, ip, first_seen, last_seen) "
                                 "SELECT id, ip, first_seen, last_seen FROM devices WHERE ip IS NOT NULL")
+        # sessions enregistrées en clair (avant la 0.17.1) : fermées, car des sauvegardes peuvent les contenir
+        await self.conn.execute("DELETE FROM sessions WHERE token NOT LIKE 'h:%'")
+        # sondes de bases de données créées avant la 0.17.1 : leur comportement est gardé (certificat non
+        # vérifié, sauf MongoDB avec identifiant), et l'option apparaît telle quelle dans l'interface
+        async with self.conn.execute("SELECT id, type, config FROM monitors "
+                                     "WHERE type IN ('mysql', 'mongodb', 'postgres', 'redis')") as cur:
+            probes = await cur.fetchall()
+        for mid, mtype, text in probes:
+            try:
+                cfg = json.loads(text or "{}")
+            except ValueError:
+                continue
+            if cfg.get("tls") and "verify_tls" not in cfg:
+                cfg["verify_tls"] = mtype == "mongodb" and bool(cfg.get("username"))
+                await self.conn.execute("UPDATE monitors SET config=? WHERE id=?", (json.dumps(cfg), mid))
         await self.conn.commit()
         await self._load_settings()
 

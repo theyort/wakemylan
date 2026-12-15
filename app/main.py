@@ -217,7 +217,7 @@ async def websocket(ws: WebSocket):
             if time.monotonic() - checked >= 55:
                 checked = time.monotonic()
                 user = await user_from_token(token)
-                if not user or ws not in hub.clients:
+                if not user or user["mfa_setup"] or ws not in hub.clients:
                     await ws.close(code=4401)
                     break
                 hub.roles[ws] = user["role"]

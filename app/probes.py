@@ -70,6 +70,8 @@ def _err(e: Exception) -> str:
         return "délai dépassé"
     if isinstance(e, ConnectionRefusedError):
         return "connexion refusée"
+    if "CERTIFICATE_VERIFY_FAILED" in str(e):
+        return "certificat TLS invalide"
     # pilotes de bases de données : (code, "message") -> « message (code) »
     if len(e.args) >= 2 and isinstance(e.args[0], int) and isinstance(e.args[1], str):
         return f"{e.args[1]} ({e.args[0]})".splitlines()[0][:160]
@@ -95,7 +97,7 @@ async def mysql(host, cfg, timeout):
             import pymysql
             conn = pymysql.connect(host=host, port=port, user=cfg["username"], password=cfg["password"] or "",
                                    database=cfg["database"] or None, connect_timeout=timeout, read_timeout=timeout,
-                                   ssl={"ssl": {}} if cfg["tls"] else None)
+                                   ssl=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None)
             try:
                 with conn.cursor() as cur:
                     cur.execute(cfg["query"] or "SELECT 1")
@@ -181,6 +183,7 @@ async def mongodb(host, cfg, timeout):
             from pymongo import MongoClient
             client = MongoClient(host=host, port=port, username=cfg["username"], password=cfg["password"] or "",
                                  authSource=cfg["database"] or "admin", tls=bool(cfg["tls"]),
+                                 **({"tlsAllowInvalidCertificates": not cfg["verify_tls"]} if cfg["tls"] else {}),
                                  serverSelectionTimeoutMS=int(timeout * 1000), connectTimeoutMS=int(timeout * 1000),
                                  directConnection=True)
             try:
@@ -197,7 +200,7 @@ async def mongodb(host, cfg, timeout):
     msg = struct.pack("<iI", 0, 0) + b"\0" + doc                     # OP_MSG : drapeaux + section 0
     packet = struct.pack("<iiii", 16 + len(msg), 1, 0, 2013) + msg
     try:
-        data = await _exchange(host, port, packet, timeout, tls=_tls_context(False) if cfg["tls"] else None)
+        data = await _exchange(host, port, packet, timeout, tls=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None)
     except Exception as e:
         return False, None, f"MongoDB : {_err(e)}"
     latency = _ms(t0)
@@ -214,7 +217,7 @@ async def postgres(host, cfg, timeout):
             import pg8000.native
             conn = pg8000.native.Connection(cfg["username"], host=host, port=port, password=cfg["password"] or None,
                                             database=cfg["database"] or "postgres", timeout=timeout,
-                                            ssl_context=_tls_context(False) if cfg["tls"] else None)
+                                            ssl_context=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None)
             try:
                 conn.run(cfg["query"] or "SELECT 1")
                 return conn.parameter_statuses.get("server_version", "?")
@@ -253,7 +256,7 @@ async def redis(host, cfg, timeout):
     try:
         # une réponse par commande envoyée (AUTH puis PING) ; une erreur peut arriver seule
         replies = payload.count(b"\r\n*") + 1
-        data = await _exchange(host, port, payload, timeout, tls=_tls_context(False) if cfg["tls"] else None,
+        data = await _exchange(host, port, payload, timeout, tls=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None,
                                until=lambda d: d.count(b"\r\n") >= replies or d.startswith(b"-"))
     except Exception as e:
         return False, None, f"Redis : {_err(e)}"

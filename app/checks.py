@@ -27,11 +27,11 @@ CONFIG_DEFAULTS = {
     #   entre les deux : partiel. Un membre obligatoire hors ligne met toujours le groupe en défaut.
     "group": {"up_min": None, "down_below": 1},
     # bases de données : sans identifiant, poignée de main du protocole ; avec, connexion + requête
-    "mysql": {"port": 3306, "username": "", "password": "", "database": "", "query": "", "tls": False},
+    "mysql": {"port": 3306, "username": "", "password": "", "database": "", "query": "", "tls": False, "verify_tls": True},
     "mssql": {"port": 1433, "username": "", "password": "", "database": "", "query": ""},
-    "mongodb": {"port": 27017, "username": "", "password": "", "database": "admin", "tls": False},
-    "postgres": {"port": 5432, "username": "", "password": "", "database": "postgres", "query": "", "tls": False},
-    "redis": {"port": 6379, "username": "", "password": "", "tls": False},
+    "mongodb": {"port": 27017, "username": "", "password": "", "database": "admin", "tls": False, "verify_tls": True},
+    "postgres": {"port": 5432, "username": "", "password": "", "database": "postgres", "query": "", "tls": False, "verify_tls": True},
+    "redis": {"port": 6379, "username": "", "password": "", "tls": False, "verify_tls": True},
     # autres services
     "mqtt": {"port": 1883, "username": "", "password": "", "tls": False, "verify_tls": True},
     "ntp": {"port": 123, "max_offset_ms": 1000},
@@ -40,6 +40,7 @@ CONFIG_DEFAULTS = {
     "pop": {"port": 110, "security": "none", "username": "", "password": "", "verify_tls": True},
 }
 SERVICE_TYPES = ("mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp", "smtp", "imap", "pop")
+DB_TLS_TYPES = ("mysql", "mongodb", "postgres", "redis")
 SECRET_CONFIG_KEYS = ("password",)        # jamais renvoyés au navigateur
 
 
@@ -51,6 +52,9 @@ def clean_config(mtype: str, cfg: dict | None) -> dict:
     if mtype == "group" and cfg and "rule" in cfg and "up_min" not in cfg:     # ancien format (0.4.0)
         n = None if cfg.get("rule") == "all" else cfg.get("min_up", 1)
         cfg = {"up_min": n, "down_below": n}
+    if mtype in DB_TLS_TYPES and cfg and cfg.get("tls") and "verify_tls" not in cfg:
+        # configuration d'avant la 0.17.1 (sauvegarde importée) : même comportement qu'à l'époque
+        cfg = {**cfg, "verify_tls": mtype == "mongodb" and bool(cfg.get("username"))}
     cfg = {**base, **{k: v for k, v in (cfg or {}).items() if k in base}}
     if mtype in SERVICE_TYPES:
         try:

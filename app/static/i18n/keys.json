@@ -529,7 +529,8 @@
   "influx.py"
  ],
  "CERTIFICATE_VERIFY_FAILED": [
-  "checks.py"
+  "checks.py",
+  "probes.py"
  ],
  "CNAME": [
   "checks.py",
@@ -1886,6 +1887,9 @@
   "auth.js",
   "settings.js",
   "users.js"
+ ],
+ "Les réglages de la sonde ont changé : ressaisissez le mot de passe": [
+  "api.py"
  ],
  "Les sauvegardes ne sont plus copiées hors de la carte SD depuis plusieurs jours.": [
   "dashboard.js"
@@ -3782,6 +3786,9 @@
  ],
  "ce Pi": [
   "devices.js"
+ ],
+ "certificat TLS invalide": [
+  "probes.py"
  ],
  "chaque jour": [
   "extra"

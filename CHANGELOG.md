@@ -4,6 +4,25 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.17.1 — 15 décembre 2026
+**Correctifs de sécurité — mise à jour recommandée à tous.** Après la mise à jour, chaque utilisateur doit se
+reconnecter une fois.
+- **Vérification en deux étapes** : les codes faux sont maintenant comptés par compte, et le blocage ne peut
+  plus être contourné en se reconnectant. Auparavant, une personne connaissant déjà le mot de passe pouvait
+  essayer des codes sans limite.
+- **Sondes de bases de données et de messagerie** : un opérateur ne peut plus changer la requête, le chiffrement
+  ou un autre réglage d'une sonde en gardant le mot de passe enregistré ; il doit le ressaisir.
+- **MFA obligatoire** : appliquée tout de suite aux sessions déjà ouvertes (utilisateur promu, réglage modifié)
+  et dès la création du premier compte administrateur.
+- **Sessions** : la base ne contient plus que l'empreinte des jetons. Une copie de la base ne permet plus de
+  reprendre une session ouverte.
+- **Mot de passe ou code redemandé dans une session ouverte** : essais limités, comme à la connexion.
+- **Sondes MariaDB / MySQL, PostgreSQL, MongoDB et Redis en TLS** : nouvelle option « Vérifier le certificat TLS »,
+  active pour les nouveaux moniteurs. Les moniteurs existants gardent leur comportement : cochez-la si votre
+  serveur a un certificat reconnu.
+- **Journal** : un texte reçu de l'extérieur ne peut plus créer de fausses lignes.
+- **Pages de statut** : les liens inconnus n'occupent plus de mémoire.
+
 ## 0.17.0 — 15 décembre 2026
 - **Copie automatique des sauvegardes hors de la carte SD** (Paramètres → Sauvegarde), au choix :
   - **partage réseau** SMB 2 / 3 (NAS, Windows, Samba), sans montage ni droits root, Docker compris ;

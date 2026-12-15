@@ -36,6 +36,22 @@ SECRET_PATHS = re.compile(r"(/api/push/|/status/|/api/public/status/)[^/?#\s]+")
 audit = logging.getLogger("wakemylan.audit")
 
 
+# caractères de contrôle et d'affichage bidirectionnel : un texte reçu de l'extérieur (identifiant, adresse,
+# réponse d'un serveur) ne doit pas pouvoir créer de fausses lignes dans les journaux
+_CONTROL = re.compile("[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+def one_line(text) -> str:
+    return _CONTROL.sub(lambda m: "\\n" if m[0] == "\n" else f"\\u{ord(m[0]):04x}", str(text))
+
+
+class SafeFormatter(logging.Formatter):
+    """Message sur une seule ligne ; la trace d'une erreur, ajoutée par Python ensuite, reste lisible."""
+    def formatMessage(self, record):
+        record.message = one_line(record.message)
+        return super().formatMessage(record)
+
+
 def mask(path: str) -> str:
     return SECRET_PATHS.sub(r"\1••••", path)
 
@@ -81,6 +97,9 @@ class LogCenter(logging.Handler):
 
     def add(self, entry: dict):
         entry["id"] = next(self._ids)
+        entry["msg"] = one_line(entry["msg"])
+        if entry.get("http"):
+            entry["http"] = {k: one_line(v) if isinstance(v, str) else v for k, v in entry["http"].items()}
         self.entries.append(entry)
         self._pending.append(entry)
         self.syslog.offer(entry)
@@ -278,5 +297,8 @@ center = LogCenter()
 def install():
     """Branche le journal sur la journalisation Python (à appeler une fois, au démarrage)."""
     root = logging.getLogger()
+    for h in root.handlers:                          # sortie du service (journalctl, docker logs)
+        if h is not center and h.formatter:
+            h.setFormatter(SafeFormatter(h.formatter._fmt, h.formatter.datefmt))
     if center not in root.handlers:
         root.addHandler(center)

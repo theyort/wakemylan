@@ -21,7 +21,7 @@ from .access import ROLES, Scope, get_scope, in_marks, require_admin, require_op
 from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
                    require_user,
-                   setup_required, user_from_token)
+                   setup_required, token_hash, user_from_token)
 from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
 from .discovery import DEVICE_COLS, device_row, discovery, purge_random_macs, random_purge_candidates
@@ -85,10 +85,11 @@ async def auth_setup(body: Credentials, request: Request, response: Response):
             raise HTTPException(403, "Le compte administrateur existe déjà")
         uid = await db.insert("users", {"username": body.username.strip(), "pw_hash": pw_hash,
                                         "role": "admin", "all_devices": 1, "created_at": time.time()})
-    token, age = await create_session(uid)
+    must_setup = mfa_required_for("admin")
+    token, age = await create_session(uid, mfa_setup=must_setup)
     _set_cookie(response, request, token, age)
     audit.info("Compte administrateur initial « %s » créé depuis %s", body.username.strip(), client_ip(request))
-    return {"ok": True}
+    return {"ok": True, "mfa_setup_required": must_setup}
 
 
 _setup_lock = asyncio.Lock()
@@ -97,13 +98,17 @@ _setup_lock = asyncio.Lock()
 @public.post("/auth/login")
 async def auth_login(body: Credentials, request: Request, response: Response):
     ip = client_ip(request)
-    login_guard.check(ip, body.username)
+    counted = login_guard.attempt(ip, body.username)
     u = await db.one("SELECT id, pw_hash, role, totp_enabled FROM users WHERE username=?", (body.username.strip(),))
     if not await check_password(body.password, u["pw_hash"] if u else None) or not u:
-        login_guard.failure(ip, body.username)
         audit.warning("Échec de connexion pour « %s » depuis %s", body.username.strip()[:64], ip)
         raise HTTPException(401, "Identifiant ou mot de passe incorrect")
-    login_guard.success(ip, body.username)
+    if u["totp_enabled"]:
+        # le mot de passe seul n'efface pas les échecs précédents : sinon, en se reconnectant sans cesse,
+        # on pourrait essayer des codes MFA sans limite
+        login_guard.undo(counted)
+    else:
+        login_guard.success(ip, body.username)
     audit.info("Connexion de « %s » depuis %s%s", body.username.strip(), ip,
                " (code MFA demandé)" if u["totp_enabled"] else "")
     if u["totp_enabled"]:
@@ -122,12 +127,16 @@ class MfaLogin(BaseModel):
 
 @public.post("/auth/login/mfa")
 async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
-    login_guard.check(client_ip(request))
+    ip = client_ip(request)
+    login_guard.check(ip)
     ch = mfa.get_challenge(body.challenge)
     if not ch:
         raise HTTPException(401, "Délai dépassé ou trop d'essais : reconnectez-vous")
+    # échecs comptés par compte (et pas seulement par connexion ou par adresse IP)
+    login_guard.attempt_account("mfa", ch["user_id"])
+    login_guard.attempt(ip)
     ch["attempts"] += 1
-    u = await db.one("SELECT id, totp_secret, totp_last_step, recovery_codes FROM users WHERE id=? AND totp_enabled=1",
+    u = await db.one("SELECT id, username, totp_secret, totp_last_step, recovery_codes FROM users WHERE id=? AND totp_enabled=1",
                      (ch["user_id"],))
     if not u:
         mfa.drop_challenge(body.challenge)
@@ -138,14 +147,15 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
     else:
         remaining = mfa.use_recovery_code(u["recovery_codes"], body.code)
         if remaining is None:
-            login_guard.failure(client_ip(request))
-            audit.warning("Code MFA incorrect (utilisateur %s) depuis %s", u["id"], client_ip(request))
+            audit.warning("Code MFA incorrect (utilisateur %s) depuis %s", u["id"], ip)
             left = mfa.CHALLENGE_ATTEMPTS - ch["attempts"]
             raise HTTPException(401, f"Code incorrect ({left} essai(s) restant(s))" if left > 0
                                 else "Code incorrect : reconnectez-vous")
         await db.run("UPDATE users SET recovery_codes=? WHERE id=?", (remaining, u["id"]))
         audit.warning("Code de secours MFA utilisé (utilisateur %s) depuis %s", u["id"], client_ip(request))
     mfa.drop_challenge(body.challenge)
+    login_guard.success(ip, u["username"])
+    login_guard.clear_account("mfa", u["id"])
     token, age = await create_session(u["id"])
     _set_cookie(response, request, token, age)
     return {"ok": True}
@@ -156,7 +166,7 @@ async def auth_logout(request: Request, response: Response):
     token = request.cookies.get(COOKIE)
     if token:
         who = await user_from_token(token)
-        await db.run("DELETE FROM sessions WHERE token=?", (token,))
+        await db.run("DELETE FROM sessions WHERE token=?", (token_hash(token),))
         await hub.drop_token(token)
         if who:
             audit.info("Déconnexion de « %s »", who["username"])
@@ -184,11 +194,13 @@ async def set_lang(body: LangIn, user=Depends(require_user)):
 @api.post("/auth/password")
 async def change_password(body: PasswordChange, request: Request, user=Depends(require_user)):
     u = await db.one("SELECT pw_hash FROM users WHERE id=?", (user["id"],))
+    login_guard.attempt_account("session", user["id"])
     if not await check_password(body.current, u["pw_hash"]):
         raise HTTPException(400, "Mot de passe actuel incorrect")
+    login_guard.clear_account("session", user["id"])
     await db.run("UPDATE users SET pw_hash=? WHERE id=?", (await hash_password(body.new), user["id"]))
     # les autres sessions de ce compte (autres navigateurs, appareil perdu…) sont fermées
-    await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], request.cookies.get(COOKIE)))
+    await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], token_hash(request.cookies.get(COOKIE))))
     await hub.drop_user(user["id"], keep_token=request.cookies.get(COOKIE))
     audit.info("Mot de passe changé par « %s »", user["username"])
     return {"ok": True}
@@ -656,7 +668,7 @@ async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope)):
 
 
 @api.put("/monitors/{mid}", dependencies=[Depends(require_operator)])
-async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_scope)):
+async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     await _scoped_monitor(mid, scope)
     _check_monitor_scope(body, scope)
     await _check_group_links(mid, body)
@@ -669,10 +681,19 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
         same_target = ((old["target"] or None) == (body.target or None) and old["device_id"] == body.device_id
                        and prev.get("port") == body.config.get("port")
                        and prev.get("username") == body.config.get("username"))
+        # opérateur : aucun réglage de la sonde ne change sans le mot de passe. Sinon il pourrait lancer ses
+        # propres requêtes avec un compte qu'il ne connaît pas, ou couper le chiffrement pour l'intercepter
+        try:
+            before = clean_check_config(body.type, prev)
+        except ValueError:
+            before = prev
+        same_config = all(before.get(k) == v for k, v in body.config.items() if k not in SECRET_CONFIG_KEYS)
         for k in SECRET_CONFIG_KEYS:
             if k in body.config and not body.config[k] and prev.get(k):
                 if not same_target:
                     raise HTTPException(400, "La cible de la sonde a changé : ressaisissez le mot de passe")
+                if not same_config and user["role"] != "admin":
+                    raise HTTPException(400, "Les réglages de la sonde ont changé : ressaisissez le mot de passe")
                 body.config[k] = prev[k]
     data = _monitor_data(body)
     data["status"] = -1
@@ -934,6 +955,8 @@ async def put_settings(values: dict, request: Request):
         mqtt.reconfigured()                          # reconnexion seulement si un réglage utile a changé
     if any(k.startswith(("backup_copy_", "backup_smb_", "backup_usb_")) for k in changed):
         offsite.kick(force=True)
+    if "mfa_required_roles" in changed:
+        await _close_without_mfa()
     if any(k.startswith("syslog_") for k in changed):
         log_center.syslog.reconfigured()
     if changed:
@@ -1124,6 +1147,14 @@ async def _save_user_groups(uid: int, body: UserIn):
         await db.run("INSERT INTO user_machine_groups(user_id, group_id) VALUES(?, ?)", (uid, gid))
 
 
+async def _close_without_mfa():
+    """Temps réel coupé tout de suite pour les comptes sans MFA dont le rôle l'impose désormais (l'API, elle,
+    les limite déjà à la configuration de la MFA : voir user_from_token)."""
+    for u in await db.all("SELECT id, role FROM users WHERE totp_enabled=0"):
+        if mfa_required_for(u["role"]):
+            await hub.drop_user(u["id"])
+
+
 async def _admin_count(exclude: int | None = None) -> int:
     r = await db.one("SELECT COUNT(*) AS n FROM users WHERE role='admin' AND id<>?", (exclude or 0,))
     return r["n"]
@@ -1173,6 +1204,7 @@ async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
     hub.set_role(uid, body.role)
     access.invalidate()
     await hub.publish("auth_changed", {}, user_id=uid)
+    await _close_without_mfa()
     audit.info("Utilisateur %s modifié (rôle %s%s) par « %s »", uid, body.role, ", mot de passe réinitialisé" if body.password else "", me["username"])
     return await _user_full(uid)
 
@@ -1598,6 +1630,9 @@ async def public_status(token: str):
     hit = _status_cache.get(token)
     if hit and time.time() - hit[0] < 30:
         return Response(hit[1], media_type="application/json")     # déjà encodé : rien à recalculer
+    # lien inconnu : refusé avant de lui réserver un verrou (sinon la mémoire grossirait à chaque essai)
+    if not await db.one("SELECT 1 FROM status_pages WHERE token=? AND enabled=1", (token,)):
+        raise HTTPException(404, "Page de statut introuvable")
     lock = _status_locks.setdefault(token, asyncio.Lock())
     async with lock:                                # visites simultanées : un seul calcul
         hit = _status_cache.get(token)
@@ -1774,9 +1809,9 @@ async def mfa_enable(body: MfaCode, request: Request, user=Depends(require_user)
                  "recovery_codes=? WHERE id=?", (step, stored, user["id"]))
     # les autres sessions de ce compte sont fermées ; la session courante devient complète
     token = request.cookies.get(COOKIE)
-    await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], token))
+    await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], token_hash(token)))
     await db.run("UPDATE sessions SET mfa_setup=0, expires=? WHERE token=?",
-                 (time.time() + int(db.setting("session_days")) * 86400, token))
+                 (time.time() + int(db.setting("session_days")) * 86400, token_hash(token)))
     audit.info("MFA activée par « %s »", user["username"])
     return {"ok": True, "recovery_codes": codes}
 
@@ -1786,9 +1821,11 @@ async def mfa_new_recovery(body: MfaCode, user=Depends(require_user)):
     u = await db.one("SELECT totp_enabled, totp_secret, totp_last_step FROM users WHERE id=?", (user["id"],))
     if not u["totp_enabled"]:
         raise HTTPException(400, "La MFA n'est pas activée")
+    login_guard.attempt_account("session", user["id"])
     step = mfa.verify_totp(u["totp_secret"], body.code, u["totp_last_step"])
     if step is None:
         raise HTTPException(400, "Code incorrect")
+    login_guard.clear_account("session", user["id"])
     codes, stored = mfa.new_recovery_codes()
     await db.run("UPDATE users SET recovery_codes=?, totp_last_step=? WHERE id=?", (stored, step, user["id"]))
     return {"ok": True, "recovery_codes": codes}
@@ -1799,11 +1836,13 @@ async def mfa_disable(body: MfaDisable, user=Depends(require_user)):
     if mfa_required_for(user["role"]):
         raise HTTPException(403, "La MFA est obligatoire pour votre rôle : un administrateur peut la réinitialiser")
     u = await db.one("SELECT pw_hash, totp_secret, totp_last_step, recovery_codes FROM users WHERE id=?", (user["id"],))
+    login_guard.attempt_account("session", user["id"])
     if not await check_password(body.password, u["pw_hash"]):
         raise HTTPException(400, "Mot de passe incorrect")
     if mfa.verify_totp(u["totp_secret"], body.code, u["totp_last_step"]) is None and \
             mfa.use_recovery_code(u["recovery_codes"], body.code) is None:
         raise HTTPException(400, "Code incorrect")
+    login_guard.clear_account("session", user["id"])
     await db.run("UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_pending=NULL, recovery_codes=NULL, "
                  "totp_last_step=0 WHERE id=?", (user["id"],))
     audit.warning("MFA désactivée par « %s »", user["username"])
