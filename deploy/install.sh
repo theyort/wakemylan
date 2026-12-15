@@ -4,10 +4,33 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
-USER_NAME="${SUDO_USER:-$(id -un)}"
+USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn "$USER_NAME")"
 UNIT=/etc/systemd/system/wakemylan.service
 LEGACY_UNIT=/etc/systemd/system/wol-watchdog.service
+
+# compte utilisateur obligatoire : en root, l'environnement Python appartiendrait à root et le service
+# pourrait tourner en root
+if [ "$(id -u)" = 0 ]; then
+  echo "Lancez ce script avec votre compte utilisateur, sans sudo :  bash $DIR/deploy/install.sh" >&2
+  echo "Il demandera lui-même le mot de passe sudo quand il en a besoin." >&2
+  exit 1
+fi
+missing=()
+for c in curl:curl ip:iproute2 sudo:sudo; do command -v "${c%%:*}" >/dev/null || missing+=("${c#*:}"); done
+python3 -c 'import venv, ensurepip' 2>/dev/null || missing+=(python3 python3-venv)
+if [ ${#missing[@]} -gt 0 ]; then
+  echo "Paquets manquants. Installez-les, puis relancez :  sudo apt install -y ${missing[*]}" >&2
+  exit 1
+fi
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+  echo "Python 3.11 ou plus récent est nécessaire (version trouvée : $(python3 -V))." >&2; exit 1
+fi
+if [ -n "$(find "$DIR/.venv" "$DIR/data" ! -user "$USER_NAME" -print -quit 2>/dev/null)" ]; then
+  echo "Des fichiers appartiennent à un autre compte (installation précédente avec sudo ?). Corrigez, puis relancez :" >&2
+  echo "  sudo chown -R $USER_NAME:$GROUP_NAME $DIR" >&2
+  exit 1
+fi
 
 echo "→ Environnement Python"
 [ -x "$DIR/.venv/bin/python" ] || python3 -m venv "$DIR/.venv"

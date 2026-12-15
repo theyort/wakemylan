@@ -73,15 +73,72 @@ capacité `NET_RAW`, sous un **utilisateur dédié (uid/gid 1000), jamais en roo
 
 ### Service systemd (sans Docker)
 
-Debian / Raspberry Pi OS avec Python ≥ 3.11 :
+Debian 12 ou plus récent, ou Raspberry Pi OS équivalent (Python ≥ 3.11).
+
+> **À faire avec votre compte utilisateur habituel, pas en root** : ni session root, ni `sudo` devant
+> `install.sh`. Ce compte fera tourner le service et doit pouvoir utiliser `sudo`, que le script appelle
+> lui-même (en demandant le mot de passe) pour les seules étapes qui l'exigent.
+
+**1. Prérequis** (paquets du système) :
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates python3 python3-venv iproute2
+python3 --version        # 3.11 ou plus récent
+```
+
+**2. Installation**, dans votre dossier personnel :
 
 ```bash
 git clone https://github.com/theyort/wakemylan.git ~/wakemylan
 bash ~/wakemylan/deploy/install.sh
 ```
 
+Le dépôt est privé : `git clone` demande votre nom GitHub et, comme mot de passe, un jeton (*Personal
+access token*) ayant accès en lecture au dépôt.
+
 Le script crée l'environnement Python, télécharge la base des fabricants et installe le service
-`wakemylan` (durci, avec la seule capacité `CAP_NET_RAW`).
+`wakemylan` (durci, sans root, avec la seule capacité `CAP_NET_RAW`). Ouvrez ensuite
+`http://<adresse du serveur>:8088` et créez le compte administrateur.
+
+**3. Vérification** :
+
+```bash
+systemctl status wakemylan
+journalctl -u wakemylan -n 50
+```
+
+**Mise à jour**, avec le même compte :
+
+```bash
+cd ~/wakemylan && git pull && bash deploy/install.sh
+```
+
+<details>
+<summary>Seul le compte root existe, ou <code>sudo</code> n'est pas installé</summary>
+
+En root, créez un utilisateur autorisé à utiliser `sudo`, puis reconnectez-vous avec ce compte avant de
+reprendre à l'étape 1 :
+
+```bash
+apt update && apt install -y sudo
+adduser wakemylan
+usermod -aG sudo wakemylan
+```
+
+</details>
+
+<details>
+<summary>WakeMyLAN a déjà été installé avec <code>sudo</code></summary>
+
+Rendez le dossier à votre compte, puis relancez l'installation sans `sudo` :
+
+```bash
+sudo chown -R "$(id -un):$(id -gn)" ~/wakemylan
+bash ~/wakemylan/deploy/install.sh
+```
+
+</details>
 
 ## Home Assistant
 
