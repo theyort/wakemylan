@@ -1,0 +1,230 @@
+<p align="center"><img src="docs/logo.png" alt="WakeMyLAN" width="280"></p>
+
+# WakeMyLAN
+
+[English](README.md) · **Français**
+
+Surveillance du réseau local, découverte des appareils en temps réel et réveil automatique
+(Wake-on-LAN) des machines qui ne répondent plus — avec une interface web complète.
+Pensé pour tourner sur un Raspberry Pi, mais pas que.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img src="docs/screenshots/dashboard.png" alt="Tableau de bord de WakeMyLAN">
+</picture>
+
+*Interface en anglais, réseau fictif. Autres captures : [README en anglais](README.md#screenshots).*
+
+## Fonctionnalités
+
+- **Découverte du réseau** (façon NetAlertX) : scan ARP actif et écoute passive, fabricant,
+  nom d'hôte, MAC aléatoires, plusieurs IP par machine, historique, alerte « nouvel appareil ».
+- **Moniteurs** (façon Uptime Kuma) : ping, présence ARP, port TCP, HTTP(S) (codes, mot-clé, TLS),
+  DNS, Push HTTP (battement envoyé par la machine) ; bases de données MariaDB / MySQL, PostgreSQL,
+  SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT, NTP ; disponibilité 24 h / 7 j /
+  30 j, graphiques.
+- **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
+  en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
+- **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.
+- **Maintenances planifiées**, **pages de statut publiques** (lien secret), **carte du réseau**
+  (topologie par glisser-déposer).
+- **Notifications** : ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
+  (signal-cli-rest-api) et webhook ; **Home Assistant** par MQTT (auto-découverte) ; export
+  **InfluxDB**.
+- **Comptes et rôles** (administrateur, opérateur, lecteur), périmètre par groupes de machines,
+  **vérification en deux étapes** (TOTP), interface en **5 langues** (fr, en, de, it, es).
+- **Sauvegarde** : export / import de la configuration, copie quotidienne de la base.
+
+## Pré-requis
+
+| | Minimum | Recommandé |
+|---|---|---|
+| **Processeur** | 1 vCPU, 64 bits (ARM64 ou x86-64) | 2 vCPU |
+| **Mémoire vive** | 256 Mo disponibles pour WakeMyLAN | 512 Mo |
+| **Disque** | 500 Mo (application + données) | 1 Go |
+
+- **Système** : Linux. Docker (images amd64 et arm64) ou Debian / Raspberry Pi OS avec Python ≥ 3.11
+  pour le service systemd (qui fonctionne aussi en 32 bits). Docker Desktop pour Windows ou macOS ne
+  convient pas : son réseau isolé empêche la découverte ARP et le Wake-on-LAN.
+- **Réseau** : la machine doit être branchée sur le réseau local à surveiller (même sous-réseau ;
+  une connexion filaire est préférable pour le Wake-on-LAN).
+- **Repères mesurés** sur un Raspberry Pi 4 avec 58 appareils et 12 moniteurs : environ 105 Mo de
+  mémoire, moins de 1 % d'un cœur en moyenne et des pics vers 10 % pendant les scans. Un Raspberry Pi 3,
+  un Pi Zero 2 W ou la plus petite machine virtuelle suffisent pour un réseau domestique.
+- Données sur ce même Pi, avec la conservation par défaut (30 jours de mesures) : base d'environ
+  11 Mo, plus les sauvegardes quotidiennes (environ 40 Mo). Les durées de conservation se règlent
+  dans les paramètres.
+
+## Installation
+
+### Docker (recommandé)
+
+```bash
+mkdir wakemylan && cd wakemylan
+curl -O https://raw.githubusercontent.com/theyort/wakemylan/main/docker-compose.yml
+mkdir data && sudo chown 1000:1000 data       # dossier des données, à l'utilisateur du conteneur
+docker compose up -d
+```
+
+Ouvrez `http://<adresse du serveur>:8088` et créez le compte administrateur.
+
+Le conteneur tourne en **réseau hôte** (indispensable pour l'ARP et le Wake-on-LAN) avec la seule
+capacité `NET_RAW`, sous un **utilisateur dédié (uid/gid 1000), jamais en root**. Les données sont dans
+`./data` (à sauvegarder), qui doit appartenir à cet utilisateur.
+
+> **Mise à jour depuis la 0.14.2 ou avant** (le conteneur tournait alors en root) : avant
+> `docker compose up -d`, rendez le dossier des données à l'utilisateur du conteneur :
+> `sudo chown -R 1000:1000 data`. Sinon, WakeMyLAN s'arrête au démarrage avec ce même conseil.
+
+### Service systemd (sans Docker)
+
+Debian 12 ou plus récent, ou Raspberry Pi OS équivalent (Python ≥ 3.11).
+
+> **À faire avec votre compte utilisateur habituel, pas en root** : ni session root, ni `sudo` devant
+> `install.sh`. Ce compte fera tourner le service et doit pouvoir utiliser `sudo`, que le script appelle
+> lui-même (en demandant le mot de passe) pour les seules étapes qui l'exigent.
+
+**1. Prérequis** (paquets du système) :
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates python3 python3-venv iproute2
+python3 --version        # 3.11 ou plus récent
+```
+
+**2. Installation**, dans votre dossier personnel :
+
+```bash
+git clone https://github.com/theyort/wakemylan.git ~/wakemylan
+bash ~/wakemylan/deploy/install.sh
+```
+
+Le script crée l'environnement Python, télécharge la base des fabricants et installe le service
+`wakemylan` (durci, sans root, avec la seule capacité `CAP_NET_RAW`). Ouvrez ensuite
+`http://<adresse du serveur>:8088` et créez le compte administrateur.
+
+**3. Vérification** :
+
+```bash
+systemctl status wakemylan
+journalctl -u wakemylan -n 50
+```
+
+**Mise à jour**, avec le même compte :
+
+```bash
+cd ~/wakemylan && git pull && bash deploy/install.sh
+```
+
+<details>
+<summary>Seul le compte root existe, ou <code>sudo</code> n'est pas installé</summary>
+
+En root, créez un utilisateur autorisé à utiliser `sudo`, puis reconnectez-vous avec ce compte avant de
+reprendre à l'étape 1 :
+
+```bash
+apt update && apt install -y sudo
+adduser wakemylan
+usermod -aG sudo wakemylan
+```
+
+</details>
+
+<details>
+<summary>WakeMyLAN a déjà été installé avec <code>sudo</code></summary>
+
+Rendez le dossier à votre compte, puis relancez l'installation sans `sudo` :
+
+```bash
+sudo chown -R "$(id -un):$(id -gn)" ~/wakemylan
+bash ~/wakemylan/deploy/install.sh
+```
+
+</details>
+
+## Home Assistant
+
+1. Dans Home Assistant, l'intégration **MQTT** doit être configurée (par exemple avec l'add-on
+   Mosquitto).
+2. Dans WakeMyLAN : **Paramètres → Home Assistant (MQTT)**, renseignez le même broker et activez.
+3. L'appareil **WakeMyLAN** apparaît automatiquement, avec :
+   - un appareil par moniteur : connectivité, état (en ligne / partiel / en défaut…), temps de
+     réponse, bouton « Réveiller » ;
+   - les machines exposées (favoris par défaut) : présence (`device_tracker` et capteur
+     « Présent »), adresse IP, adresse MAC, fabricant, dernière connexion (dernière arrivée sur le
+     réseau), première connexion, « Nouveau » (appareil pas encore reconnu) et bouton « Réveiller » ;
+   - les compteurs du réseau et un bouton « Scanner le réseau ».
+
+## Copie des sauvegardes hors de la carte SD
+
+La base est sauvegardée chaque jour dans `data/backups/`, donc sur la même carte. Dans **Paramètres →
+Sauvegarde → Copie automatique hors de la carte SD**, choisissez où recopier ces sauvegardes :
+
+- **Partage réseau** (NAS, Windows, Samba ; SMB 2 ou 3) : indiquez `//serveur/partage/dossier`, un
+  utilisateur et son mot de passe. Rien à installer ni à monter, y compris avec Docker.
+- **Clé USB** (exFAT, FAT32, NTFS ou ext4, jamais formatée par WakeMyLAN) : branchez-la, puis lancez une
+  seule fois `sudo bash deploy/cle-usb.sh`. Elle est montée sur `/mnt/wakemylan` à chaque branchement.
+  Avec Docker, copiez ce script sur l'hôte et activez la ligne `/mnt:/mnt:rslave` de
+  `docker-compose.yml`. Avant de retirer la clé : `sudo umount /mnt/wakemylan`.
+
+Chaque installation écrit dans son dossier `wakemylan-<nom de la machine>` : plusieurs peuvent partager le
+même emplacement. Les copies manquées sont rattrapées toutes les heures, et le tableau de bord prévient
+l'administrateur après trois jours d'échec. **Ces copies contiennent toute la base, secrets compris** :
+réservez l'accès à cet emplacement.
+
+**Restaurer** : arrêtez WakeMyLAN, remplacez `data/wakemylan.db` par la copie choisie (renommée), supprimez
+`data/wakemylan.db-wal` et `data/wakemylan.db-shm` s'ils existent, redonnez le fichier au compte du service
+(`chown`), puis redémarrez.
+
+## Configuration
+
+Tout se règle dans l'interface. Variables d'environnement (facultatives) :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `WAKEMYLAN_DATA_DIR` | `./data` | Dossier des données |
+| `WAKEMYLAN_PORT` | `8088` | Port de l'interface |
+| `WAKEMYLAN_HOST` | `0.0.0.0` | Adresse d'écoute |
+| `WAKEMYLAN_TRUSTED_PROXIES` | `127.0.0.1` | IP des reverse proxys dont les en-têtes `X-Forwarded-*` sont suivis (séparées par des virgules) |
+
+Exposé sur Internet, placez WakeMyLAN derrière un reverse proxy **HTTPS**, renseignez l'**adresse
+publique** (`https://…`) dans les paramètres et imposez la **MFA** aux administrateurs et opérateurs
+(Paramètres › Sécurité). Le cookie de session est alors marqué `Secure` ; il est toujours `HttpOnly`
+et `SameSite=Strict`.
+
+## Sécurité
+
+Conseils de déploiement et signalement d'une faille (en privé, pas dans une *issue* publique) :
+[SECURITY.md](SECURITY.md).
+
+## Développement
+
+- Backend : Python (FastAPI, asyncio, SQLite) — `app/`.
+- Interface : Vue 3 sans étape de compilation — `app/static/`.
+- Traductions : `tools/i18n/translations.tsv`, puis
+  `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
+- Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+
+### Dépendances
+
+`requirements.txt` liste les bibliothèques utilisées ; `constraints.txt` fige la version exacte de
+chacune et de leurs dépendances. L'installation (`deploy/install.sh`) et l'image Docker n'installent
+que ces versions testées. Pour passer à des versions plus récentes :
+
+```bash
+.venv/bin/pip install -U -r requirements.txt     # dans un environnement de test
+# … tester l'application …
+.venv/bin/python tools/freeze_deps.py            # régénère constraints.txt
+```
+
+## Licence
+
+© 2026 theyort — [PolyForm Noncommercial 1.0.0](LICENSE).
+
+Vous pouvez utiliser, modifier et redistribuer WakeMyLAN, et vous en servir comme base pour un autre projet,
+à des **fins non commerciales** : usage personnel, associations, enseignement, recherche, services publics.
+Les versions redistribuées doivent inclure la licence et la ligne `Required Notice` du fichier `LICENSE`.
+Tout **usage commercial** (vente, intégration dans un produit ou un service payant, usage en entreprise)
+nécessite l'accord de l'auteur.
+
+Composants tiers et leurs licences : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

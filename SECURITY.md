@@ -33,7 +33,7 @@ dans [CHANGELOG.md](CHANGELOG.md).
 - **Créez le compte administrateur dès le premier démarrage** : tant qu'il n'existe pas, toute personne
   qui ouvre l'interface peut le créer.
 - **Gardez WakeMyLAN sur votre réseau local**, ou passez par un VPN. Pour l'exposer sur Internet, suivez les
-  consignes de la section [Configuration](README.md#configuration) : HTTPS, adresse publique et MFA.
+  consignes de la section [Configuration](README.fr.md#configuration) : HTTPS, adresse publique et MFA.
 - **Protégez le dossier `data/` et ses sauvegardes.** Les mots de passe des comptes y sont hachés (scrypt),
   mais les secrets des services reliés (MQTT, InfluxDB, partage réseau, bases de données surveillées,
   notifications) y sont enregistrés **en clair**, car l'application doit pouvoir les utiliser.
