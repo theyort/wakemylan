@@ -30,6 +30,8 @@ EXTRA_KEYS = [
     "il y a {0} j", "en {0}",
     "chaque jour", "chaque {0}", "{0} (MAC aléatoire)", "{0} (fabricant inconnu)",
     "moniteurs", "{0} / {1} en ligne", "{0}/{1} en ligne",
+    "obligatoire", "facultatif", "actif", "active", "inactive", "jamais", "7 j", "30 j", "{0} j {1} h",
+    "{0} : hors ligne", "{0} : de nouveau en ligne", "{0} : fonctionne partiellement",
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
 ]
 
@@ -43,6 +45,10 @@ def is_text(s):
         return False
     return True
 
+def is_shown(s):
+    """Texte d'un modèle : toujours affiché, donc un mot seul en minuscules (« groupe ») compte aussi."""
+    return is_text(s) or (re.fullmatch(r"[a-zà-ÿ]{2,}", norm(s)) is not None and norm(s) != "ms")
+
 # ----------------------------------------------------------------- modèles Vue
 def template_parts(tpl):
     """Découpe un modèle : yield ('text', texte avec {n}) et ('attr', valeur) et ('expr', expression)."""
@@ -50,7 +56,7 @@ def template_parts(tpl):
     buf, exprs = [], []
     def flush():
         txt = "".join(buf)
-        if norm(re.sub(r"\{\d+\}", "", txt)) and is_text(re.sub(r"\{\d+\}", " ", txt)):
+        if norm(re.sub(r"\{\d+\}", "", txt)) and is_shown(re.sub(r"\{\d+\}", " ", txt)):
             out.append(("text", norm(txt)))
         buf.clear(); exprs.clear()
     out = []

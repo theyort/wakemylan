@@ -1297,3 +1297,30 @@ absente	missing	fehlt	assente	ausente
 Ces copies sont sur la même carte SD que la base : pour les protéger d'une panne de la carte, activez leur copie automatique vers un partage réseau ou une clé USB (Paramètres, section Sauvegarde).	These copies are on the same SD card as the database: to protect them from a card failure, enable their automatic copy to a network share or a USB drive (Settings, Backup section).	Diese Kopien liegen auf derselben SD-Karte wie die Datenbank: Aktivieren Sie zum Schutz vor einem Kartenausfall die automatische Kopie auf eine Netzwerkfreigabe oder einen USB-Stick (Einstellungen, Abschnitt Sicherung).	Queste copie si trovano sulla stessa scheda SD del database: per proteggerle da un guasto della scheda, attiva la copia automatica su una condivisione di rete o una chiavetta USB (Impostazioni, sezione Backup).	Estas copias están en la misma tarjeta SD que la base: para protegerlas de un fallo de la tarjeta, active su copia automática a un recurso de red o una memoria USB (Ajustes, sección Copia de seguridad).
 Les réglages de la sonde ont changé : ressaisissez le mot de passe	The probe settings have changed: enter the password again	Die Einstellungen der Sonde haben sich geändert: Passwort erneut eingeben	Le impostazioni della sonda sono cambiate: reinserire la password	Los ajustes de la sonda han cambiado: vuelva a introducir la contraseña
 certificat TLS invalide	invalid TLS certificate	ungültiges TLS-Zertifikat	certificato TLS non valido	certificado TLS no válido
+groupe	group	Gruppe	gruppo	grupo
+fonctionne	working	funktioniert	funziona	funciona
+nouveau	new	neu	nuovo	nuevo
+principale	primary	Haupt-IP	principale	principal
+vous	you	Sie	tu	usted
+et	and	und	e	y
+vu {0}	seen {0}	gesehen {0}	visto {0}	visto {0}
+vue {0}	seen {0}	gesehen {0}	visto {0}	vista {0}
+{0} libres	{0} free	{0} frei	{0} liberi	{0} libres
+{0} perdus	{0} lost	{0} verloren	{0} persi	{0} perdidos
+obligatoire	required	Pflicht	obbligatorio	obligatorio
+facultatif	optional	optional	facoltativo	opcional
+actif	active	aktiv	attivo	activo
+active	active	aktiv	attivo	activa
+inactive	inactive	inaktiv	inattivo	inactiva
+jamais	never	nie	mai	nunca
+7 j	7 d	7 T	7 g	7 d
+30 j	30 d	30 T	30 g	30 d
+{0} j {1} h	{0} d {1} h	{0} T {1} h	{0} g {1} h	{0} d {1} h
+Liste de moniteurs invalide	Invalid monitor list	Ungültige Monitorliste	Elenco di monitor non valido	Lista de monitores no válida
+Serveur injoignable : nouvel essai dans quelques secondes	Server unreachable: retrying in a few seconds	Server nicht erreichbar: neuer Versuch in einigen Sekunden	Server non raggiungibile: nuovo tentativo tra pochi secondi	Servidor inaccesible: nuevo intento en unos segundos
+{0} : valeur attendue entre {1} et {2}	{0}: value expected between {1} and {2}	{0}: Wert zwischen {1} und {2} erwartet	{0}: valore atteso tra {1} e {2}	{0}: valor esperado entre {1} y {2}
+tous les facultatifs	all optional members	alle optionalen Mitglieder	tutti i facoltativi	todos los opcionales
+{0}/{1} facultatif(s) en ligne	{0}/{1} optional member(s) online	{0}/{1} optionale(s) Mitglied(er) online	{0}/{1} facoltativo/i online	{0}/{1} opcional(es) en línea
+{0} : hors ligne	{0}: offline	{0}: offline	{0}: offline	{0}: desconectado
+{0} : de nouveau en ligne	{0}: back online	{0}: wieder online	{0}: di nuovo online	{0}: de nuevo en línea
+{0} : fonctionne partiellement	{0}: partially working	{0}: funktioniert teilweise	{0}: funziona parzialmente	{0}: funciona parcialmente

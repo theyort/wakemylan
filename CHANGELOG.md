@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.17.2 — 15 décembre 2026
+- **Interface en anglais, allemand, italien et espagnol** : traduction de textes restés en français
+  (« groupe », « 7 j », « 30 j », « nouveau », « obligatoire », « facultatif », « jamais », seuils des groupes,
+  alertes affichées à l'écran…).
+- **Documentation** : README en anglais avec captures d'écran, version française dans `README.fr.md`.
+
 ## 0.17.1 — 15 décembre 2026
 **Correctifs de sécurité — mise à jour recommandée à tous.** Après la mise à jour, chaque utilisateur doit se
 reconnecter une fois.

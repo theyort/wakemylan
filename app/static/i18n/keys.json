@@ -107,11 +107,17 @@
  "24 heures": [
   "status-common.js"
  ],
+ "30 j": [
+  "extra"
+ ],
  "30 jours": [
   "status-common.js"
  ],
  "514 (UDP / TCP), 6514 (TLS).": [
   "settings.js"
+ ],
+ "7 j": [
+  "extra"
  ],
  "7 jours": [
   "status-common.js"
@@ -3717,6 +3723,15 @@
  "Zoom avant": [
   "diagram.js"
  ],
+ "absente": [
+  "settings.js"
+ ],
+ "actif": [
+  "extra"
+ ],
+ "active": [
+  "extra"
+ ],
  "activée": [
   "settings.js",
   "users.js"
@@ -3750,6 +3765,9 @@
  ],
  "au moins {0} facultatif(s)": [
   "extra"
+ ],
+ "aucun": [
+  "monitors.js"
  ],
  "aucun membre": [
   "store.js"
@@ -3930,7 +3948,9 @@
   "components.js"
  ],
  "en {0}": [
-  "extra"
+  "extra",
+  "monitors.js",
+  "wol.js"
  ],
  "enregistré — laisser vide pour conserver": [
   "notifications.js"
@@ -3946,6 +3966,9 @@
  ],
  "est manqué entre le chargement et les premiers événements), ou dès l": [
   "store.js"
+ ],
+ "et": [
+  "settings.js"
  ],
  "ex. 192.168.1.10": [
   "settings.js"
@@ -3986,6 +4009,9 @@
  "fabricant inconnu": [
   "discovery.py"
  ],
+ "facultatif": [
+  "extra"
+ ],
  "facultatifs {0}/{1}": [
   "monitors.py"
  ],
@@ -3995,11 +4021,17 @@
  "file:{0}?mode=ro": [
   "backup.py"
  ],
+ "fonctionne": [
+  "settings.js"
+ ],
  "fonctionne partiellement": [
   "store.js"
  ],
  "github.com/theyort/wakemylan ↗": [
   "about.js"
+ ],
+ "groupe": [
+  "monitors.js"
  ],
  "groupe {0} ({1})": [
   "api.py"
@@ -4041,8 +4073,14 @@
  "image/svg+xml": [
   "diagram.js"
  ],
+ "inactive": [
+  "extra"
+ ],
  "input, textarea, select": [
   "logs.js"
+ ],
+ "jamais": [
+  "extra"
  ],
  "jamais (les facultatifs seuls ne mettent pas en défaut)": [
   "monitors.js"
@@ -4061,6 +4099,9 @@
  ],
  "machines de vos groupes uniquement": [
   "settings.js"
+ ],
+ "maintenant": [
+  "components.js"
  ],
  "manuel ({0})": [
   "api.py"
@@ -4116,8 +4157,14 @@
  "non reconnu": [
   "devices.js"
  ],
+ "nouveau": [
+  "devices.js"
+ ],
  "nouveaux appareils": [
   "notifications.js"
+ ],
+ "obligatoire": [
+  "extra"
  ],
  "obligatoire pour votre rôle": [
   "settings.js"
@@ -4146,12 +4193,18 @@
  "pas de données": [
   "status-common.js"
  ],
+ "pause": [
+  "logs.js"
+ ],
  "planifiée": [
   "maintenances.js",
   "status.js"
  ],
  "pour le surveiller et activer le Wake-on-LAN.": [
   "dashboard.js"
+ ],
+ "principale": [
+  "devices.js"
  ],
  "problème signalé": [
   "components.js"
@@ -4164,6 +4217,9 @@
  ],
  "pushover, siren…": [
   "notifications.js"
+ ],
+ "recherche": [
+  "logs.js"
  ],
  "réponse inattendue de CallMeBot": [
   "notify.py"
@@ -4203,6 +4259,9 @@
  "session(s) ouverte(s)": [
   "users.js"
  ],
+ "sources": [
+  "logs.js"
+ ],
  "sudo bash deploy/cle-usb.sh": [
   "settings.js"
  ],
@@ -4221,6 +4280,9 @@
  ],
  "texte attendu dans la page": [
   "monitors.js"
+ ],
+ "theyort": [
+  "about.js"
  ],
  "tk_…": [
   "notifications.js"
@@ -4310,6 +4372,15 @@
  "vendredi": [
   "extra"
  ],
+ "vous": [
+  "users.js"
+ ],
+ "vu {0}": [
+  "devices.js"
+ ],
+ "vue {0}": [
+  "devices.js"
+ ],
  "wakemylan-config-{0}.json": [
   "api.py"
  ],
@@ -4336,6 +4407,15 @@
   "extra"
  ],
  "{0} / {1} en ligne": [
+  "extra"
+ ],
+ "{0} : de nouveau en ligne": [
+  "extra"
+ ],
+ "{0} : fonctionne partiellement": [
+  "extra"
+ ],
+ "{0} : hors ligne": [
   "extra"
  ],
  "{0} : réponse inattendue ({1})": [
@@ -4395,6 +4475,12 @@
  "{0} h {1} min": [
   "store.js"
  ],
+ "{0} j {1} h": [
+  "extra"
+ ],
+ "{0} libres": [
+  "settings.js"
+ ],
  "{0} ligne(s) affichée(s) · {1} en mémoire": [
   "logs.js"
  ],
@@ -4428,6 +4514,9 @@
   "groups.js"
  ],
  "{0} perdu(s)": [
+  "settings.js"
+ ],
+ "{0} perdus": [
   "settings.js"
  ],
  "{0} points envoyés · {1} en attente": [
