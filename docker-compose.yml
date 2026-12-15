@@ -24,3 +24,5 @@ services:
       WAKEMYLAN_PORT: "8088"
     volumes:
       - ./data:/data                           # base, sauvegardes : à sauvegarder
+      # copie des sauvegardes sur une clé USB (montée sur l'hôte par deploy/cle-usb.sh) : retirez le #
+      # - /mnt:/mnt:rslave

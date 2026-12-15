@@ -401,14 +401,16 @@ def _daily_files() -> list[Path]:
     return sorted(files, key=date, reverse=True)
 
 
-async def daily_backup():
-    """Une copie par jour, en gardant les `backup_keep` plus récentes."""
+async def daily_backup() -> bool:
+    """Une copie par jour, en gardant les `backup_keep` plus récentes. Vrai si une copie vient d'être faite."""
     keep = int(db.setting("backup_keep"))
     if keep <= 0:
-        return
+        return False
+    created = False
     dest = BACKUP_DIR / f"wakemylan-{time.strftime('%Y-%m-%d')}.db"
     if not dest.exists():
         await snapshot_to(dest)
+        created = True
         log.info("Sauvegarde quotidienne : %s", dest.name)
     for old in _daily_files()[keep:]:
         old.unlink(missing_ok=True)
@@ -416,3 +418,4 @@ async def daily_backup():
     for stale in [*BACKUP_DIR.glob("*.tmp"), *BACKUP_DIR.glob("download*.db")]:
         if time.time() - stale.stat().st_mtime > 3600:
             stale.unlink(missing_ok=True)
+    return created

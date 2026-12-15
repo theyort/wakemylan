@@ -50,6 +50,7 @@ jobs:
           docker exec wml python -c "import socket; socket.socket(socket.AF_PACKET, socket.SOCK_RAW).close(); print('socket ARP brute : OK')"
           # détection du réseau : la commande « ip » doit être présente et l'application doit voir une interface
           docker exec wml python -c "from app import netutil; i = netutil.list_interfaces(); print(i); assert i"
+          docker exec wml python -c "import smbclient; print('client SMB : OK')"
           suid=$(docker exec wml sh -c 'find / -xdev -type f -perm /6000 2>/dev/null | wc -l')
           test "$suid" = 0 || { echo "ERREUR : programmes setuid/setgid présents"; exit 1; }
           sleep 10

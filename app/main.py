@@ -24,6 +24,7 @@ from .events import hub
 from .influx import influx
 from .monitors import runner
 from .mqtt import mqtt
+from .offsite import offsite
 from . import logs
 
 # base, sauvegardes et secrets lisibles par le seul compte du service (y compris sous Docker, où
@@ -46,7 +47,8 @@ async def housekeeping():
         except Exception:
             log.exception("Purge de l'historique impossible")
         try:
-            await backup.daily_backup()
+            if await backup.daily_backup():
+                offsite.kick()
         except Exception:
             log.exception("Sauvegarde quotidienne impossible")
         if db.setting("random_mac_auto_purge"):
@@ -66,11 +68,13 @@ async def lifespan(app: FastAPI):
     await runner.start()
     await influx.start()
     await mqtt.start()
+    await offsite.start()
     hk = asyncio.create_task(housekeeping())
     log.info("WakeMyLAN %s démarré sur http://%s:%s", __version__, HOST, PORT)
     yield
     hk.cancel()
     await asyncio.gather(hk, return_exceptions=True)
+    await offsite.stop()
     await mqtt.stop()
     await runner.stop()
     await influx.stop()

@@ -56,6 +56,13 @@ DEFAULT_SETTINGS = {
     "mqtt_devices": "favorites",  # machines exposées : none | favorites | known | all          # langue des notifications ntfy / Pushover
     "mfa_required_roles": "admin,operator",     # rôles qui doivent utiliser la MFA ("" = aucun)
     "backup_keep": 7,             # copies quotidiennes de la base gardées (0 = désactivé)
+    # copie des sauvegardes hors de la carte SD (voir offsite.py)
+    "backup_copy_mode": "",       # "" = désactivée | smb = partage réseau | usb = clé USB
+    "backup_copy_keep": 30,       # copies gardées à cet emplacement
+    "backup_smb_path": "",        # //serveur/partage/dossier
+    "backup_smb_username": "",
+    "backup_smb_password": "",
+    "backup_usb_path": "",        # point de montage de la clé
     "public_url": "",             # adresse de l'interface, pour les liens des notifications
     # export InfluxDB
     "influx_enabled": False,
@@ -75,7 +82,7 @@ DEFAULT_SETTINGS = {
 SETTING_RANGES = {
     "scan_interval": (30, 86400), "offline_after": (60, 30 * 86400),
     "heartbeat_retention_days": (1, 3650), "event_retention_days": (1, 3650), "session_days": (1, 365), "random_mac_purge_days": (1, 3650),
-    "syslog_port": (1, 65535), "mqtt_port": (1, 65535), "backup_keep": (0, 365), "influx_interval": (10, 86400),
+    "syslog_port": (1, 65535), "mqtt_port": (1, 65535), "backup_keep": (0, 365), "backup_copy_keep": (1, 365), "influx_interval": (10, 86400),
 }
 
 
@@ -98,4 +105,4 @@ def normalize_setting(key: str, value):
 
 
 # paramètres jamais renvoyés au navigateur
-SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password")
+SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password")

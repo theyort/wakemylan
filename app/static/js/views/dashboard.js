@@ -4,7 +4,7 @@ const VIEW_KEY = 'wolw-dash-monitors';           // présentation des moniteurs,
 const savedView = () => { try { return localStorage.getItem(VIEW_KEY) === 'groups' ? 'groups' : 'list'; } catch (e) { return 'list'; } };
 
 export default {
-  data: () => ({ wol24: { sent: 0, woke: 0 }, monView: savedView(), closed: {} }),
+  data: () => ({ wol24: { sent: 0, woke: 0 }, backupAlert: false, monView: savedView(), closed: {} }),
   computed: {
     devices() { return Object.values(store.devices); },
     online() { return this.devices.filter(d => d.online).length; },
@@ -25,7 +25,7 @@ export default {
     scan() { return store.scan; },
   },
   async mounted() {
-    try { this.wol24 = (await api('/dashboard')).wol_24h; } catch (e) { /* ignoré */ }
+    try { const r = await api('/dashboard'); this.wol24 = r.wol_24h; this.backupAlert = !!r.backup_alert; } catch (e) { /* ignoré */ }
   },
   methods: {
     statusOf, ago, pct, ms, deviceLabel, can,
@@ -52,6 +52,8 @@ export default {
       </div>
     </div>
     <div v-if="scan && scan.error" class="error-box" style="margin-bottom:16px">{{ scan.error }}</div>
+    <div v-if="backupAlert" class="error-box" style="margin-bottom:16px">Les sauvegardes ne sont plus copiées hors de la carte SD depuis plusieurs jours.
+      <router-link to="/settings" style="color:inherit;text-decoration:underline">Vérifier les paramètres →</router-link></div>
 
     <div class="grid stats">
       <router-link to="/devices" class="card stat"><div class="label">Appareils en ligne</div>

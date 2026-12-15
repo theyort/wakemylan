@@ -26,6 +26,8 @@ WakeMyLAN utilise les bibliothèques suivantes, qui restent soumises à leur pro
 | python-tds | MIT |
 | PyMongo | Apache-2.0 |
 | pg8000 | BSD-3-Clause |
+| smbprotocol, pyspnego | MIT |
+| cryptography | Apache-2.0 ou BSD-3-Clause |
 
 ## Données
 

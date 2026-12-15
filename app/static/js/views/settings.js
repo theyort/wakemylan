@@ -4,7 +4,7 @@ import { LANGS, currentLang, rememberLang } from '../i18n.js';
 export default {
   data: () => ({ s: null, interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
-                 backups: [], withSecrets: false, importResult: null, importError: '', importing: false }),
+                 backups: [], copy: null, copyTesting: false, copyResult: null, withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
     this.loadMfa();
     if (!can('admin')) return;
@@ -15,10 +15,15 @@ export default {
         api('/settings/influx/status').catch(() => this.influx),
         api('/settings/mqtt/status').catch(() => this.mqtt),
         api('/settings/syslog/status').catch(() => this.syslog)]);
+      this.loadCopy();
     }, 10000);
     try { await this.load(); } catch (e) { this.error = e.message; }
   },
   beforeUnmount() { clearInterval(this.timer); },
+  computed: {
+    usbMounted() { return (this.copy?.volumes || []).filter(v => v.mounted); },
+    usbWaiting() { return (this.copy?.volumes || []).filter(v => !v.mounted); },
+  },
   methods: {
     duration, ago, can,
     async load() {
@@ -26,6 +31,24 @@ export default {
       this.s = r.values; this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
       this.sys = await api('/system');
       this.backups = (await api('/backup/list')).backups;
+      await this.loadCopy();
+    },
+    // copie des sauvegardes hors de la carte SD
+    async loadCopy() { this.copy = await api('/backup/copy').catch(() => this.copy); },
+    async testCopy() {
+      this.copyTesting = true; this.copyResult = null;
+      try {
+        const r = await api('/backup/copy/test', { method: 'POST', body: this.s });
+        this.copyResult = { ok: true, text: `Écriture réussie dans ${r.target} (${r.ms} ms).` };
+      } catch (e) { this.copyResult = { ok: false, text: e.message }; }
+      this.copyTesting = false;
+    },
+    async runCopy() {
+      try {
+        await api('/backup/copy/run', { method: 'POST' });
+        toast('Copie des sauvegardes lancée');
+        setTimeout(() => this.loadCopy(), 2500);
+      } catch (e) { toast(e.message, 'down'); }
     },
     // téléchargement d'un fichier servi par l'API (la session est dans le cookie)
     async download(path) {
@@ -415,6 +438,64 @@ export default {
           <div style="margin-top:10px"><button type="button" class="btn" @click="download('/backup/database')">⇩ Télécharger la base maintenant</button></div>
           <div v-if="backups.length" class="muted small" style="margin-top:10px">Copies présentes :
             <span v-for="b in backups" :key="b.name" class="mono"> {{ b.name }} ({{ size(b.size) }}) ·</span></div>
+        </div>
+        <div>
+          <h3>Copie automatique hors de la carte SD</h3>
+          <p class="muted small" style="margin:4px 0 10px">Si la carte tombe en panne, les sauvegardes qu'elle contient sont perdues aussi. Chaque
+            sauvegarde quotidienne peut être recopiée ailleurs ; les copies manquées (NAS éteint, clé retirée) sont rattrapées automatiquement.</p>
+          <div class="chips" style="margin-bottom:12px">
+            <button type="button" class="chip" :class="{ active: !s.backup_copy_mode }" @click="s.backup_copy_mode = ''; copyResult = null">Désactivée</button>
+            <button type="button" class="chip" :class="{ active: s.backup_copy_mode === 'smb' }" @click="s.backup_copy_mode = 'smb'; copyResult = null">Partage réseau</button>
+            <button type="button" class="chip" :class="{ active: s.backup_copy_mode === 'usb' }" @click="s.backup_copy_mode = 'usb'; copyResult = null">Clé USB</button>
+          </div>
+          <div v-if="s.backup_copy_mode" class="form">
+            <div v-if="s.backup_copy_mode === 'smb'" class="form-grid">
+              <label class="field"><span>Partage</span>
+                <input type="text" class="mono" v-model.trim="s.backup_smb_path" placeholder="//192.168.1.20/sauvegardes">
+                <span class="hint">NAS, Windows ou Samba (SMB 2 ou 3) : //serveur/partage, suivi si besoin d'un dossier.</span></label>
+              <label class="field"><span>Utilisateur</span>
+                <input type="text" v-model.trim="s.backup_smb_username" autocomplete="off"></label>
+              <label class="field"><span>Mot de passe</span>
+                <input type="password" v-model="s.backup_smb_password" autocomplete="new-password"
+                  :placeholder="secrets.backup_smb_password ? '•••••••• (enregistré, laisser vide pour le garder)' : ''"></label>
+            </div>
+            <div v-else>
+              <label v-for="v in usbMounted" :key="v.path" class="check"><input type="radio" name="usb-vol" :value="v.path" v-model="s.backup_usb_path">
+                <span><b v-if="v.label" v-text="v.label"></b> <span class="mono" v-text="v.path"></span>
+                <span class="muted small"> — {{ size(v.free) }} libres</span>
+                <span v-if="!v.writable" class="badge down">écriture impossible</span></span></label>
+              <label v-if="s.backup_usb_path && copy && !usbMounted.some(v => v.path === s.backup_usb_path)" class="check">
+                <input type="radio" name="usb-vol" :value="s.backup_usb_path" v-model="s.backup_usb_path">
+                <span><span class="mono" v-text="s.backup_usb_path"></span> <span class="badge down">absente</span></span></label>
+              <div v-if="copy && (!usbMounted.length || usbMounted.some(v => !v.writable))" class="note" style="margin-top:8px">
+                <b v-if="usbWaiting.length">Clé détectée, mais pas encore montée :</b><b v-else-if="!usbMounted.length">Aucune clé USB détectée.</b>
+                <span v-for="v in usbWaiting" :key="v.dev" class="mono" v-text="' ' + v.label"></span>
+                <div style="margin-top:6px">Branchez la clé, puis lancez une seule fois sur le serveur, depuis le dossier de WakeMyLAN (la clé n'est pas formatée) :</div>
+                <div class="cmd-row"><code>sudo bash deploy/cle-usb.sh</code></div>
+                <div class="muted small">Avec Docker, activez aussi la ligne « /mnt » du fichier docker-compose.yml.</div>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field"><span>Copies conservées à cet emplacement</span>
+                <input type="number" v-model.number="s.backup_copy_keep" min="1" max="365"></label>
+            </div>
+            <p class="note">⚠ Ces copies contiennent toute la base (comptes, jetons, mots de passe de connexion) : réservez l'accès à cet emplacement.
+              <template v-if="copy">Elles sont rangées dans le dossier <code v-text="copy.folder"></code>.</template></p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn primary" @click="save">Enregistrer</button>
+            <template v-if="s.backup_copy_mode">
+              <button type="button" class="btn" @click="testCopy" :disabled="copyTesting">{{ copyTesting ? 'Test en cours…' : 'Tester l’écriture' }}</button>
+              <button v-if="copy && copy.enabled" type="button" class="btn" @click="runCopy" :disabled="copy.running">{{ copy.running ? 'Copie en cours…' : 'Copier maintenant' }}</button>
+            </template>
+            <span v-if="copyResult" :style="{ color: copyResult.ok ? 'var(--up)' : 'var(--down)' }">{{ copyResult.text }}</span>
+          </div>
+          <div v-if="error" class="error-box" style="margin-top:10px">{{ error }}</div>
+          <div v-if="copy && copy.enabled" class="note" style="margin-top:10px">
+            <div v-if="copy.error" style="color:var(--down)">Dernière tentative en échec : {{ copy.error }}</div>
+            <div v-if="copy.last_ok">Dernière copie réussie : {{ ago(copy.last_ok) }} · {{ copy.files.length }} sauvegarde(s) sur place</div>
+            <div v-else-if="!copy.error">Aucune copie effectuée pour l'instant.</div>
+          </div>
         </div>
       </div>
     </fieldset>

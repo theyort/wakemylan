@@ -28,6 +28,7 @@ from .discovery import DEVICE_COLS, device_row, discovery, purge_random_macs, ra
 from .events import hub
 from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
+from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
 from .netutil import list_interfaces, normalize_mac
@@ -205,7 +206,7 @@ def _where(scope: Scope, col: str, values) -> tuple[str, tuple]:
 
 
 @api.get("/dashboard")
-async def dashboard(scope: Scope = Depends(get_scope)):
+async def dashboard(scope: Scope = Depends(get_scope), user=Depends(require_user)):
     wd, pd = _where(scope, "id", scope.devices)
     d = await db.one(f"SELECT COUNT(*) AS total, SUM(online) AS online, SUM(known=0) AS new FROM devices WHERE {wd}", pd)
     wm, pm = _where(scope, "id", scope.monitors)
@@ -220,7 +221,8 @@ async def dashboard(scope: Scope = Depends(get_scope)):
         "SELECT e.id, e.device_id, e.ts, e.type, e.detail, COALESCE(d.name, d.hostname, d.ip, d.mac) AS label "
         f"FROM device_events e JOIN devices d ON d.id = e.device_id WHERE {we} ORDER BY e.ts DESC LIMIT 30", pe)
     nz = lambda r: {k: (v or 0) for k, v in r.items()}
-    return {"devices": nz(d), "monitors": nz(m), "wol_24h": nz(w), "events": events, "scan": discovery.status()}
+    return {"devices": nz(d), "monitors": nz(m), "wol_24h": nz(w), "events": events, "scan": discovery.status(),
+            "backup_alert": user["role"] == "admin" and offsite.alert()}
 
 
 @api.get("/system", dependencies=[Depends(require_admin)])
@@ -852,6 +854,20 @@ def _clean_settings(values: dict) -> dict:
         except (TypeError, ValueError, OverflowError) as e:
             raise HTTPException(400, f"Valeur invalide pour {k}" if str(e) == k else f"Valeur invalide : {e}")
         clean[k] = v
+    if "backup_copy_mode" in clean and clean["backup_copy_mode"] not in ("", *TARGETS):
+        raise HTTPException(400, "Emplacement de copie des sauvegardes invalide")
+    for k in ("backup_smb_path", "backup_smb_username", "backup_usb_path"):
+        if k in clean:
+            clean[k] = clean[k].strip()
+    # le mot de passe enregistré n'est jamais envoyé à un autre serveur que celui pour lequel il a été saisi
+    if clean.get("backup_smb_path") and db.setting("backup_smb_password") and "backup_smb_password" not in clean:
+        def server(path):
+            try:
+                return parse_smb(path)[:2]
+            except CopyError:
+                return None
+        if server(clean["backup_smb_path"]) != server(db.setting("backup_smb_path")):
+            raise HTTPException(400, "Le serveur de partage a changé : saisissez de nouveau son mot de passe")
     if clean.get("influx_version", "2") not in ("1", "2"):
         raise HTTPException(400, "Version d'InfluxDB invalide")
     url = clean.get("influx_url", "")
@@ -873,6 +889,13 @@ async def put_settings(values: dict, request: Request):
         raise HTTPException(400, "Le délai hors ligne doit être d'au moins 60 s")
     if not 0 <= clean.get("backup_keep", 7) <= 365:
         raise HTTPException(400, "Le nombre de sauvegardes conservées doit être entre 0 et 365")
+    if clean.get("backup_copy_mode"):
+        try:
+            offsite.target(offsite.config(clean))
+        except CopyError as e:
+            raise HTTPException(400, str(e))
+        if clean.get("backup_keep", db.setting("backup_keep")) < 1:
+            raise HTTPException(400, "La copie des sauvegardes demande au moins une sauvegarde quotidienne conservée")
     if "notify_lang" in clean and clean["notify_lang"] not in i18n.LANGS:
         raise HTTPException(400, "Langue non prise en charge")
     for k in ("mqtt_base_topic", "mqtt_discovery_prefix"):
@@ -909,6 +932,8 @@ async def put_settings(values: dict, request: Request):
     influx.reconfigured()
     if any(k.startswith("mqtt_") or k in ("notify_lang", "public_url") for k in changed):
         mqtt.reconfigured()                          # reconnexion seulement si un réglage utile a changé
+    if any(k.startswith(("backup_copy_", "backup_smb_", "backup_usb_")) for k in changed):
+        offsite.kick(force=True)
     if any(k.startswith("syslog_") for k in changed):
         log_center.syslog.reconfigured()
     if changed:
@@ -1663,6 +1688,29 @@ async def backup_import(data: dict, request: Request):
 @api.get("/backup/list", dependencies=[Depends(require_admin)])
 async def backup_list():
     return {"backups": backup.list_backups(), "keep": db.setting("backup_keep")}
+
+
+@api.get("/backup/copy", dependencies=[Depends(require_admin)])
+async def backup_copy_status():
+    """État de la copie hors de la carte SD, et clés USB détectées."""
+    return {**offsite.status(), "volumes": await asyncio.to_thread(usb_volumes)}
+
+
+@api.post("/backup/copy/test", dependencies=[Depends(require_admin)])
+async def backup_copy_test(values: dict):
+    """Essai d'écriture avec la configuration saisie (même non enregistrée)."""
+    try:
+        return await offsite.test(_clean_settings(values))
+    except CopyError as e:
+        raise HTTPException(400, str(e))
+
+
+@api.post("/backup/copy/run", dependencies=[Depends(require_admin)])
+async def backup_copy_run():
+    if not db.setting("backup_copy_mode"):
+        raise HTTPException(400, "Choisissez un emplacement : partage réseau ou clé USB")
+    offsite.kick(force=True)
+    return {"ok": True}
 
 
 @api.get("/backup/database", dependencies=[Depends(require_admin)])

@@ -147,6 +147,9 @@
  "Accepter un certificat auto-signé": [
   "settings.js"
  ],
+ "Accès refusé : ce compte n'a pas le droit d'écrire dans ce dossier": [
+  "offsite.py"
+ ],
  "Accès restreint attribué à": [
   "groups.js"
  ],
@@ -392,6 +395,12 @@
  "Aucune cible (appareil sans adresse IP)": [
   "monitors.py"
  ],
+ "Aucune clé USB détectée.": [
+  "settings.js"
+ ],
+ "Aucune copie effectuée pour l'instant.": [
+  "settings.js"
+ ],
  "Aucune interface réseau active trouvée": [
   "netutil.py"
  ],
@@ -454,6 +463,9 @@
  "Autre couleur…": [
   "groups.js"
  ],
+ "Avec Docker, activez aussi la ligne « /mnt » du fichier docker-compose.yml.": [
+  "settings.js"
+ ],
  "Avertissement": [
   "logs.js",
   "settings.js"
@@ -497,6 +509,9 @@
  ],
  "Brancher les {0} appareils non placés sur {1} ?": [
   "map.js"
+ ],
+ "Branchez la clé, puis lancez une seule fois sur le serveur, depuis le dossier de WakeMyLAN (la clé n'est pas formatée) :": [
+  "settings.js"
  ],
  "Branché sur": [
   "devices.js"
@@ -563,6 +578,9 @@
  "Certificat TLS invalide": [
   "checks.py"
  ],
+ "Ces copies sont sur la même carte SD que la base : pour les protéger d'une panne de la carte, activez leur copie automatique vers un partage réseau ou une clé USB (Paramètres, section Sauvegarde).": [
+  "help.js"
+ ],
  "Cet appareil n'est pas surveillé.": [
   "devices.js"
  ],
@@ -626,8 +644,15 @@
  "Choisissez au moins un moniteur (ou « tous les moniteurs »)": [
   "api.py"
  ],
+ "Choisissez la clé USB à utiliser": [
+  "offsite.py"
+ ],
  "Choisissez un autre appareil pour la permutation": [
   "api.py"
+ ],
+ "Choisissez un emplacement : partage réseau ou clé USB": [
+  "api.py",
+  "offsite.py"
  ],
  "Cible": [
   "monitors.js"
@@ -640,6 +665,18 @@
  ],
  "Clé API CallMeBot": [
   "notifications.js"
+ ],
+ "Clé USB": [
+  "settings.js"
+ ],
+ "Clé USB absente ou non montée : {0}": [
+  "offsite.py"
+ ],
+ "Clé USB retirée ou illisible pendant la copie": [
+  "offsite.py"
+ ],
+ "Clé détectée, mais pas encore montée :": [
+  "settings.js"
  ],
  "Clé utilisateur": [
   "notifications.js"
@@ -682,6 +719,15 @@
  ],
  "Composants tiers": [
   "about.js"
+ ],
+ "Compte désactivé sur le serveur de partage": [
+  "offsite.py"
+ ],
+ "Compte refusé par le serveur de partage (restriction de connexion)": [
+  "offsite.py"
+ ],
+ "Compte verrouillé sur le serveur de partage": [
+  "offsite.py"
  ],
  "Comptes et sécurité": [
   "help.js"
@@ -768,16 +814,37 @@
   "influx.py",
   "store.js"
  ],
+ "Copie automatique hors de la carte SD": [
+  "settings.js"
+ ],
  "Copie complète (historique et comptes compris), restaurable en remplaçant": [
+  "settings.js"
+ ],
+ "Copie des sauvegardes lancée": [
+  "settings.js"
+ ],
+ "Copie en cours…": [
   "settings.js"
  ],
  "Copie impossible ici : utilisez « Télécharger »": [
   "mfa.js"
  ],
+ "Copie incomplète sur le partage réseau": [
+  "offsite.py"
+ ],
+ "Copie interrompue": [
+  "offsite.py"
+ ],
  "Copier": [
   "mfa.js",
   "monitors.js",
   "statuspages.js"
+ ],
+ "Copier maintenant": [
+  "settings.js"
+ ],
+ "Copies conservées à cet emplacement": [
+  "settings.js"
  ],
  "Copies présentes :": [
   "settings.js"
@@ -875,6 +942,12 @@
  ],
  "Dernière connexion": [
   "mqtt.py"
+ ],
+ "Dernière copie réussie : {0} · {1} sauvegarde(s) sur place": [
+  "settings.js"
+ ],
+ "Dernière tentative en échec : {0}": [
+  "settings.js"
  ],
  "Dernières données affichées ci-dessous.": [
   "status.js"
@@ -981,6 +1054,9 @@
   "checks.py",
   "monitors.py"
  ],
+ "Délai dépassé : l'emplacement de copie ne répond plus": [
+  "offsite.py"
+ ],
  "Délai dépassé en contactant {0}": [
   "influx.py"
  ],
@@ -1016,6 +1092,9 @@
  "Désactiver": [
   "settings.js"
  ],
+ "Désactivée": [
+  "settings.js"
+ ],
  "ERROR": [
   "logs.js",
   "logs.py"
@@ -1031,6 +1110,12 @@
  ],
  "Effacer le token enregistré": [
   "settings.js"
+ ],
+ "Elles sont rangées dans le dossier": [
+  "settings.js"
+ ],
+ "Emplacement de copie des sauvegardes invalide": [
+  "api.py"
  ],
  "En attente": [
   "components.js",
@@ -1143,8 +1228,14 @@
  "Erreur HTTP : {0}": [
   "checks.py"
  ],
+ "Erreur de la clé USB : {0}": [
+  "offsite.py"
+ ],
  "Erreur de scan : {0}": [
   "discovery.py"
+ ],
+ "Erreur du partage réseau : {0}": [
+  "offsite.py"
  ],
  "Erreur interne : {0}": [
   "monitors.py"
@@ -1197,6 +1288,9 @@
  ],
  "Facultatif pour InfluxDB 3.": [
   "settings.js"
+ ],
+ "Failed to connect": [
+  "offsite.py"
  ],
  "Fait partie du groupe (facultatif)": [
   "monitors.js"
@@ -1655,6 +1749,9 @@
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
   "notify.py"
  ],
+ "La copie des sauvegardes demande au moins une sauvegarde quotidienne conservée": [
+  "api.py"
+ ],
  "La destination a changé (serveur, compte, numéro ou adresse) : ressaisissez le jeton ou le mot de passe": [
   "notify.py"
  ],
@@ -1752,6 +1849,9 @@
  "Le serveur NTP n'est pas synchronisé (strate 0)": [
   "probes.py"
  ],
+ "Le serveur de partage a changé : saisissez de nouveau son mot de passe": [
+  "api.py"
+ ],
  "Le serveur répond mais refuse cette machine : {0}": [
   "probes.py"
  ],
@@ -1786,6 +1886,9 @@
   "auth.js",
   "settings.js",
   "users.js"
+ ],
+ "Les sauvegardes ne sont plus copiées hors de la carte SD depuis plusieurs jours.": [
+  "dashboard.js"
  ],
  "Les seuils de membres doivent être entre 0 et 1000": [
   "checks.py"
@@ -2094,6 +2197,9 @@
  "Mot de passe actuel incorrect": [
   "api.py"
  ],
+ "Mot de passe expiré sur le serveur de partage": [
+  "offsite.py"
+ ],
  "Mot de passe incorrect": [
   "api.py"
  ],
@@ -2118,6 +2224,9 @@
  ],
  "NAS": [
   "diagram.js"
+ ],
+ "NAS, Windows ou Samba (SMB 2 ou 3) : //serveur/partage, suivi si besoin d'un dossier.": [
+  "settings.js"
  ],
  "NOAUTH": [
   "probes.py"
@@ -2161,6 +2270,15 @@
  ],
  "Nom d'hôte": [
   "devices.js"
+ ],
+ "Nom d'utilisateur ou mot de passe refusé par le serveur de partage": [
+  "offsite.py"
+ ],
+ "Nom de partage ou de dossier invalide": [
+  "offsite.py"
+ ],
+ "Nom ou adresse du serveur de partage invalide": [
+  "offsite.py"
  ],
  "Nom public — moniteur :": [
   "statuspages.js"
@@ -2412,6 +2530,18 @@
  "Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.": [
   "settings.js"
  ],
+ "Partage": [
+  "settings.js"
+ ],
+ "Partage introuvable sur le serveur": [
+  "offsite.py"
+ ],
+ "Partage réseau": [
+  "settings.js"
+ ],
+ "Partage réseau attendu sous la forme //serveur/partage/dossier": [
+  "offsite.py"
+ ],
  "Partiel": [
   "components.js",
   "monitors.js",
@@ -2491,6 +2621,12 @@
  ],
  "Plages ou liste : 200-299, 301, 401…": [
   "monitors.js"
+ ],
+ "Plus de place sur la clé USB": [
+  "offsite.py"
+ ],
+ "Plus de place sur le partage réseau": [
+  "offsite.py"
  ],
  "PolyForm Noncommercial 1.0.0 ↗": [
   "about.js"
@@ -2686,6 +2822,9 @@
  ],
  "Renseignez l'adresse du serveur Syslog": [
   "logs.py"
+ ],
+ "Renseignez le nom d'utilisateur du partage réseau": [
+  "offsite.py"
  ],
  "Replier": [
   "dashboard.js",
@@ -2941,6 +3080,9 @@
  "Serveur SQL Server {0}.{1}.{2} répond": [
   "probes.py"
  ],
+ "Serveur de partage injoignable : {0} (port {1})": [
+  "offsite.py"
+ ],
  "Serveur injoignable : nouvel essai dans quelques secondes": [
   "app.js"
  ],
@@ -2974,6 +3116,9 @@
  ],
  "Seulement les machines du groupe": [
   "groups.js"
+ ],
+ "Si la carte tombe en panne, les sauvegardes qu'elle contient sont perdues aussi. Chaque sauvegarde quotidienne peut être recopiée ailleurs ; les copies manquées (NAS éteint, clé retirée) sont rattrapées automatiquement.": [
+  "settings.js"
  ],
  "Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».": [
   "monitors.js"
@@ -3155,6 +3300,9 @@
   "monitors.js"
  ],
  "Tester la connexion": [
+  "settings.js"
+ ],
+ "Tester l’écriture": [
   "settings.js"
  ],
  "Texte sélectionné : Ctrl+C pour le copier": [
@@ -3483,6 +3631,9 @@
  "Vérifier le certificat TLS": [
   "monitors.js",
   "settings.js"
+ ],
+ "Vérifier les paramètres →": [
+  "dashboard.js"
  ],
  "WARNING": [
   "logs.js",
@@ -4045,6 +4196,9 @@
  "session(s) ouverte(s)": [
   "users.js"
  ],
+ "sudo bash deploy/cle-usb.sh": [
+  "settings.js"
+ ],
  "suppression automatique": [
   "main.py"
  ],
@@ -4336,6 +4490,12 @@
  "Écoute passive du trafic ARP (détection instantanée entre deux scans)": [
   "settings.js"
  ],
+ "Écriture refusée sur la clé USB : relancez le script cle-usb.sh (voir l'aide ci-dessous)": [
+  "offsite.py"
+ ],
+ "Écriture réussie dans {0} ({1} ms).": [
+  "settings.js"
+ ],
  "État": [
   "devices.js",
   "mqtt.py"
@@ -4375,6 +4535,9 @@
  ],
  "écran de connexion si elle n": [
   "store.js"
+ ],
+ "écriture impossible": [
+  "settings.js"
  ],
  "état jusqu": [
   "components.js"
@@ -4497,6 +4660,9 @@
  ],
  "⚒ Maintenances": [
   "app.js"
+ ],
+ "⚠ Ces copies contiennent toute la base (comptes, jetons, mots de passe de connexion) : réservez l'accès à cet emplacement.": [
+  "settings.js"
  ],
  "⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée. Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.": [
   "monitors.js"

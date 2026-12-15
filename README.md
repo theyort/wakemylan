@@ -96,6 +96,27 @@ Le script crée l'environnement Python, télécharge la base des fabricants et i
      réseau), première connexion, « Nouveau » (appareil pas encore reconnu) et bouton « Réveiller » ;
    - les compteurs du réseau et un bouton « Scanner le réseau ».
 
+## Copie des sauvegardes hors de la carte SD
+
+La base est sauvegardée chaque jour dans `data/backups/`, donc sur la même carte. Dans **Paramètres →
+Sauvegarde → Copie automatique hors de la carte SD**, choisissez où recopier ces sauvegardes :
+
+- **Partage réseau** (NAS, Windows, Samba ; SMB 2 ou 3) : indiquez `//serveur/partage/dossier`, un
+  utilisateur et son mot de passe. Rien à installer ni à monter, y compris avec Docker.
+- **Clé USB** (exFAT, FAT32, NTFS ou ext4, jamais formatée par WakeMyLAN) : branchez-la, puis lancez une
+  seule fois `sudo bash deploy/cle-usb.sh`. Elle est montée sur `/mnt/wakemylan` à chaque branchement.
+  Avec Docker, copiez ce script sur l'hôte et activez la ligne `/mnt:/mnt:rslave` de
+  `docker-compose.yml`. Avant de retirer la clé : `sudo umount /mnt/wakemylan`.
+
+Chaque installation écrit dans son dossier `wakemylan-<nom de la machine>` : plusieurs peuvent partager le
+même emplacement. Les copies manquées sont rattrapées toutes les heures, et le tableau de bord prévient
+l'administrateur après trois jours d'échec. **Ces copies contiennent toute la base, secrets compris** :
+réservez l'accès à cet emplacement.
+
+**Restaurer** : arrêtez WakeMyLAN, remplacez `data/wakemylan.db` par la copie choisie (renommée), supprimez
+`data/wakemylan.db-wal` et `data/wakemylan.db-shm` s'ils existent, redonnez le fichier au compte du service
+(`chown`), puis redémarrez.
+
 ## Configuration
 
 Tout se règle dans l'interface. Variables d'environnement (facultatives) :

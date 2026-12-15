@@ -10,3 +10,4 @@ PyMySQL>=1.1
 python-tds>=1.15
 pymongo>=4.6
 pg8000>=1.30
+smbprotocol>=1.13

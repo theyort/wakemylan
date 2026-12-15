@@ -20,6 +20,8 @@ CapabilityBoundingSet=CAP_NET_RAW
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=@DIR@/data
+# clé USB des sauvegardes (deploy/cle-usb.sh, ou montage automatique du bureau) ; « - » : ignoré si absent
+ReadWritePaths=-/mnt -/media
 ProtectHome=read-only
 PrivateTmp=yes
 # durcissement : fichiers créés privés (la base contient des secrets), noyau et matériel inaccessibles

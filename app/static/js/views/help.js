@@ -89,6 +89,8 @@ export default {
       <h2>Sauvegarde</h2>
       <p>Une copie de la base est faite chaque jour. La configuration peut aussi être exportée puis importée (par exemple
         pour une nouvelle installation) depuis les paramètres.</p>
+      <p>Ces copies sont sur la même carte SD que la base : pour les protéger d'une panne de la carte, activez leur copie automatique
+        vers un partage réseau ou une clé USB (Paramètres, section Sauvegarde).</p>
     </div>
 
     <div class="card card-pad">

@@ -4,6 +4,19 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.17.0 — 15 décembre 2026
+- **Copie automatique des sauvegardes hors de la carte SD** (Paramètres → Sauvegarde), au choix :
+  - **partage réseau** SMB 2 / 3 (NAS, Windows, Samba), sans montage ni droits root, Docker compris ;
+  - **clé USB**, préparée une fois par `sudo bash deploy/cle-usb.sh` (jamais formatée). Rien n'est écrit
+    si elle est absente.
+- Copies manquées rattrapées toutes les heures, nombre de copies conservées réglable (30 par défaut),
+  boutons « Tester l'écriture » et « Copier maintenant », alerte sur le tableau de bord après 3 jours d'échec.
+- Un dossier par installation (`wakemylan-<machine>`) : plusieurs peuvent partager le même emplacement.
+- Les copies contiennent toute la base, secrets compris, et ne sont pas chiffrées : réservez l'accès à
+  l'emplacement choisi.
+- Installation sans Docker : relancer `install.sh` (nouvelle dépendance `smbprotocol`, accès du service à
+  `/mnt` et `/media`).
+
 ## 0.16.5 — 15 décembre 2026
 - **Home Assistant (MQTT) — machines plus complètes** : pour chaque machine exposée, nouvelles entités
   « Présent » (présence), « Adresse IP », « Adresse MAC », « Fabricant », « Dernière connexion »
