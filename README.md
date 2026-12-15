@@ -4,7 +4,7 @@
 
 Surveillance du réseau local, découverte des appareils en temps réel et réveil automatique
 (Wake-on-LAN) des machines qui ne répondent plus — avec une interface web complète.
-Pensé pour tourner sur un Raspberry Pi.
+Pensé pour tourner sur un Raspberry Pi, mais pas que.
 
 ## Fonctionnalités
 
@@ -52,7 +52,7 @@ Pensé pour tourner sur un Raspberry Pi.
 
 ```bash
 mkdir wakemylan && cd wakemylan
-curl -O https://raw.githubusercontent.com/theyort/wakemylan/main/docker-compose.yml   # ou copiez le fichier
+curl -O https://raw.githubusercontent.com/theyort/wakemylan/main/docker-compose.yml
 mkdir data && sudo chown 1000:1000 data       # dossier des données, à l'utilisateur du conteneur
 docker compose up -d
 ```
@@ -66,10 +66,6 @@ capacité `NET_RAW`, sous un **utilisateur dédié (uid/gid 1000), jamais en roo
 > **Mise à jour depuis la 0.14.2 ou avant** (le conteneur tournait alors en root) : avant
 > `docker compose up -d`, rendez le dossier des données à l'utilisateur du conteneur :
 > `sudo chown -R 1000:1000 data`. Sinon, WakeMyLAN s'arrête au démarrage avec ce même conseil.
-
-> Dépôt privé : l'image `ghcr.io/theyort/wakemylan` est privée elle aussi. Avant le premier
-> `docker compose pull`, connectez-vous : `docker login ghcr.io` avec votre nom GitHub et un jeton
-> (*Personal access token*) ayant le droit `read:packages`.
 
 ### Service systemd (sans Docker)
 
@@ -93,9 +89,6 @@ python3 --version        # 3.11 ou plus récent
 git clone https://github.com/theyort/wakemylan.git ~/wakemylan
 bash ~/wakemylan/deploy/install.sh
 ```
-
-Le dépôt est privé : `git clone` demande votre nom GitHub et, comme mot de passe, un jeton (*Personal
-access token*) ayant accès en lecture au dépôt.
 
 Le script crée l'environnement Python, télécharge la base des fabricants et installe le service
 `wakemylan` (durci, sans root, avec la seule capacité `CAP_NET_RAW`). Ouvrez ensuite
@@ -189,6 +182,11 @@ Exposé sur Internet, placez WakeMyLAN derrière un reverse proxy **HTTPS**, ren
 publique** (`https://…`) dans les paramètres et imposez la **MFA** aux administrateurs et opérateurs
 (Paramètres › Sécurité). Le cookie de session est alors marqué `Secure` ; il est toujours `HttpOnly`
 et `SameSite=Strict`.
+
+## Sécurité
+
+Conseils de déploiement et signalement d'une faille (en privé, pas dans une *issue* publique) :
+[SECURITY.md](SECURITY.md).
 
 ## Développement
 
