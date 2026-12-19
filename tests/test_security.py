@@ -135,6 +135,24 @@ def main_tests():
     lect, _ = login("essai", "mot-de-passe-2")
     check("lecteur : refusé", lect.post("/devices/ack", json={"ids": [9003]}).status_code == 403 and known() == [9001, 9002])
 
+    print("Clonage des moniteurs")
+    cfg_of = lambda i: json.loads(sql("SELECT config FROM monitors WHERE id=?", i)[0][0])   # noqa: E731
+    def clone(c, cfg=None, **kw):
+        return c.post("/monitors", json={**body, "name": "copie", "clone_of": mid, "config": {**keep, **(cfg or {})}, **kw})
+    r = clone(admin)
+    check("clone : mot de passe repris pour le même serveur", r.status_code == 200 and cfg_of(r.json()["id"])["password"] == "SECRET", r.text)
+    check("clone vers un autre serveur sans mot de passe : refusé", clone(admin, target="127.0.0.2").status_code == 400)
+    check("clone sur un autre port sans mot de passe : refusé", clone(admin, cfg={"port": 2}).status_code == 400)
+    check("clone sous un autre compte sans mot de passe : refusé", clone(admin, cfg={"username": "autre"}).status_code == 400)
+    check("opérateur : clone avec requête modifiée refusé", clone(op, cfg={"query": "DROP TABLE x"}).status_code == 400)
+    r = clone(admin, target="127.0.0.2", cfg={"password": "AUTRE"})
+    check("clone vers un autre serveur avec son mot de passe : accepté", r.status_code == 200 and cfg_of(r.json()["id"])["password"] == "AUTRE", r.text)
+    r = clone(lim)
+    check("opérateur limité : clone d'un moniteur hors de ses machines refusé", r.status_code in (400, 403, 404), r.text)
+    r = admin.post("/monitors", json={**body, "name": "copie", "clone_of": 999999, "config": keep})
+    check("clone d'un moniteur inexistant : refusé", r.status_code == 404, r.text)
+    check("original inchangé", cfg_of(mid)["password"] == "SECRET")
+
     print("MFA imposée aux sessions ouvertes")
     viewer, _ = login("lecteur", "mot-de-passe-2")
     uid = sql("SELECT id FROM users WHERE username='lecteur'")[0][0]

@@ -4,6 +4,16 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.20.0 — 19 décembre 2026
+- **Pause depuis l'édition d'un moniteur** : bouton « ⏸ Pause » / « ▶ Reprendre » dans l'en-tête du panneau
+  d'édition. La surveillance s'arrête ou reprend tout de suite, historique et réglages conservés, sans
+  enregistrer les autres modifications en cours.
+- **Cloner un moniteur** : bouton « ❐ Cloner » dans l'édition et sur la page du moniteur. Il ouvre un nouveau
+  moniteur avec les mêmes réglages (type, cible, fréquence, groupe, Wake-on-LAN, canaux de notification), nommé
+  « … (copie) », à ajuster avant d'enregistrer. Un mot de passe enregistré n'est repris que si la copie vise le
+  même serveur, le même port et le même compte ; sinon il faut le ressaisir. Une copie de Push HTTP reçoit son
+  propre lien secret, une copie de groupe part sans membres.
+
 ## 0.19.0 — 19 décembre 2026
 - **Plages horaires des notifications** : chaque canal peut n'envoyer qu'à certaines heures. Choix rapides
   combinables (24/7/365, semaine de travail, week-end, heures de bureau, hors heures de bureau, journée), outil

@@ -461,6 +461,7 @@ class MonitorIn(BaseModel):
     parent_id: int | None = None                 # groupe (service) dont ce moniteur fait partie
     members: list["MemberIn"] | None = None      # pour un groupe : ses moniteurs membres et leur importance
     group_required: bool = True                  # importance de ce moniteur dans son groupe
+    clone_of: int | None = None                  # création par clonage : moniteur dont reprendre les secrets
     interval: int = Field(60, ge=10, le=86400)
     retries: int = Field(2, ge=0, le=20)
     timeout: float = Field(30, ge=0.2, le=120)
@@ -530,7 +531,7 @@ class MonitorIn(BaseModel):
 
 
 def _monitor_data(body: MonitorIn) -> dict:
-    data = body.model_dump(exclude={"notifiers", "members"})
+    data = body.model_dump(exclude={"notifiers", "members", "clone_of"})
     data["group_required"] = int(body.group_required)
     if "group_required" not in body.model_fields_set:
         data.pop("group_required")
@@ -672,10 +673,41 @@ async def monitor(mid: int, scope: Scope = Depends(get_scope), user=Depends(requ
     return m
 
 
+async def _keep_secrets(src_id: int, body: MonitorIn, user):
+    """Mot de passe laissé vide : celui enregistré sur le moniteur `src_id` (le même, ou celui que l'on clone)
+    est repris, mais seulement si la sonde vise toujours le même serveur (sinon il serait envoyé à une
+    autre machine : à ressaisir)."""
+    old = await db.one("SELECT type, config, target, device_id FROM monitors WHERE id=?", (src_id,))
+    if not old or old["type"] != body.type:
+        return
+    prev = json.loads(old["config"] or "{}")
+    same_target = ((old["target"] or None) == (body.target or None) and old["device_id"] == body.device_id
+                   and prev.get("port") == body.config.get("port")
+                   and prev.get("username") == body.config.get("username"))
+    # opérateur : aucun réglage de la sonde ne change sans le mot de passe. Sinon il pourrait lancer ses
+    # propres requêtes avec un compte qu'il ne connaît pas, ou couper le chiffrement pour l'intercepter
+    try:
+        before = clean_check_config(body.type, prev)
+    except ValueError:
+        before = prev
+    same_config = all(before.get(k) == v for k, v in body.config.items() if k not in SECRET_CONFIG_KEYS)
+    for k in SECRET_CONFIG_KEYS:
+        if k in body.config and not body.config[k] and prev.get(k):
+            if not same_target:
+                raise HTTPException(400, "La cible de la sonde a changé : ressaisissez le mot de passe")
+            if not same_config and user["role"] != "admin":
+                raise HTTPException(400, "Les réglages de la sonde ont changé : ressaisissez le mot de passe")
+            body.config[k] = prev[k]
+
+
 @api.post("/monitors", dependencies=[Depends(require_operator)])
-async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope)):
+async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     _check_monitor_scope(body, scope)
     await _check_group_links(None, body)
+    if body.clone_of is not None:
+        # clonage : mêmes droits que pour lire le moniteur d'origine
+        await _scoped_monitor(body.clone_of, scope)
+        await _keep_secrets(body.clone_of, body, user)
     data = _monitor_data(body)
     data["created_at"] = time.time()
     if body.type == "push":
@@ -696,28 +728,7 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     _check_monitor_scope(body, scope)
     await _check_group_links(mid, body)
     old_parent = (await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,)))["parent_id"]
-    old = await db.one("SELECT type, config, target, device_id FROM monitors WHERE id=?", (mid,))
-    if old and old["type"] == body.type:
-        prev = json.loads(old["config"] or "{}")
-        # mot de passe laissé vide : celui enregistré est conservé, mais seulement si la sonde vise
-        # toujours le même serveur (sinon il serait envoyé à une autre machine : à ressaisir)
-        same_target = ((old["target"] or None) == (body.target or None) and old["device_id"] == body.device_id
-                       and prev.get("port") == body.config.get("port")
-                       and prev.get("username") == body.config.get("username"))
-        # opérateur : aucun réglage de la sonde ne change sans le mot de passe. Sinon il pourrait lancer ses
-        # propres requêtes avec un compte qu'il ne connaît pas, ou couper le chiffrement pour l'intercepter
-        try:
-            before = clean_check_config(body.type, prev)
-        except ValueError:
-            before = prev
-        same_config = all(before.get(k) == v for k, v in body.config.items() if k not in SECRET_CONFIG_KEYS)
-        for k in SECRET_CONFIG_KEYS:
-            if k in body.config and not body.config[k] and prev.get(k):
-                if not same_target:
-                    raise HTTPException(400, "La cible de la sonde a changé : ressaisissez le mot de passe")
-                if not same_config and user["role"] != "admin":
-                    raise HTTPException(400, "Les réglages de la sonde ont changé : ressaisissez le mot de passe")
-                body.config[k] = prev[k]
+    await _keep_secrets(mid, body, user)
     data = _monitor_data(body)
     data["status"] = -1
     if body.type == "push":

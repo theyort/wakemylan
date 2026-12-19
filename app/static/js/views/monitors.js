@@ -1,4 +1,5 @@
 import { api, store, can, statusOf, deviceLabel, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
+import { t } from '../i18n.js';
 
 // ======================================================================= liste
 export const MonitorsList = {
@@ -179,6 +180,7 @@ export const MonitorDetail = {
         <button v-if="m.wol_mac" class="btn" @click="wake"><i class="i-power"></i> Réveiller</button>
         <button class="btn" @click="toggle">{{ m.enabled ? '⏸ Pause' : '▶ Reprendre' }}</button>
         <router-link :to="'/monitors/' + id + '/edit'" class="btn">✎ Modifier</router-link>
+        <router-link :to="{ path: '/monitors/new', query: { clone: id } }" class="btn" title="Nouveau moniteur reprenant ces réglages">❐ Cloner</router-link>
         <button class="btn danger" @click="remove">Supprimer</button>
       </div>
     </div>
@@ -328,7 +330,7 @@ const EMPTY = {
 export const MonitorForm = {
   components: { PushHelp },
   props: ['id', 'embedded'],
-  data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false,
+  data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false, cloneOf: null, cloneName: '',
                  notifiers: [], DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
@@ -398,21 +400,28 @@ export const MonitorForm = {
   },
   async created() {
     if (can('operator')) api('/notifiers').then(n => { this.notifiers = n; }).catch(() => {});
-    if (this.id) {
+    const clone = !this.id && this.$route.query.clone ? Number(this.$route.query.clone) : null;
+    if (this.id || clone) {
       let m;
-      try { m = await api(`/monitors/${this.id}`); } catch (e) { this.error = e.message; return; }
+      try { m = await api(`/monitors/${this.id || clone}`); } catch (e) { this.error = e.message; return; }
       this.loading = true;
       Object.keys(EMPTY).forEach(k => { this.f[k] = m[k] ?? EMPTY[k]; });
+      if (clone) {
+        // copie : mêmes réglages, nouveau nom ; un groupe cloné part sans membres (ils restent dans l'original)
+        this.cloneOf = clone; this.cloneName = m.name;
+        this.f.name = t('{0} (copie)').replace('{0}', m.name);   // nom enregistré : dans la langue de l'utilisateur
+        m.members = [];
+      }
       this.f.config = { ...(CONFIG_DEFAULTS[m.type] || {}), ...(m.config || {}) };
       this.f.enabled = !!m.enabled; this.f.wol_enabled = !!m.wol_enabled; this.f.group_required = m.group_required !== 0;
       this.f.members = (m.members || []).map(x => ({ ...x }));
-      this.pushToken = m.push_token || null;
+      this.pushToken = clone ? null : (m.push_token || null);
       this.thresholdsTouched = true;
       this.mode = m.device_id ? 'device' : 'manual';
       this.useWindow = !!m.wol_window_start;
       await this.$nextTick();            // observateurs passés : les saisies suivantes sont traitées normalement
       this.loading = false;
-      this.snap = this.snapshot();
+      this.snap = clone ? '' : this.snapshot();      // copie pas encore enregistrée : confirmation avant de la quitter
       return;
     } else if (this.$route.query.device) {
       const d = store.devices[Number(this.$route.query.device)];
@@ -429,6 +438,19 @@ export const MonitorForm = {
   methods: {
     deviceLabel, can, statusOf,
     snapshot() { return JSON.stringify([this.f, this.mode, this.useWindow]); },
+    // pause / reprise immédiate, sans enregistrer les autres modifications en cours
+    async togglePause() {
+      try {
+        const m = await api(`/monitors/${this.id}/toggle`, { method: 'POST' });
+        store.monitors[m.id] = m;
+        const wasDirty = this.dirty;
+        this.f.enabled = !!m.enabled;
+        if (!wasDirty) this.snap = this.snapshot();
+        else { const s = JSON.parse(this.snap); s[0].enabled = this.f.enabled; this.snap = JSON.stringify(s); }
+        toast(m.enabled ? `${m.name} : surveillance reprise` : `${m.name} : en pause`, 'up');
+      } catch (e) { toast(e.message, 'down'); }
+    },
+    clone() { this.$router.push({ path: '/monitors/new', query: { clone: this.id } }); },
     async remove() {
       if (!confirm(`Supprimer le moniteur « ${this.f.name} » et son historique ?`)) return;
       try {
@@ -467,6 +489,7 @@ export const MonitorForm = {
     async save() {
       this.error = ''; this.saving = true;
       const body = { ...this.f };
+      if (this.cloneOf) body.clone_of = this.cloneOf;      // le serveur reprend le mot de passe enregistré
       if (this.restricted) { delete body.parent_id; delete body.group_required; }   // appartenance gérée par un administrateur
       if (this.isGroup) { body.target = null; body.wol_enabled = false; } else delete body.members;
       if (!this.deviceCapable) body.device_id = null;
@@ -489,12 +512,22 @@ export const MonitorForm = {
   template: `
   <form class="form mon-editor" @submit.prevent="save">
     <div class="page-head">
-      <h2>{{ id ? 'Modifier le moniteur' : 'Nouveau moniteur' }}</h2>
+      <h2>{{ id ? 'Modifier le moniteur' : cloneOf ? 'Cloner le moniteur' : 'Nouveau moniteur' }}</h2>
+      <span v-if="id && !store.monitors[id]?.enabled && snap !== null" class="badge">en pause</span>
       <div class="actions">
+        <template v-if="id && snap !== null">
+          <button type="button" class="btn sm" @click="togglePause"
+                  :title="store.monitors[id]?.enabled ? 'Arrêter la surveillance (historique et réglages conservés)' : 'Relancer la surveillance'">
+            {{ store.monitors[id]?.enabled ? '⏸ Pause' : '▶ Reprendre' }}</button>
+          <button type="button" class="btn sm" @click="clone" title="Nouveau moniteur reprenant ces réglages">❐ Cloner</button>
+        </template>
         <router-link v-if="id" :to="'/monitors/' + id" class="btn sm" title="Graphiques, historique et réveils">Historique →</router-link>
         <router-link to="/monitors" class="btn sm ghost icon" title="Fermer">✕</router-link>
       </div>
     </div>
+
+    <p v-if="cloneOf" class="note" style="margin:0">Copie de « {{ cloneName }} » : modifiez ce qui doit changer (nom, cible…),
+      puis enregistrez. L'original n'est pas modifié.</p>
 
     <fieldset>
       <legend>Cible</legend>

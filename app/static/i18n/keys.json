@@ -355,6 +355,9 @@
  "Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à reporter sur la machine (curl pour Linux, PowerShell pour Windows).": [
   "monitors.js"
  ],
+ "Arrêter la surveillance (historique et réglages conservés)": [
+  "monitors.js"
+ ],
  "Associé": [
   "omada.py"
  ],
@@ -720,6 +723,9 @@
  "Client Secret": [
   "settings.js"
  ],
+ "Cloner le moniteur": [
+  "monitors.js"
+ ],
  "Clé :": [
   "mfa.js"
  ],
@@ -895,6 +901,9 @@
  ],
  "Copie complète (historique et comptes compris), restaurable en remplaçant": [
   "settings.js"
+ ],
+ "Copie de « {0} » : modifiez ce qui doit changer (nom, cible…), puis enregistrez. L'original n'est pas modifié.": [
+  "monitors.js"
  ],
  "Copie des sauvegardes lancée": [
   "settings.js"
@@ -2461,6 +2470,9 @@
  "Nouveau moniteur": [
   "monitors.js"
  ],
+ "Nouveau moniteur reprenant ces réglages": [
+  "monitors.js"
+ ],
  "Nouveau mot de passe": [
   "users.js"
  ],
@@ -2981,6 +2993,9 @@
  ],
  "Relancer la résolution des noms": [
   "settings.js"
+ ],
+ "Relancer la surveillance": [
+  "monitors.js"
  ],
  "Renseignez l'URL d'InfluxDB": [
   "api.py"
@@ -4653,6 +4668,9 @@
  "{0} (avant de renoncer jusqu'au prochain retour en ligne)": [
   "monitors.js"
  ],
+ "{0} (copie)": [
+  "monitors.js"
+ ],
  "{0} (fabricant inconnu)": [
   "extra"
  ],
@@ -4662,6 +4680,9 @@
  "{0} : de nouveau en ligne": [
   "extra"
  ],
+ "{0} : en pause": [
+  "monitors.js"
+ ],
  "{0} : fonctionne partiellement": [
   "extra"
  ],
@@ -4670,6 +4691,9 @@
  ],
  "{0} : réponse inattendue ({1})": [
   "probes.py"
+ ],
+ "{0} : surveillance reprise": [
+  "monitors.js"
  ],
  "{0} : tentatives WoL épuisées, la machine ne se réveille pas": [
   "store.js"
@@ -5054,6 +5078,9 @@
  ],
  "✓ Tout marquer connu": [
   "devices.js"
+ ],
+ "❐ Cloner": [
+  "monitors.js"
  ],
  "⤢ Ajuster": [
   "diagram.js"
