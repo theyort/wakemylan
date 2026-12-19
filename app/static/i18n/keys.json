@@ -53,7 +53,8 @@
   "monitors.js"
  ],
  "+ Ajouter": [
-  "dashboard.js"
+  "dashboard.js",
+  "schedule-editor.js"
  ],
  "+ Nouveau canal": [
   "notifications.js"
@@ -466,6 +467,9 @@
  "Aucune page de statut.": [
   "statuspages.js"
  ],
+ "Aucune plage horaire sélectionnée : le canal n'enverrait jamais rien": [
+  "notify.py"
+ ],
  "Aucune réponse ARP ({0})": [
   "monitors.py"
  ],
@@ -661,6 +665,9 @@
  "Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la ligne pointillée (délai maximal), le moniteur passe hors ligne.": [
   "monitors.js"
  ],
+ "Chaque canal peut n'envoyer qu'à certaines heures : semaine de travail, week-end, heures de bureau, ou une grille par jour et par demi-heure.": [
+  "help.js"
+ ],
  "Chaque code de secours ne fonctionne qu'une seule fois.": [
   "auth.js"
  ],
@@ -733,6 +740,12 @@
  ],
  "Clé utilisateur": [
   "notifications.js"
+ ],
+ "Cocher / décocher ce jour": [
+  "schedule-editor.js"
+ ],
+ "Cocher / décocher cette heure": [
+  "schedule-editor.js"
  ],
  "Code de l'application d'authentification": [
   "auth.js"
@@ -1037,7 +1050,8 @@
   "i18n.py"
  ],
  "Dim": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "Discord": [
   "notifications.js",
@@ -1511,6 +1525,9 @@
  "Heure attendue au format HH:MM": [
   "api.py"
  ],
+ "Heures de bureau": [
+  "schedule-editor.js"
+ ],
  "Heures de début et de fin attendues au format HH:MM": [
   "api.py"
  ],
@@ -1536,6 +1553,12 @@
  ],
  "Home Assistant (MQTT)": [
   "settings.js"
+ ],
+ "Hors des cases cochées, les alertes ne sont pas envoyées sur ce canal (heure du serveur).": [
+  "schedule-editor.js"
+ ],
+ "Hors heures de bureau": [
+  "schedule-editor.js"
  ],
  "Hors ligne": [
   "components.js",
@@ -1752,13 +1775,17 @@
   "notify.py"
  ],
  "Jeu": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "Journal": [
   "logs.js"
  ],
  "Journal des réveils": [
   "wol.js"
+ ],
+ "Journée": [
+  "schedule-editor.js"
  ],
  "L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.": [
   "monitors.js"
@@ -1977,6 +2004,9 @@
   "settings.js",
   "users.js"
  ],
+ "Les notifications partent à toute heure, tous les jours.": [
+  "schedule-editor.js"
+ ],
  "Les réglages de la sonde ont changé : ressaisissez le mot de passe": [
   "api.py"
  ],
@@ -2032,7 +2062,8 @@
   "main.py"
  ],
  "Lun": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01": [
   "diagram.js"
@@ -2159,7 +2190,8 @@
   "help.js"
  ],
  "Mar": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "MariaDB / MySQL": [
   "monitors.js",
@@ -2190,7 +2222,8 @@
   "monitors.js"
  ],
  "Mer": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "Message de test WakeMyLAN": [
   "logs.py"
@@ -2704,6 +2737,9 @@
  "Personnaliser la page": [
   "statuspages.js"
  ],
+ "Personnalisé": [
+  "schedule-editor.js"
+ ],
  "Perturbations sur certains services": [
   "status.js"
  ],
@@ -2730,8 +2766,17 @@
  "Plage horaire": [
   "monitors.js"
  ],
+ "Plage horaire invalide": [
+  "notify.py"
+ ],
+ "Plages horaires d'envoi": [
+  "notifications.js"
+ ],
  "Plages ou liste : 200-299, 301, 401…": [
   "monitors.js"
+ ],
+ "Plages personnalisées": [
+  "schedule-editor.js"
  ],
  "Plus de place sur la clé USB": [
   "offsite.py"
@@ -3129,7 +3174,8 @@
   "mfa.js"
  ],
  "Sam": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "Sans effet": [
   "devices.js",
@@ -3183,6 +3229,9 @@
  ],
  "Se déconnecter": [
   "mfa.js"
+ ],
+ "Semaine de travail": [
+  "schedule-editor.js"
  ],
  "Sert aussi aux noms des entités Home Assistant.": [
   "settings.js"
@@ -3469,6 +3518,9 @@
  "Topologie": [
   "map.js"
  ],
+ "Toujours": [
+  "schedule-editor.js"
+ ],
  "Tous": [
   "devices.js"
  ],
@@ -3511,6 +3563,9 @@
  "Tout désélectionner": [
   "devices.js",
   "map.js"
+ ],
+ "Tout effacer": [
+  "schedule-editor.js"
  ],
  "Tout sélectionner": [
   "map.js"
@@ -3691,7 +3746,8 @@
   "auth.js"
  ],
  "Ven": [
-  "maintenances.js"
+  "maintenances.js",
+  "schedule-editor.js"
  ],
  "Version": [
   "about.js",
@@ -3829,6 +3885,9 @@
  "Webhook": [
   "notifications.js",
   "notify.py"
+ ],
+ "Week-end": [
+  "schedule-editor.js"
  ],
  "WhatsApp": [
   "notifications.js",
@@ -3987,6 +4046,9 @@
  ],
  "data:image/svg+xml;charset=utf-8,": [
   "diagram.js"
+ ],
+ "de": [
+  "schedule-editor.js"
  ],
  "de nouveau en ligne": [
   "store.js"
@@ -4261,6 +4323,12 @@
  "lundi": [
   "extra"
  ],
+ "lundi → vendredi, 8 h → 18 h": [
+  "schedule-editor.js"
+ ],
+ "lundi → vendredi, toute la journée": [
+  "schedule-editor.js"
+ ],
  "machines de vos groupes uniquement": [
   "settings.js"
  ],
@@ -4408,6 +4476,9 @@
  "samedi": [
   "extra"
  ],
+ "samedi et dimanche, toute la journée": [
+  "schedule-editor.js"
+ ],
  "sans compte": [
   "statuspages.js"
  ],
@@ -4431,6 +4502,9 @@
  ],
  "site « {0} » introuvable": [
   "omada.py"
+ ],
+ "soirs, nuits et week-ends": [
+  "schedule-editor.js"
  ],
  "sources": [
   "logs.js"
@@ -4465,6 +4539,9 @@
  ],
  "tous les appareils": [
   "notifications.js"
+ ],
+ "tous les jours, 7 h → 22 h (pas la nuit)": [
+  "schedule-editor.js"
  ],
  "tous les moniteurs": [
   "maintenances.js",
@@ -4648,6 +4725,9 @@
  ],
  "{0} entités publiées · {1} commande(s) reçue(s)": [
   "settings.js"
+ ],
+ "{0} h par semaine · cliquez ou glissez sur la grille, cliquez un jour ou une heure pour tout le jour ou toute l'heure": [
+  "schedule-editor.js"
  ],
  "{0} h {1} min": [
   "store.js"
@@ -4898,6 +4978,9 @@
  ],
  "⇩ Télécharger la base maintenant": [
   "settings.js"
+ ],
+ "− Retirer": [
+  "schedule-editor.js"
  ],
  "≡ Journal": [
   "app.js"

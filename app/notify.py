@@ -8,6 +8,9 @@
 
 Les événements liés à un moniteur ne partent que vers les canaux associés à ce moniteur
 ou marqués « tous les moniteurs ».
+
+Plages horaires : chaque canal peut n'envoyer qu'à certaines heures (grille de 7 jours × 48 demi-heures,
+heure locale du serveur). Hors plage, l'événement n'est pas envoyé sur ce canal.
 """
 import asyncio
 import html
@@ -287,6 +290,46 @@ async def _send(ntype, cfg, title, message, priority, event, link):
         raise err
 
 
+# Plages horaires d'envoi ------------------------------------------------------
+SLOTS = 48                                     # demi-heures par jour
+SCHEDULE_PRESETS = ("always", "workweek", "weekend", "office", "offhours", "daytime", "custom")
+
+
+def clean_schedule(value) -> str | None:
+    """Valide la plage horaire reçue du navigateur. None = 24 h/24, 7 j/7 (aucune restriction).
+    Format : {"preset": nom du choix rapide, "grid": 7 chaînes (lundi → dimanche) de 48 « 0 » / « 1 »}."""
+    if value in (None, "", {}):
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("Plage horaire invalide")
+    preset = value.get("preset") or "custom"
+    grid = value.get("grid")
+    if not isinstance(preset, str) or not set(preset.split(",")) <= set(SCHEDULE_PRESETS):
+        raise ValueError("Plage horaire invalide")
+    if "always" in preset.split(","):
+        return None
+    if (not isinstance(grid, list) or len(grid) != 7
+            or not all(isinstance(d, str) and len(d) == SLOTS and set(d) <= {"0", "1"} for d in grid)):
+        raise ValueError("Plage horaire invalide")
+    if all(d == "1" * SLOTS for d in grid):
+        return None
+    if all(d == "0" * SLOTS for d in grid):
+        raise ValueError("Aucune plage horaire sélectionnée : le canal n'enverrait jamais rien")
+    return json.dumps({"preset": preset, "grid": grid})
+
+
+def in_schedule(schedule: str | None, ts: float | None = None) -> bool:
+    """Le canal peut-il envoyer maintenant ? (heure locale du serveur, demi-heure en cours)"""
+    if not schedule:
+        return True
+    try:
+        grid = json.loads(schedule)["grid"]
+        t = time.localtime(ts if ts is not None else time.time())
+        return grid[t.tm_wday][t.tm_hour * 2 + t.tm_min // 30] == "1"
+    except Exception:
+        return True                            # plage illisible : mieux vaut prévenir que se taire
+
+
 def link_for(path: str) -> str | None:
     base = (db.setting("public_url") or "").rstrip("/")
     return f"{base}/#{path}" if base else None
@@ -317,6 +360,11 @@ async def _dispatch(event, title, message, priority, monitor_id, link):
     except Exception:
         log.exception("Lecture des canaux de notification impossible")
         return
+    now = time.time()
+    skipped = [n["name"] for n in targets if not in_schedule(n.get("schedule"), now)]
+    if skipped:
+        log.info("Notification non envoyée hors plage horaire : %s", ", ".join(skipped))
+        targets = [n for n in targets if in_schedule(n.get("schedule"), now)]
     lang = db.setting("notify_lang") or "fr"
     title, message = i18n.tx(title, lang), i18n.tx(message, lang)
     # canaux en parallèle : un service lent ou en panne ne retarde pas les autres

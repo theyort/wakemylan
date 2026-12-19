@@ -31,7 +31,8 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
 - **Maintenances planifiées**, **pages de statut publiques** (lien secret), **carte du réseau**
   (topologie par glisser-déposer).
 - **Notifications** : ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
-  (signal-cli-rest-api) et webhook ; **Home Assistant** par MQTT (auto-découverte) ; export
+  (signal-cli-rest-api) et webhook, chacun avec ses plages horaires (semaine de travail, week-end, heures de
+  bureau ou grille à la demi-heure) ; **Home Assistant** par MQTT (auto-découverte) ; export
   **InfluxDB**.
 - **Comptes et rôles** (administrateur, opérateur, lecteur), périmètre par groupes de machines,
   **vérification en deux étapes** (TOTP), interface en **5 langues** (fr, en, de, it, es).

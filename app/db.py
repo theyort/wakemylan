@@ -230,6 +230,8 @@ MIGRATIONS = [
     ("status_page_monitors", "show_chart", "INTEGER NOT NULL DEFAULT 0", None),
     # Push HTTP : 1 = battement réellement reçu (et non échec constaté faute de battement)
     ("heartbeats", "received", "INTEGER", None),
+    # canaux de notification : plages horaires d'envoi (JSON, vide = 24 h/24, 7 j/7)
+    ("notifiers", "schedule", "TEXT", None),
 ]
 
 

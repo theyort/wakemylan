@@ -4,6 +4,14 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.19.0 — 19 décembre 2026
+- **Plages horaires des notifications** : chaque canal peut n'envoyer qu'à certaines heures. Choix rapides
+  combinables (24/7/365, semaine de travail, week-end, heures de bureau, hors heures de bureau, journée), outil
+  « jours + plage horaire » (de … à …, y compris à cheval sur minuit) et grille de la semaine à la demi-heure, à
+  cocher en cliquant ou en glissant (clic sur un jour ou une heure pour toute la ligne ou toute la colonne).
+  Hors plage, l'alerte n'est pas envoyée sur ce canal (heure du serveur) ; le bouton « Envoyer un test » ignore
+  les plages. Les plages sont incluses dans l'export de la configuration.
+
 ## 0.18.0 — 19 décembre 2026
 - **Présence Wi-Fi par le contrôleur Omada** : nouveau type de moniteur « Présence Wi-Fi (Omada) ». La présence
   d'un appareil est lue dans la liste des clients d'un contrôleur TP-Link Omada (Open API), sans lui envoyer aucun

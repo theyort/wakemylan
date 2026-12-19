@@ -74,6 +74,8 @@ export default {
         (ntfy, Pushover, Gotify), des messageries (Telegram, Discord, WhatsApp, Signal) ou un webhook. Home Assistant
         reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le
         journal. Ces intégrations se règlent dans les paramètres.</p>
+      <p>Chaque canal peut n'envoyer qu'à certaines heures : semaine de travail, week-end, heures de bureau, ou une grille
+        par jour et par demi-heure.</p>
       <div class="help-links"><router-link v-if="can('operator')" to="/notifications">→ Notifications</router-link>
         <router-link v-if="can('admin')" to="/settings?tab=integrations">→ Paramètres</router-link></div>
     </div>

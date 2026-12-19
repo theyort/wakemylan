@@ -17,7 +17,7 @@ from pathlib import Path
 from . import __version__
 from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
-from .notify import TYPES as NOTIFIER_TYPES
+from .notify import TYPES as NOTIFIER_TYPES, clean_schedule
 
 log = logging.getLogger(__name__)
 
@@ -75,7 +75,8 @@ async def export_config(include_secrets: bool = False) -> dict:
                     "members": sorted(mac_of[m["device_id"]] for m in members if m["group_id"] == g["id"])}
                    for g in groups],
         "notifiers": [{"name": n["name"], "type": n["type"], "config": notifier_cfg(n),
-                       **{k: n[k] for k in NOTIFIER_FLAGS}} for n in notifiers],
+                       **{k: n[k] for k in NOTIFIER_FLAGS},
+                       "schedule": json.loads(n["schedule"]) if n["schedule"] else None} for n in notifiers],
         "monitors": [{"name": m["name"], **{k: m[k] for k in MONITOR_FIELDS},
                       "config": monitor_cfg(m),
                       "device_mac": mac_of.get(m["device_id"]),
@@ -250,6 +251,10 @@ async def _import(data: dict, checked: dict) -> dict:
             for k in NOTIFIER_TYPES[n["type"]]["secrets"]:
                 cfg[k] = cfg.get(k) or prev.get(k, "")
         values = {"config": json.dumps(cfg), **{k: int(bool(n.get(k))) for k in NOTIFIER_FLAGS}}
+        try:
+            values["schedule"] = clean_schedule(n.get("schedule"))
+        except ValueError:
+            values["schedule"] = None          # plage illisible : 24 h/24 plutôt que plus aucune alerte
         missing = [k for k in NOTIFIER_TYPES[n["type"]]["required"] if not cfg.get(k)]
         if missing:
             values["enabled"] = 0

@@ -1,4 +1,5 @@
 import { api, can, ago, toast } from '../store.js';
+import ScheduleEditor, { scheduleLabel } from '../components/schedule-editor.js';
 
 // services classés par catégorie (même ordre dans le choix du service et dans la liste des canaux)
 const CATEGORIES = [
@@ -20,9 +21,10 @@ const DEFAULTS = {
 };
 const blank = (type = 'ntfy') => ({
   id: null, name: '', type, config: { ...DEFAULTS[type] }, enabled: true, all_monitors: true,
-  on_monitor: true, on_wol: true, on_new_device: false, secrets_set: {},
+  on_monitor: true, on_wol: true, on_new_device: false, schedule: null, secrets_set: {},
 });
 export default {
+  components: { ScheduleEditor },
   data: () => ({ list: [], f: null, error: '', busy: false, testing: false, CATEGORIES, LABELS }),
   created() { this.load(); },
   computed: {
@@ -33,7 +35,7 @@ export default {
     },
   },
   methods: {
-    ago, can,
+    ago, can, scheduleLabel,
     // service choisi par l'utilisateur (et non à l'ouverture d'un autre canal) : configuration par défaut
     setType(t) {
       if (this.f.type === t) return;
@@ -49,8 +51,8 @@ export default {
                  secrets_set: secrets_set || {} };
     },
     body() {
-      const { id, name, type, config, enabled, all_monitors, on_monitor, on_wol, on_new_device } = this.f;
-      return { id, name, type, config, enabled, all_monitors, on_monitor, on_wol, on_new_device };
+      const { id, name, type, config, enabled, all_monitors, on_monitor, on_wol, on_new_device, schedule } = this.f;
+      return { id, name, type, config, enabled, all_monitors, on_monitor, on_wol, on_new_device, schedule };
     },
     async save() {
       this.error = ''; this.busy = true;
@@ -85,7 +87,7 @@ export default {
     <div class="page-head"><h1>Notifications</h1>
       <div class="actions" v-if="can('admin')"><button class="btn primary" @click="edit(null)">+ Nouveau canal</button></div></div>
 
-    <div class="grid" :class="{ 'two-col': f }">
+    <div class="grid" :class="f ? ['two-col', 'notif-split'] : []">
       <div class="card">
         <div v-if="!list.length" class="empty">Aucun canal de notification.<br>
           Ajoutez une application de notification (ntfy, Pushover, Gotify), une messagerie (Telegram, Discord,
@@ -98,7 +100,8 @@ export default {
               <div class="t">{{ n.name }} <span class="badge" v-text="LABELS[n.type] || n.type"></span>
                 <span v-if="!n.enabled" class="badge">désactivé</span></div>
               <div class="s">{{ events(n) }} ·
-                {{ n.all_monitors ? 'tous les moniteurs' : (n.monitors.length + ' moniteur(s)') }}
+                {{ n.all_monitors ? 'tous les moniteurs' : (n.monitors.length + ' moniteur(s)') }} ·
+                <span :class="{ 'sched-badge': n.schedule }">🕒 {{ scheduleLabel(n.schedule) }}</span>
                 <template v-if="n.last_sent"> · dernier envoi {{ ago(n.last_sent) }}</template></div>
               <div v-if="n.last_error" class="s" style="color:var(--down)">{{ n.last_error }}</div>
             </div>
@@ -233,6 +236,11 @@ export default {
               <span class="muted small">(sinon, à cocher dans chaque moniteur)</span></label>
             <label class="check"><input type="checkbox" v-model="f.enabled"> Canal actif</label>
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Plages horaires d'envoi</legend>
+          <schedule-editor :key="f.id || 'new'" v-model="f.schedule"></schedule-editor>
         </fieldset>
 
         <div v-if="error" class="error-box">{{ error }}</div>

@@ -1383,3 +1383,28 @@ Sessions	Sessions	Sitzungen	Sessioni	Sesiones
 Votre propre vérification en deux étapes se règle dans	Your own two-step verification is set up in	Ihre eigene Zwei-Faktor-Prüfung wird eingerichtet unter	La tua verifica in due passaggi si configura in	Tu propia verificación en dos pasos se configura en
 → Mon compte	→ My account	→ Mein Konto	→ Il mio account	→ Mi cuenta
 ● Modifications non enregistrées	● Unsaved changes	● Nicht gespeicherte Änderungen	● Modifiche non salvate	● Cambios sin guardar
+Aucune plage horaire sélectionnée : le canal n'enverrait jamais rien	No time slot selected: the channel would never send anything	Kein Zeitfenster ausgewählt: Der Kanal würde nie etwas senden	Nessuna fascia oraria selezionata: il canale non invierebbe mai nulla	Ninguna franja horaria seleccionada: el canal nunca enviaría nada
+Cocher / décocher ce jour	Check / uncheck this day	Diesen Tag an-/abwählen	Seleziona / deseleziona questo giorno	Marcar / desmarcar este día
+Cocher / décocher cette heure	Check / uncheck this hour	Diese Stunde an-/abwählen	Seleziona / deseleziona quest'ora	Marcar / desmarcar esta hora
+Heures de bureau	Office hours	Bürozeiten	Orario d'ufficio	Horario de oficina
+Hors des cases cochées, les alertes ne sont pas envoyées sur ce canal (heure du serveur).	Outside the checked boxes, alerts are not sent on this channel (server time).	Außerhalb der markierten Felder werden auf diesem Kanal keine Warnungen gesendet (Serverzeit).	Al di fuori delle caselle selezionate, gli avvisi non vengono inviati su questo canale (ora del server).	Fuera de las casillas marcadas, las alertas no se envían por este canal (hora del servidor).
+Hors heures de bureau	Outside office hours	Außerhalb der Bürozeiten	Fuori orario d'ufficio	Fuera del horario de oficina
+Journée	Daytime	Tagsüber	Giorno	Día
+Les notifications partent à toute heure, tous les jours.	Notifications are sent at any time, every day.	Benachrichtigungen werden jederzeit gesendet, jeden Tag.	Le notifiche vengono inviate a qualsiasi ora, tutti i giorni.	Las notificaciones se envían a cualquier hora, todos los días.
+Personnalisé	Custom	Benutzerdefiniert	Personalizzato	Personalizado
+Plage horaire invalide	Invalid time slot	Ungültiges Zeitfenster	Fascia oraria non valida	Franja horaria no válida
+Plages horaires d'envoi	Sending hours	Sendezeiten	Orari di invio	Horario de envío
+Plages personnalisées	Custom hours	Benutzerdefinierte Zeiten	Orari personalizzati	Horario personalizado
+Semaine de travail	Work week	Arbeitswoche	Settimana lavorativa	Semana laboral
+Toujours	Always	Immer	Sempre	Siempre
+Tout effacer	Clear all	Alles löschen	Cancella tutto	Borrar todo
+Week-end	Weekend	Wochenende	Fine settimana	Fin de semana
+de	from	von	da	de
+lundi → vendredi, 8 h → 18 h	Monday → Friday, 8 am → 6 pm	Montag → Freitag, 8 → 18 Uhr	lunedì → venerdì, 8 → 18	lunes → viernes, 8 h → 18 h
+lundi → vendredi, toute la journée	Monday → Friday, all day	Montag → Freitag, ganztägig	lunedì → venerdì, tutto il giorno	lunes → viernes, todo el día
+samedi et dimanche, toute la journée	Saturday and Sunday, all day	Samstag und Sonntag, ganztägig	sabato e domenica, tutto il giorno	sábado y domingo, todo el día
+soirs, nuits et week-ends	evenings, nights and weekends	abends, nachts und am Wochenende	sere, notti e fine settimana	tardes, noches y fines de semana
+tous les jours, 7 h → 22 h (pas la nuit)	every day, 7 am → 10 pm (not at night)	jeden Tag, 7 → 22 Uhr (nicht nachts)	tutti i giorni, 7 → 22 (non di notte)	todos los días, 7 h → 22 h (no de noche)
+{0} h par semaine · cliquez ou glissez sur la grille, cliquez un jour ou une heure pour tout le jour ou toute l'heure	{0} h per week · click or drag on the grid, click a day or an hour to toggle the whole day or hour	{0} h pro Woche · auf das Raster klicken oder ziehen, einen Tag oder eine Stunde anklicken für den ganzen Tag bzw. die ganze Stunde	{0} h a settimana · clicca o trascina sulla griglia, clicca un giorno o un'ora per l'intero giorno o l'intera ora	{0} h por semana · haga clic o arrastre en la cuadrícula, haga clic en un día o una hora para todo el día o toda la hora
+− Retirer	− Remove	− Entfernen	− Rimuovi	− Quitar
+Chaque canal peut n'envoyer qu'à certaines heures : semaine de travail, week-end, heures de bureau, ou une grille par jour et par demi-heure.	Each channel can send only at certain times: work week, weekend, office hours, or a grid by day and half-hour.	Jeder Kanal kann nur zu bestimmten Zeiten senden: Arbeitswoche, Wochenende, Bürozeiten oder ein Raster nach Tag und halber Stunde.	Ogni canale può inviare solo in certi orari: settimana lavorativa, fine settimana, orario d'ufficio o una griglia per giorno e mezz'ora.	Cada canal puede enviar solo a ciertas horas: semana laboral, fin de semana, horario de oficina o una cuadrícula por día y media hora.

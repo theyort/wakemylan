@@ -27,7 +27,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   verification.
 - **Scheduled maintenance**, **public status pages** (secret link), **network map** (drag-and-drop topology).
 - **Notifications**: ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
-  (signal-cli-rest-api) and webhook; **Home Assistant** over MQTT (auto-discovery); **InfluxDB** export.
+  (signal-cli-rest-api) and webhook, each with its own sending hours (work week, weekend, office hours or a
+  half-hour grid); **Home Assistant** over MQTT (auto-discovery); **InfluxDB** export.
 - **Accounts and roles** (administrator, operator, viewer), access limited to groups of machines,
   **two-step verification** (TOTP), interface in **5 languages** (English, French, German, Italian, Spanish).
 - **Backup**: configuration export / import, daily database copy, automatic copy to a network share or a USB

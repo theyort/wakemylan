@@ -1288,11 +1288,13 @@ class NotifierIn(BaseModel):
     on_monitor: bool = True
     on_wol: bool = True
     on_new_device: bool = False
+    schedule: dict | None = None             # plages horaires d'envoi (None = 24 h/24, 7 j/7)
 
 
 def _notifier_public(n: dict) -> dict:
     n = dict(n)
     n["config"] = notify.public_config(n["type"], json.loads(n["config"] or "{}"))
+    n["schedule"] = json.loads(n["schedule"]) if n.get("schedule") else None
     n["monitors"] = n.get("monitors", [])
     return n
 
@@ -1307,10 +1309,12 @@ async def _notifier_body(body: NotifierIn, nid: int | None = None) -> dict:
             prev = json.loads(row["config"] or "{}")
     try:
         cfg = notify.clean_config(body.type, body.config, prev)
+        schedule = notify.clean_schedule(body.schedule)
     except ValueError as e:
         raise HTTPException(400, str(e))
     data = body.model_dump()
     data["config"] = json.dumps(cfg)
+    data["schedule"] = schedule
     for k in ("enabled", "all_monitors", "on_monitor", "on_wol", "on_new_device"):
         data[k] = int(data[k])
     return data
