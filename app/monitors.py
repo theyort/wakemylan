@@ -9,7 +9,7 @@ from icmplib import async_ping
 
 from . import maintenance, notify
 from .checks import SERVICE_TYPES, check_dns, check_http, check_tcp, clean_config
-from . import probes
+from . import omada, probes
 from .db import db
 from .discovery import discovery
 from .events import hub
@@ -23,6 +23,7 @@ DOWN, UP, PENDING, MAINTENANCE, PARTIAL, UNKNOWN = 0, 1, 2, 3, 4, -1
 MONITOR_TYPES = {
     "ping": "Ping (ICMP)",
     "arp": "Présence ARP (fonctionne même si le ping est bloqué)",
+    "omada": "Présence Wi-Fi (contrôleur Omada, sans contacter l'appareil)",
     "http": "HTTP(S)",
     "tcp": "Port TCP",
     "dns": "Résolution DNS",
@@ -40,7 +41,7 @@ MONITOR_TYPES = {
     "pop": "POP3",
 }
 # types qui peuvent viser un appareil découvert (son IP courante)
-DEVICE_TYPES = ("ping", "arp", "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
+DEVICE_TYPES = ("ping", "arp", "omada", "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
                 "smtp", "imap", "pop")
 
 
@@ -126,6 +127,14 @@ async def run_check(m) -> tuple[bool, float | None, str]:
 
 
 async def _run_check(m) -> tuple[bool, float | None, str]:
+    if m["type"] == "omada":                     # par l'adresse MAC : rien n'est envoyé à l'appareil
+        mac = m["target"]
+        if m["device_id"]:
+            d = await db.one("SELECT mac FROM devices WHERE id=?", (m["device_id"],))
+            mac = d["mac"] if d else None
+        if not mac:
+            return False, None, "Aucune adresse MAC"
+        return await omada.check(mac)
     target = await resolve_target(m)
     if not target:
         return False, None, "Aucune cible (appareil sans adresse IP)"

@@ -19,6 +19,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
 - **Monitors** (in the spirit of Uptime Kuma): ping, ARP presence, TCP port, HTTP(S) (status codes, keyword,
   TLS), DNS, HTTP push (heartbeat sent by the machine); MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB and
   Redis databases; SMTP, IMAP, POP3, MQTT and NTP services; 24 h / 7 d / 30 d availability, charts.
+- **Wi-Fi presence without waking the device**: the presence of cameras and battery-powered devices is read
+  from a **TP-Link Omada** controller (Open API), without sending them a single packet.
 - **Groups (services)**: required or optional members, thresholds, *online / partial / down* states. For
   example, "Internet" = 5 websites, down only if none of them responds.
 - **Wake-on-LAN watchdog**: wake a machine after N failures, with cooldown, maximum attempts, time window and
@@ -152,7 +154,7 @@ bash ~/wakemylan/deploy/install.sh
 ## Home Assistant
 
 1. In Home Assistant, the **MQTT** integration must be configured (for example with the Mosquitto add-on).
-2. In WakeMyLAN, open **Settings → Home Assistant (MQTT)**, enter the same broker and enable the integration.
+2. In WakeMyLAN, open **Settings → Integrations → Home Assistant (MQTT)**, enter the same broker and enable the integration.
 3. The **WakeMyLAN** device appears automatically, with:
    - one device per monitor: connectivity, state (online / partial / down…), response time, wake button;
    - the exposed machines (favourites by default): presence (`device_tracker` and a presence sensor), IP

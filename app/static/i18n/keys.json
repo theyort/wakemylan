@@ -46,6 +46,9 @@
  "(sinon, à cocher dans chaque moniteur)": [
   "notifications.js"
  ],
+ "(à laisser décoché si le contrôleur utilise son certificat auto-signé)": [
+  "settings.js"
+ ],
  "*/{0} * * * * curl -fsS -m 10 --retry 3 \"{1}\" > /dev/null 2>&1": [
   "monitors.js"
  ],
@@ -80,8 +83,14 @@
  "+33698765432, group.…": [
   "notifications.js"
  ],
+ ", ajoutez une application en mode": [
+  "settings.js"
+ ],
  ", elle est considérée hors ligne. Lien secret : ne le partagez pas.": [
   "monitors.js"
+ ],
+ ", les comptes dans": [
+  "settings.js"
  ],
  ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
   "statuspages.js"
@@ -89,7 +98,7 @@
  "- - - délai maximal : {0}": [
   "components.js"
  ],
- "0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.": [
+ "0 = sauvegarde automatique désactivée.": [
   "settings.js"
  ],
  "123456789 ou -100… ou @canal": [
@@ -135,6 +144,10 @@
   "checks.py",
   "monitors.js"
  ],
+ "API Omada : {0}": [
+  "api.py",
+  "omada.py"
+ ],
  "ARP": [
   "mqtt.py"
  ],
@@ -150,8 +163,14 @@
  "Abandonner les modifications non enregistrées ?": [
   "monitors.js"
  ],
+ "Absent du Wi-Fi": [
+  "omada.py"
+ ],
  "Accepter un certificat auto-signé": [
   "settings.js"
+ ],
+ "AccessToken=": [
+  "omada.py"
  ],
  "Accès refusé : ce compte n'a pas le droit d'écrire dans ce dossier": [
   "offsite.py"
@@ -206,6 +225,9 @@
  "Adresse MAC aléatoire (confidentialité)": [
   "devices.js"
  ],
+ "Adresse MAC invalide (ex. 00:00:5e:00:53:01)": [
+  "api.py"
+ ],
  "Adresse MAC invalide : {0}": [
   "netutil.py"
  ],
@@ -217,6 +239,9 @@
  ],
  "Adresse de webhook Discord invalide (https://discord.com/api/webhooks/…)": [
   "notify.py"
+ ],
+ "Adresse du contrôleur": [
+  "settings.js"
  ],
  "Adresse du webhook": [
   "notifications.js"
@@ -329,6 +354,12 @@
  "Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à reporter sur la machine (curl pour Linux, PowerShell pour Windows).": [
   "monitors.js"
  ],
+ "Associé": [
+  "omada.py"
+ ],
+ "Associé à {0}": [
+  "omada.py"
+ ],
  "Attention : vous allez perdre vos droits d'administrateur.": [
   "users.js"
  ],
@@ -336,6 +367,9 @@
   "groups.js"
  ],
  "Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.": [
+  "settings.js"
+ ],
+ "Au-delà, il faut se reconnecter.": [
   "settings.js"
  ],
  "Aucun appareil.": [
@@ -394,6 +428,9 @@
  "Aucune": [
   "monitors.js",
   "settings.js"
+ ],
+ "Aucune adresse MAC": [
+  "monitors.py"
  ],
  "Aucune adresse MAC configurée pour ce moniteur": [
   "api.py"
@@ -667,6 +704,15 @@
  "Clic droit : ne garder que celui-ci": [
   "logs.js"
  ],
+ "Client": [
+  "settings.js"
+ ],
+ "Client ID": [
+  "settings.js"
+ ],
+ "Client Secret": [
+  "settings.js"
+ ],
  "Clé :": [
   "mfa.js"
  ],
@@ -768,6 +814,9 @@
  "Connecté au broker MQTT": [
   "probes.py"
  ],
+ "Connecté en filaire": [
+  "omada.py"
+ ],
  "Connecté en tant que": [
   "settings.js"
  ],
@@ -796,6 +845,9 @@
  "Connexion réussie : {0} points écrits en {1} ms.": [
   "settings.js"
  ],
+ "Connexion réussie en {0} ms : {1} clients lus (API {2}), dont {3} connectés.": [
+  "settings.js"
+ ],
  "Connexion réussie en {0} ms.": [
   "settings.js"
  ],
@@ -819,7 +871,11 @@
  ],
  "Content-Type": [
   "influx.py",
+  "omada.py",
   "store.js"
+ ],
+ "Contrôleur Omada (présence Wi-Fi)": [
+  "settings.js"
  ],
  "Copie automatique hors de la carte SD": [
   "settings.js"
@@ -962,6 +1018,9 @@
  "Des appareils branchés sur l'un des deux sont hors de votre périmètre": [
   "api.py"
  ],
+ "Des paramètres ne sont pas enregistrés. Quitter quand même ?": [
+  "settings.js"
+ ],
  "Description (facultatif)": [
   "groups.js",
   "maintenances.js",
@@ -1039,6 +1098,9 @@
   "monitors.js",
   "wol.js"
  ],
+ "Déconnecté": [
+  "omada.py"
+ ],
  "Déconnexion": [
   "app.js"
  ],
@@ -1113,6 +1175,9 @@
   "settings.js"
  ],
  "Effacer le mot de passe enregistré": [
+  "settings.js"
+ ],
+ "Effacer le secret enregistré": [
   "settings.js"
  ],
  "Effacer le token enregistré": [
@@ -1343,6 +1408,7 @@
   "api.py",
   "checks.py",
   "monitors.js",
+  "omada.py",
   "store.js"
  ],
  "Glisser pour brancher ailleurs": [
@@ -1404,6 +1470,9 @@
  "Groupes de machines": [
   "groups.js"
  ],
+ "Général": [
+  "settings.js"
+ ],
  "Générer": [
   "settings.js"
  ],
@@ -1427,7 +1496,8 @@
   "logs.js"
  ],
  "HTTP {0}": [
-  "influx.py"
+  "influx.py",
+  "omada.py"
  ],
  "HTTP(S)": [
   "monitors.js",
@@ -1632,9 +1702,6 @@
  "Installation, mise à jour, configuration détaillée, Home Assistant et historique des versions : voir la documentation sur GitHub (accès au dépôt nécessaire).": [
   "help.js"
  ],
- "Interface": [
-  "settings.js"
- ],
  "Interface réseau": [
   "settings.js"
  ],
@@ -1655,7 +1722,8 @@
  ],
  "Intégrations": [
   "notifications.js",
-  "notify.py"
+  "notify.py",
+  "settings.js"
  ],
  "Invoke-RestMethod -Uri \"{0}\"": [
   "monitors.js"
@@ -1704,6 +1772,12 @@
  ],
  "L'administrateur l'impose pour votre rôle : configurez-la pour continuer.": [
   "mfa.js"
+ ],
+ "L'adresse MAC de l'appareil est recherchée parmi les clients du contrôleur.": [
+  "monitors.js"
+ ],
+ "L'adresse du contrôleur Omada doit commencer par https:// ou http://": [
+  "api.py"
  ],
  "L'adresse du serveur Gotify doit commencer par http:// ou https://": [
   "notify.py"
@@ -1817,6 +1891,9 @@
  "Le compte administrateur existe déjà": [
   "api.py"
  ],
+ "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application": [
+  "api.py"
+ ],
  "Le délai hors ligne doit être d'au moins 60 s": [
   "api.py"
  ],
@@ -1868,6 +1945,9 @@
  "Le sujet Telegram (thread) est un nombre": [
   "notify.py"
  ],
+ "Le type Présence Wi-Fi (Omada) lit la liste des clients d'un contrôleur TP-Link Omada, réglé dans les Paramètres : rien n'est envoyé à l'appareil. C'est le bon choix pour les caméras et objets sur batterie, qu'un ping réveille.": [
+  "help.js"
+ ],
  "Le type Push HTTP fonctionne à l'envers : c'est la machine (tâche planifiée, script de sauvegarde…) qui appelle régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.": [
   "help.js"
  ],
@@ -1877,7 +1957,10 @@
  "Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers des applications de notification (ntfy, Pushover, Gotify), des messageries (Telegram, Discord, WhatsApp, Signal) ou un webhook. Home Assistant reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le journal. Ces intégrations se règlent dans les paramètres.": [
   "help.js"
  ],
- "Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.": [
+ "Les canaux d'envoi (ntfy, Telegram, Discord…) se règlent dans le menu": [
+  "settings.js"
+ ],
+ "Les comptes concernés devront la configurer à leur prochaine connexion.": [
   "settings.js"
  ],
  "Les couleurs marquées d'un point sont déjà utilisées par un autre groupe.": [
@@ -1938,6 +2021,9 @@
  ],
  "Liste de moniteurs invalide": [
   "api.py"
+ ],
+ "Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n'est envoyé à l'appareil, qui n'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.": [
+  "monitors.js"
  ],
  "Longueur de la requête invalide": [
   "main.py"
@@ -2148,7 +2234,6 @@
  ],
  "Mon compte": [
   "app.js",
-  "help.js",
   "settings.js"
  ],
  "MongoDB": [
@@ -2296,6 +2381,9 @@
  "Nom à résoudre": [
   "monitors.js"
  ],
+ "Non connecté au contrôleur Omada": [
+  "omada.py"
+ ],
  "Non placés": [
   "map.js"
  ],
@@ -2317,7 +2405,8 @@
  "Notifications": [
   "app.js",
   "monitors.js",
-  "notifications.js"
+  "notifications.js",
+  "settings.js"
  ],
  "Notifications et intégrations": [
   "help.js"
@@ -2396,6 +2485,12 @@
  "Obligatoire : s'il est hors ligne, le groupe est en défaut. Facultatif : compté dans les seuils ci-dessous. Un moniteur n'appartient qu'à un seul groupe.": [
   "monitors.js"
  ],
+ "Obligatoire pour": [
+  "settings.js"
+ ],
+ "Omada": [
+  "mqtt.py"
+ ],
  "Opérateur": [
   "store.js"
  ],
@@ -2471,6 +2566,7 @@
   "mfa.js",
   "monitors.js",
   "notifications.js",
+  "omada.py",
   "settings.js",
   "statuspages.js",
   "users.js",
@@ -2525,7 +2621,6 @@
  ],
  "Paramètres": [
   "app.js",
-  "help.js",
   "settings.js"
  ],
  "Paramètres du salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL.": [
@@ -2536,6 +2631,12 @@
  ],
  "Paramètres facultatifs": [
   "monitors.js"
+ ],
+ "Paramètres globaux → Plateforme d'intégration → Open API": [
+  "settings.js"
+ ],
+ "Paramètres à jour": [
+  "settings.js"
  ],
  "Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.": [
   "settings.js"
@@ -2690,8 +2791,14 @@
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
  ],
+ "Pour les moniteurs « Présence Wi-Fi (Omada) » : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
+  "settings.js"
+ ],
  "Pour tous les moniteurs": [
   "notifications.js"
+ ],
+ "Pour un appareil que WakeMyLAN ne voit pas lui-même (autre réseau Wi-Fi, VLAN).": [
+  "monitors.js"
  ],
  "Pour un groupe organisé en sujets : identifiant du sujet.": [
   "notifications.js"
@@ -2734,6 +2841,12 @@
   "store.js"
  ],
  "Présence ARP (fonctionne même si le ping est bloqué)": [
+  "monitors.py"
+ ],
+ "Présence Wi-Fi (Omada)": [
+  "monitors.js"
+ ],
+ "Présence Wi-Fi (contrôleur Omada, sans contacter l'appareil)": [
   "monitors.py"
  ],
  "Présent": [
@@ -2899,7 +3012,8 @@
   "dashboard.js",
   "devices.js",
   "help.js",
-  "monitors.js"
+  "monitors.js",
+  "settings.js"
  ],
  "Résolution DNS": [
   "monitors.js",
@@ -2999,6 +3113,9 @@
   "checks.py",
   "monitors.js"
  ],
+ "SSID {0}": [
+  "omada.py"
+ ],
  "SSL / TLS": [
   "monitors.js"
  ],
@@ -3067,6 +3184,9 @@
  "Se déconnecter": [
   "mfa.js"
  ],
+ "Sert aussi aux noms des entités Home Assistant.": [
+  "settings.js"
+ ],
  "Sert à mettre un lien cliquable dans les notifications.": [
   "settings.js"
  ],
@@ -3112,6 +3232,9 @@
   "app.js",
   "store.js"
  ],
+ "Sessions": [
+  "settings.js"
+ ],
  "Seuil de membres invalide": [
   "checks.py"
  ],
@@ -3142,6 +3265,9 @@
  ],
  "Signaler un problème": [
   "monitors.js"
+ ],
+ "Site (facultatif)": [
+  "settings.js"
  ],
  "Socket ARP impossible sur {0} : {1}": [
   "discovery.py"
@@ -3531,6 +3657,7 @@
   "users.js"
  ],
  "Utilisateurs": [
+  "settings.js",
   "users.js"
  ],
  "Utilisateur{0}": [
@@ -3588,6 +3715,9 @@
  "Votre numéro WhatsApp": [
   "notifications.js"
  ],
+ "Votre propre vérification en deux étapes se règle dans": [
+  "settings.js"
+ ],
  "Vous ne pouvez pas supprimer votre propre compte": [
   "api.py"
  ],
@@ -3623,9 +3753,6 @@
  ],
  "Vérification en deux étapes obligatoire": [
   "mfa.js"
- ],
- "Vérification en deux étapes obligatoire pour": [
-  "settings.js"
  ],
  "Vérifie qu'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).": [
   "monitors.js"
@@ -3706,6 +3833,9 @@
  "WhatsApp": [
   "notifications.js",
   "notify.py"
+ ],
+ "Wi-Fi Omada": [
+  "store.js"
  ],
  "Windows": [
   "monitors.js"
@@ -3794,6 +3924,9 @@
  "authentifié": [
   "probes.py"
  ],
+ "avec un accès en lecture au site, puis reportez ici son identifiant et son secret.": [
+  "settings.js"
+ ],
  "bucket, base ou organisation introuvable (ou mauvaise version d'InfluxDB)": [
   "influx.py"
  ],
@@ -3833,6 +3966,12 @@
  "connexion refusée": [
   "checks.py",
   "probes.py"
+ ],
+ "contrôleur Omada non configuré (Paramètres)": [
+  "omada.py"
+ ],
+ "contrôleur injoignable ({0})": [
+  "omada.py"
  ],
  "créés": [
   "backup.py"
@@ -4050,6 +4189,12 @@
  "hors ligne : {0}": [
   "extra"
  ],
+ "identifiant du contrôleur introuvable": [
+  "omada.py"
+ ],
+ "identifiant du contrôleur introuvable ({0})": [
+  "omada.py"
+ ],
  "il n": [
   "status-common.js"
  ],
@@ -4095,11 +4240,23 @@
  "jamais en défaut à cause des facultatifs": [
   "store.js"
  ],
+ "jeton refusé": [
+  "omada.py"
+ ],
+ "jeton refusé, vérifiez l'identifiant et le secret ({0})": [
+  "omada.py"
+ ],
  "jeudi": [
   "extra"
  ],
  "jusqu'au {0}": [
   "status.js"
+ ],
+ "liste des clients illisible ({0})": [
+  "omada.py"
+ ],
+ "liste des sites illisible ({0})": [
+  "omada.py"
  ],
  "lundi": [
   "extra"
@@ -4210,6 +4367,9 @@
  "pour le surveiller et activer le Wake-on-LAN.": [
   "dashboard.js"
  ],
+ "premier site si vide": [
+  "settings.js"
+ ],
  "principale": [
   "devices.js"
  ],
@@ -4265,6 +4425,12 @@
  ],
  "session(s) ouverte(s)": [
   "users.js"
+ ],
+ "signal faible": [
+  "omada.py"
+ ],
+ "site « {0} » introuvable": [
+  "omada.py"
  ],
  "sources": [
   "logs.js"
@@ -4674,6 +4840,9 @@
  "→ Maintenances": [
   "help.js"
  ],
+ "→ Mon compte": [
+  "help.js"
+ ],
  "→ Moniteurs": [
   "help.js"
  ],
@@ -4755,6 +4924,9 @@
  ],
  "◉ Pages de statut": [
   "app.js"
+ ],
+ "● Modifications non enregistrées": [
+  "settings.js"
  ],
  "◐ Thème": [
   "app.js"

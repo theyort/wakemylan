@@ -76,6 +76,12 @@ DEFAULT_SETTINGS = {
     "influx_prefix": "wolw",      # préfixe des mesures : wolw_monitor, wolw_device…
     "influx_interval": 60,        # secondes entre deux instantanés appareils / groupes / réseau
     "influx_verify_tls": True,
+    # contrôleur TP-Link Omada (moniteurs « Présence Wi-Fi ») : application Open API en mode « Client »
+    "omada_url": "",              # ex. https://192.168.1.2:8043
+    "omada_client_id": "",
+    "omada_client_secret": "",
+    "omada_site": "",             # nom du site ; vide = premier site
+    "omada_verify_tls": False,    # contrôleur avec certificat auto-signé le plus souvent
 }
 
 # bornes des paramètres numériques (valeurs hors bornes refusées, y compris à l'import d'une sauvegarde)
@@ -105,4 +111,4 @@ def normalize_setting(key: str, value):
 
 
 # paramètres jamais renvoyés au navigateur
-SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password")
+SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password", "omada_client_secret")

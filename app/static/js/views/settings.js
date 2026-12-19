@@ -1,8 +1,18 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
 
+// onglets réservés à l'administrateur ; les autres rôles ne voient que « Mon compte »
+const TABS = [
+  { k: 'general', label: 'Général' },
+  { k: 'network', label: 'Réseau' },
+  { k: 'integrations', label: 'Intégrations' },
+  { k: 'security', label: 'Sécurité' },
+  { k: 'backup', label: 'Sauvegarde' },
+  { k: 'account', label: 'Mon compte' },
+];
+
 export default {
-  data: () => ({ s: null, interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+  data: () => ({ s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
                  backups: [], copy: null, copyTesting: false, copyResult: null, withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
@@ -19,16 +29,31 @@ export default {
     }, 10000);
     try { await this.load(); } catch (e) { this.error = e.message; }
   },
-  beforeUnmount() { clearInterval(this.timer); },
+  mounted() { window.addEventListener('beforeunload', this.onUnload); },
+  beforeUnmount() { clearInterval(this.timer); window.removeEventListener('beforeunload', this.onUnload); },
+  beforeRouteLeave() {
+    if (this.dirty && !confirm('Des paramètres ne sont pas enregistrés. Quitter quand même ?')) return false;
+  },
   computed: {
+    // onglet gardé dans la page : changer l'adresse recréerait la vue et perdrait les modifications en cours
+    tab() {
+      if (!can('admin')) return 'account';
+      const t = this.tabSel || this.$route.query.tab;
+      return TABS.some(x => x.k === t) ? t : 'general';
+    },
+    // modifications en cours, tous onglets confondus
+    dirty() { return !!this.s && JSON.stringify(this.s) !== this.saved; },
     usbMounted() { return (this.copy?.volumes || []).filter(v => v.mounted); },
     usbWaiting() { return (this.copy?.volumes || []).filter(v => !v.mounted); },
   },
   methods: {
     duration, ago, can,
+    setTab(k) { this.tabSel = k; window.scrollTo(0, 0); },
+    onUnload(e) { if (this.dirty) e.preventDefault(); },
+    revert() { this.s = JSON.parse(this.saved); this.error = ''; },
     async load() {
       const r = await api('/settings');
-      this.s = r.values; this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
+      this.s = r.values; this.saved = JSON.stringify(r.values); this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
       this.sys = await api('/system');
       this.backups = (await api('/backup/list')).backups;
       await this.loadCopy();
@@ -104,6 +129,14 @@ export default {
       } catch (e) { this.syslogResult = { ok: false, text: e.message }; }
       this.syslogTesting = false;
     },
+    async testOmada() {
+      this.omadaTesting = true; this.omadaResult = null;
+      try {
+        const r = await api('/settings/omada/test', { method: 'POST', body: this.s });
+        this.omadaResult = { ok: true, text: `Connexion réussie en ${r.ms} ms : ${r.clients} clients lus (API ${r.api}), dont ${r.online} connectés.` };
+      } catch (e) { this.omadaResult = { ok: false, text: e.message }; }
+      this.omadaTesting = false;
+    },
     async testMqtt() {
       this.mqttTesting = true; this.mqttResult = null;
       try {
@@ -115,7 +148,9 @@ export default {
     async clearSecret(k) {
       if (!confirm('Effacer la valeur enregistrée ?')) return;
       await api('/settings', { method: 'PUT', body: { [k]: null } });
+      const edits = this.dirty ? JSON.parse(JSON.stringify(this.s)) : null;
       await this.load();
+      if (edits) this.s = { ...edits, [k]: '' };     // garde les autres modifications en cours
     },
     async changeLang(l) {
       try {
@@ -160,253 +195,255 @@ export default {
   <div style="max-width:900px" class="form">
     <div class="page-head"><h1>{{ can('admin') ? 'Paramètres' : 'Mon compte' }}</h1></div>
 
-    <p v-if="!can('admin')" class="note">Connecté en tant que <b>{{ store.user?.username }}</b> ·
-      rôle <b>{{ ROLES[store.user?.role]?.label }}</b> · {{ store.user?.all_devices ? 'toutes les machines' : 'machines de vos groupes uniquement' }}.</p>
+    <nav v-if="can('admin')" class="tabs">
+      <button v-for="t in TABS" :key="t.k" type="button" :class="{ active: tab === t.k }" @click="setTab(t.k)">{{ t.label }}</button>
+    </nav>
 
-    <form v-if="s" class="form" @submit.prevent="save">
-      <fieldset>
-        <legend>Découverte du réseau</legend>
-        <div class="form-grid">
-          <label class="field"><span>Interface réseau</span>
-            <select v-model="s.interface">
-              <option value="">Automatique (route par défaut)</option>
-              <option v-for="i in interfaces" :key="i.name" :value="i.name" :disabled="!i.up">{{ i.name }} — {{ i.ip || 'pas d\\'adresse' }}</option>
-            </select></label>
-          <label class="field"><span>Intervalle entre deux scans (s)</span>
-            <input type="number" v-model.number="s.scan_interval" min="30" required>
-            <span class="hint">Scan ARP actif de tout le sous-réseau.</span></label>
-          <label class="field"><span>Hors ligne après (s)</span>
-            <input type="number" v-model.number="s.offline_after" min="60" required>
-            <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.</span></label>
-        </div>
-        <div class="form" style="margin-top:14px">
-          <label class="check"><input type="checkbox" v-model="s.passive_listen"> Écoute passive du trafic ARP (détection instantanée entre deux scans)</label>
-          <label class="check"><input type="checkbox" v-model="s.resolve_hostnames"> Résoudre les noms d'hôtes (DNS inverse)</label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Conservation des données</legend>
-        <div class="form-grid">
-          <label class="field"><span>Historique des moniteurs (jours)</span><input type="number" v-model.number="s.heartbeat_retention_days" min="1" required></label>
-          <label class="field"><span>Événements réseau et WoL (jours)</span><input type="number" v-model.number="s.event_retention_days" min="1" required></label>
-          <label class="field"><span>Durée des sessions (jours)</span><input type="number" v-model.number="s.session_days" min="1" required></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Sécurité</legend>
-        <div class="field"><span>Vérification en deux étapes obligatoire pour</span>
-          <div class="chips">
-            <button v-for="(r, k) in ROLES" :key="k" type="button" class="chip" :class="{ active: mfaRoles().includes(k) }"
-                    @click="toggleMfaRole(k)">{{ r.label }}</button>
+    <form v-if="s && tab !== 'account'" class="form" @submit.prevent="save">
+      <template v-if="tab === 'general'">
+        <fieldset v-if="sys">
+          <legend>Système</legend>
+          <dl class="kv">
+            <dt>Version</dt><dd>{{ sys.version }}</dd>
+            <dt>Service démarré depuis</dt><dd>{{ duration(sys.uptime) }}</dd>
+            <dt>Interface surveillée</dt><dd>{{ sys.scan.interface ? sys.scan.interface.name + ' · ' + sys.scan.interface.ip + ' · ' + sys.scan.interface.network : '—' }}</dd>
+            <dt>Passerelle</dt><dd>{{ sys.scan.interface?.gateway || '—' }}</dd>
+            <dt>Écoute ARP</dt><dd>{{ sys.scan.listening ? 'active' : 'inactive' }} · {{ sys.scan.arp_packets }} paquets reçus</dd>
+            <dt>Dernier scan</dt><dd>{{ ago(sys.scan.last_scan) }}</dd>
+            <dt v-if="sys.scan.error">Erreur</dt><dd v-if="sys.scan.error" style="color:var(--down)">{{ sys.scan.error }}</dd>
+          </dl>
+        </fieldset>
+        <fieldset>
+          <legend>Notifications</legend>
+          <label class="field"><span>Adresse publique de l'interface (facultatif)</span>
+            <input type="text" class="mono" v-model="s.public_url" :placeholder="'http://' + (sys?.scan?.interface?.ip || '192.168.1.10') + ':8088'">
+            <span class="hint">Sert à mettre un lien cliquable dans les notifications.</span></label>
+          <label class="field" style="margin-top:12px"><span>Langue des notifications</span>
+            <select v-model="s.notify_lang"><option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select>
+            <span class="hint">Sert aussi aux noms des entités Home Assistant.</span></label>
+          <p class="muted small" style="margin:12px 0 0">Les canaux d'envoi (ntfy, Telegram, Discord…) se règlent dans le menu
+            <router-link to="/notifications">Notifications</router-link>.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Conservation des données</legend>
+          <div class="form-grid">
+            <label class="field"><span>Historique des moniteurs (jours)</span><input type="number" v-model.number="s.heartbeat_retention_days" min="1" required></label>
+            <label class="field"><span>Événements réseau et WoL (jours)</span><input type="number" v-model.number="s.event_retention_days" min="1" required></label>
           </div>
-          <span class="hint">Les comptes concernés devront la configurer à leur prochaine connexion. Enregistrez avec le bouton du bas.</span></div>
-      </fieldset>
-      <fieldset>
-        <legend>Interface</legend>
-        <label class="field"><span>Adresse publique de l'interface (facultatif)</span>
-          <input type="text" class="mono" v-model="s.public_url" :placeholder="'http://' + (sys?.scan?.interface?.ip || '192.168.1.10') + ':8088'">
-          <span class="hint">Sert à mettre un lien cliquable dans les notifications.</span></label>
-        <label class="field" style="margin-top:12px"><span>Langue des notifications</span>
-          <select v-model="s.notify_lang"><option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select></label>
-      </fieldset>
-      <fieldset>
-        <legend>Syslog / SIEM</legend>
-        <div class="form">
-          <label class="check"><input type="checkbox" v-model="s.syslog_enabled"> Envoyer le journal vers un serveur Syslog ou un SIEM</label>
-          <template v-if="s.syslog_enabled">
-            <div class="form-grid">
-              <label class="field"><span>Serveur</span><input type="text" v-model.trim="s.syslog_host" placeholder="ex. 192.168.1.20" required></label>
-              <label class="field"><span>Port</span><input type="number" v-model.number="s.syslog_port" min="1" max="65535" required>
-                <span class="hint">514 (UDP / TCP), 6514 (TLS).</span></label>
-              <label class="field"><span>Protocole</span>
-                <select v-model="s.syslog_protocol"><option value="udp">UDP</option><option value="tcp">TCP</option><option value="tls">TLS (TCP chiffré)</option></select></label>
-              <label class="field"><span>Format</span>
-                <select v-model="s.syslog_format"><option value="rfc5424">RFC 5424 (données structurées)</option>
-                  <option value="rfc3164">RFC 3164 (BSD, classique)</option><option value="json">JSON (SIEM, Graylog, Loki…)</option></select></label>
-              <label class="field"><span>Catégorie (facility)</span>
-                <select v-model="s.syslog_facility"><option v-for="f in ['local0','local1','local2','local3','local4','local5','local6','local7','user','daemon','auth','authpriv']" :key="f">{{ f }}</option></select></label>
-              <label class="field"><span>Niveau minimal</span>
-                <select v-model="s.syslog_level"><option value="INFO">Info</option><option value="WARNING">Avertissement</option><option value="ERROR">Erreur</option></select></label>
-            </div>
-            <label class="check"><input type="checkbox" v-model="s.syslog_http"> Envoyer aussi une ligne par requête HTTP</label>
-            <label class="check" v-if="s.syslog_protocol === 'tls'"><input type="checkbox" v-model="s.syslog_tls_insecure"> Accepter un certificat auto-signé</label>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <button type="button" class="btn" @click="testSyslog" :disabled="syslogTesting || !s.syslog_host">{{ syslogTesting ? 'Envoi…' : 'Envoyer un message de test' }}</button>
-              <span v-if="syslogResult" :style="{ color: syslogResult.ok ? 'var(--up)' : 'var(--down)' }">{{ syslogResult.text }}</span>
-            </div>
-            <div v-if="syslog && syslog.enabled" class="note">
-              <b>État :</b>
-              <template v-if="syslog.last_error"><span style="color:var(--down)"> en erreur</span> — {{ syslog.last_error }}</template>
-              <template v-else-if="syslog.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(syslog.last_ok) }}</template>
-              <template v-else> en attente du premier envoi</template>
-              · {{ syslog.sent }} message(s) envoyé(s)<template v-if="syslog.queued"> · {{ syslog.queued }} en attente</template><template v-if="syslog.dropped"> · {{ syslog.dropped }} perdu(s)</template>
-            </div>
-            <p class="muted small" style="margin:0">Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes,
-              paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.</p>
-          </template>
-        </div>
-      </fieldset>
+        </fieldset>
+      </template>
 
-      <fieldset>
-        <legend>Home Assistant (MQTT)</legend>
-        <div class="form">
-          <label class="check"><input type="checkbox" v-model="s.mqtt_enabled"> Publier vers Home Assistant par MQTT (auto-découverte)</label>
-          <template v-if="s.mqtt_enabled">
-            <div class="form-grid">
-              <label class="field"><span>Broker MQTT</span>
-                <input type="text" v-model.trim="s.mqtt_host" placeholder="ex. 192.168.1.10" required></label>
-              <label class="field"><span>Port</span><input type="number" v-model.number="s.mqtt_port" min="1" max="65535" required>
-                <span class="hint">1883 (8883 avec TLS).</span></label>
-              <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.mqtt_username" autocomplete="off" placeholder="facultatif"></label>
-              <label class="field"><span>Mot de passe</span>
-                <input type="password" v-model="s.mqtt_password" autocomplete="new-password"
-                  :placeholder="secrets.mqtt_password ? '•••••••• (enregistré, laisser vide pour le garder)' : 'facultatif'">
-                <span class="hint" v-if="secrets.mqtt_password"><a href="#" @click.prevent="clearSecret('mqtt_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
-              <label class="field"><span>Machines du réseau exposées</span>
-                <select v-model="s.mqtt_devices">
-                  <option value="favorites">Favoris uniquement</option>
-                  <option value="known">Appareils connus</option>
-                  <option value="all">Tous les appareils</option>
-                  <option value="none">Aucune</option>
-                </select>
-                <span class="hint">Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.</span></label>
-              <label class="field"><span>Sujet de base</span><input type="text" class="mono" v-model.trim="s.mqtt_base_topic" required></label>
-              <label class="field"><span>Préfixe de découverte</span><input type="text" class="mono" v-model.trim="s.mqtt_discovery_prefix" required>
-                <span class="hint">« homeassistant » sauf réglage particulier de Home Assistant.</span></label>
-            </div>
-            <label class="check"><input type="checkbox" v-model="s.mqtt_tls"> Connexion chiffrée (TLS)</label>
-            <label class="check" v-if="s.mqtt_tls"><input type="checkbox" v-model="s.mqtt_tls_insecure"> Accepter un certificat auto-signé</label>
+      <template v-else-if="tab === 'network'">
+        <fieldset>
+          <legend>Découverte du réseau</legend>
+          <div class="form-grid">
+            <label class="field"><span>Interface réseau</span>
+              <select v-model="s.interface">
+                <option value="">Automatique (route par défaut)</option>
+                <option v-for="i in interfaces" :key="i.name" :value="i.name" :disabled="!i.up">{{ i.name }} — {{ i.ip || 'pas d\\'adresse' }}</option>
+              </select></label>
+            <label class="field"><span>Intervalle entre deux scans (s)</span>
+              <input type="number" v-model.number="s.scan_interval" min="30" required>
+              <span class="hint">Scan ARP actif de tout le sous-réseau.</span></label>
+            <label class="field"><span>Hors ligne après (s)</span>
+              <input type="number" v-model.number="s.offline_after" min="60" required>
+              <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.</span></label>
+          </div>
+          <div class="form" style="margin-top:14px">
+            <label class="check"><input type="checkbox" v-model="s.passive_listen"> Écoute passive du trafic ARP (détection instantanée entre deux scans)</label>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <button type="button" class="btn" @click="testMqtt" :disabled="mqttTesting || !s.mqtt_host">{{ mqttTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
-              <span v-if="mqttResult" :style="{ color: mqttResult.ok ? 'var(--up)' : 'var(--down)' }">{{ mqttResult.text }}</span>
-            </div>
-            <div v-if="mqtt && mqtt.enabled" class="note">
-              <b>État :</b>
-              <template v-if="mqtt.connected"><span style="color:var(--up)"> connecté</span> · {{ mqtt.entities }} entités publiées · {{ mqtt.commands }} commande(s) reçue(s)</template>
-              <template v-else><span style="color:var(--down)"> déconnecté</span><template v-if="mqtt.last_error"> — {{ mqtt.last_error }}</template></template>
-            </div>
-            <p class="muted small" style="margin:0">Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker :
-              les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.</p>
-          </template>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Export InfluxDB</legend>
-        <div class="form">
-          <label class="check"><input type="checkbox" v-model="s.influx_enabled"> Envoyer les métriques vers InfluxDB</label>
-          <template v-if="s.influx_enabled">
-            <div class="chips">
-              <button type="button" class="chip" :class="{ active: s.influx_version === '2' }" @click="s.influx_version = '2'">InfluxDB 2.x / 3.x</button>
-              <button type="button" class="chip" :class="{ active: s.influx_version === '1' }" @click="s.influx_version = '1'">InfluxDB 1.x</button>
-            </div>
+              <label class="check"><input type="checkbox" v-model="s.resolve_hostnames"> Résoudre les noms d'hôtes (DNS inverse)</label>
+              <button type="button" class="btn sm" @click="resolve">Relancer la résolution des noms</button></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Contrôleur Omada (présence Wi-Fi)</legend>
+          <div class="form">
+            <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » : la présence d'un appareil est lue sur le
+              contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur : <b>Paramètres globaux → Plateforme
+              d'intégration → Open API</b>, ajoutez une application en mode <b>Client</b> avec un accès en lecture au site, puis
+              reportez ici son identifiant et son secret.</p>
             <div class="form-grid">
-              <label class="field"><span>URL</span>
-                <input type="text" v-model.trim="s.influx_url" placeholder="http://192.168.1.10:8086" required></label>
-              <template v-if="s.influx_version === '2'">
-                <label class="field"><span>Organisation</span><input type="text" v-model.trim="s.influx_org" placeholder="ex. maison">
-                  <span class="hint">Facultatif pour InfluxDB 3.</span></label>
-                <label class="field"><span>Bucket</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
-                <label class="field"><span>Token d'API</span>
-                  <input type="password" v-model="s.influx_token" autocomplete="off"
-                    :placeholder="secrets.influx_token ? '•••••••• (enregistré, laisser vide pour le garder)' : 'Token avec droit d\\'écriture'">
-                  <span class="hint" v-if="secrets.influx_token"><a href="#" @click.prevent="clearSecret('influx_token')" style="color:var(--down)">Effacer le token enregistré</a></span></label>
-              </template>
-              <template v-else>
-                <label class="field"><span>Base de données</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
-                <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.influx_username" autocomplete="off" placeholder="facultatif"></label>
+              <label class="field"><span>Adresse du contrôleur</span>
+                <input type="text" class="mono" v-model.trim="s.omada_url" placeholder="https://192.168.1.2:8043"></label>
+              <label class="field"><span>Site (facultatif)</span>
+                <input type="text" v-model.trim="s.omada_site" placeholder="premier site si vide"></label>
+              <label class="field"><span>Client ID</span>
+                <input type="text" class="mono" v-model.trim="s.omada_client_id" autocomplete="off"></label>
+              <label class="field"><span>Client Secret</span>
+                <input type="password" v-model="s.omada_client_secret" autocomplete="new-password"
+                  :placeholder="secrets.omada_client_secret ? '•••••••• (enregistré, laisser vide pour le garder)' : ''">
+                <span class="hint" v-if="secrets.omada_client_secret"><a href="#" @click.prevent="clearSecret('omada_client_secret')" style="color:var(--down)">Effacer le secret enregistré</a></span></label>
+            </div>
+            <label class="check"><input type="checkbox" v-model="s.omada_verify_tls"> Vérifier le certificat TLS
+              <span class="muted small">(à laisser décoché si le contrôleur utilise son certificat auto-signé)</span></label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn" @click="testOmada" :disabled="omadaTesting || !s.omada_url">{{ omadaTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
+              <span v-if="omadaResult" :style="{ color: omadaResult.ok ? 'var(--up)' : 'var(--down)' }">{{ omadaResult.text }}</span>
+            </div>
+          </div>
+        </fieldset>
+      </template>
+
+      <template v-else-if="tab === 'integrations'">
+        <fieldset>
+          <legend>Home Assistant (MQTT)</legend>
+          <div class="form">
+            <label class="check"><input type="checkbox" v-model="s.mqtt_enabled"> Publier vers Home Assistant par MQTT (auto-découverte)</label>
+            <template v-if="s.mqtt_enabled">
+              <div class="form-grid">
+                <label class="field"><span>Broker MQTT</span>
+                  <input type="text" v-model.trim="s.mqtt_host" placeholder="ex. 192.168.1.10" required></label>
+                <label class="field"><span>Port</span><input type="number" v-model.number="s.mqtt_port" min="1" max="65535" required>
+                  <span class="hint">1883 (8883 avec TLS).</span></label>
+                <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.mqtt_username" autocomplete="off" placeholder="facultatif"></label>
                 <label class="field"><span>Mot de passe</span>
-                  <input type="password" v-model="s.influx_password" autocomplete="new-password"
-                    :placeholder="secrets.influx_password ? '•••••••• (enregistré)' : 'facultatif'">
-                  <span class="hint" v-if="secrets.influx_password"><a href="#" @click.prevent="clearSecret('influx_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
-              </template>
-              <label class="field"><span>Intervalle des instantanés (s)</span>
-                <input type="number" v-model.number="s.influx_interval" min="10" required>
-                <span class="hint">État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.</span></label>
-              <label class="field"><span>Préfixe des mesures</span>
-                <input type="text" v-model.trim="s.influx_prefix" pattern="[A-Za-z0-9_]{1,32}" required>
-                <span class="hint">{{ s.influx_prefix }}_monitor, {{ s.influx_prefix }}_device, {{ s.influx_prefix }}_group, {{ s.influx_prefix }}_network, {{ s.influx_prefix }}_wol</span></label>
-            </div>
-            <label class="check" v-if="s.influx_url.startsWith('https')"><input type="checkbox" v-model="s.influx_verify_tls"> Vérifier le certificat TLS</label>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <button type="button" class="btn" @click="testInflux" :disabled="testing || !s.influx_url">{{ testing ? 'Test en cours…' : 'Tester la connexion' }}</button>
-              <span v-if="testResult" :style="{ color: testResult.ok ? 'var(--up)' : 'var(--down)' }">{{ testResult.text }}</span>
-            </div>
-            <div v-if="influx && influx.enabled" class="note">
-              <b>État de l'export :</b>
-              <template v-if="influx.last_error"><span style="color:var(--down)"> en erreur</span> — {{ influx.last_error }}
-                <span class="muted">({{ ago(influx.last_error_at) }})</span></template>
-              <template v-else-if="influx.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(influx.last_ok) }}</template>
-              <template v-else> en attente du premier envoi</template>
-              · {{ influx.sent }} points envoyés · {{ influx.queued }} en attente<template v-if="influx.dropped"> · {{ influx.dropped }} perdus</template>
-            </div>
-          </template>
-        </div>
-      </fieldset>
-      <div v-if="error" class="error-box">{{ error }}</div>
-      <div class="form-foot">
-        <button type="button" class="btn" @click="resolve">Relancer la résolution des noms</button>
-        <button class="btn primary">Enregistrer</button>
-      </div>
-    </form>
+                  <input type="password" v-model="s.mqtt_password" autocomplete="new-password"
+                    :placeholder="secrets.mqtt_password ? '•••••••• (enregistré, laisser vide pour le garder)' : 'facultatif'">
+                  <span class="hint" v-if="secrets.mqtt_password"><a href="#" @click.prevent="clearSecret('mqtt_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
+                <label class="field"><span>Machines du réseau exposées</span>
+                  <select v-model="s.mqtt_devices">
+                    <option value="favorites">Favoris uniquement</option>
+                    <option value="known">Appareils connus</option>
+                    <option value="all">Tous les appareils</option>
+                    <option value="none">Aucune</option>
+                  </select>
+                  <span class="hint">Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.</span></label>
+                <label class="field"><span>Sujet de base</span><input type="text" class="mono" v-model.trim="s.mqtt_base_topic" required></label>
+                <label class="field"><span>Préfixe de découverte</span><input type="text" class="mono" v-model.trim="s.mqtt_discovery_prefix" required>
+                  <span class="hint">« homeassistant » sauf réglage particulier de Home Assistant.</span></label>
+              </div>
+              <label class="check"><input type="checkbox" v-model="s.mqtt_tls"> Connexion chiffrée (TLS)</label>
+              <label class="check" v-if="s.mqtt_tls"><input type="checkbox" v-model="s.mqtt_tls_insecure"> Accepter un certificat auto-signé</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button type="button" class="btn" @click="testMqtt" :disabled="mqttTesting || !s.mqtt_host">{{ mqttTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
+                <span v-if="mqttResult" :style="{ color: mqttResult.ok ? 'var(--up)' : 'var(--down)' }">{{ mqttResult.text }}</span>
+              </div>
+              <div v-if="mqtt && mqtt.enabled" class="note">
+                <b>État :</b>
+                <template v-if="mqtt.connected"><span style="color:var(--up)"> connecté</span> · {{ mqtt.entities }} entités publiées · {{ mqtt.commands }} commande(s) reçue(s)</template>
+                <template v-else><span style="color:var(--down)"> déconnecté</span><template v-if="mqtt.last_error"> — {{ mqtt.last_error }}</template></template>
+              </div>
+              <p class="muted small" style="margin:0">Dans Home Assistant, l'intégration MQTT doit être configurée avec le même broker :
+                les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.</p>
+            </template>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Export InfluxDB</legend>
+          <div class="form">
+            <label class="check"><input type="checkbox" v-model="s.influx_enabled"> Envoyer les métriques vers InfluxDB</label>
+            <template v-if="s.influx_enabled">
+              <div class="chips">
+                <button type="button" class="chip" :class="{ active: s.influx_version === '2' }" @click="s.influx_version = '2'">InfluxDB 2.x / 3.x</button>
+                <button type="button" class="chip" :class="{ active: s.influx_version === '1' }" @click="s.influx_version = '1'">InfluxDB 1.x</button>
+              </div>
+              <div class="form-grid">
+                <label class="field"><span>URL</span>
+                  <input type="text" v-model.trim="s.influx_url" placeholder="http://192.168.1.10:8086" required></label>
+                <template v-if="s.influx_version === '2'">
+                  <label class="field"><span>Organisation</span><input type="text" v-model.trim="s.influx_org" placeholder="ex. maison">
+                    <span class="hint">Facultatif pour InfluxDB 3.</span></label>
+                  <label class="field"><span>Bucket</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
+                  <label class="field"><span>Token d'API</span>
+                    <input type="password" v-model="s.influx_token" autocomplete="off"
+                      :placeholder="secrets.influx_token ? '•••••••• (enregistré, laisser vide pour le garder)' : 'Token avec droit d\\'écriture'">
+                    <span class="hint" v-if="secrets.influx_token"><a href="#" @click.prevent="clearSecret('influx_token')" style="color:var(--down)">Effacer le token enregistré</a></span></label>
+                </template>
+                <template v-else>
+                  <label class="field"><span>Base de données</span><input type="text" v-model.trim="s.influx_bucket" required placeholder="ex. wakemylan"></label>
+                  <label class="field"><span>Utilisateur</span><input type="text" v-model.trim="s.influx_username" autocomplete="off" placeholder="facultatif"></label>
+                  <label class="field"><span>Mot de passe</span>
+                    <input type="password" v-model="s.influx_password" autocomplete="new-password"
+                      :placeholder="secrets.influx_password ? '•••••••• (enregistré)' : 'facultatif'">
+                    <span class="hint" v-if="secrets.influx_password"><a href="#" @click.prevent="clearSecret('influx_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
+                </template>
+                <label class="field"><span>Intervalle des instantanés (s)</span>
+                  <input type="number" v-model.number="s.influx_interval" min="10" required>
+                  <span class="hint">État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.</span></label>
+                <label class="field"><span>Préfixe des mesures</span>
+                  <input type="text" v-model.trim="s.influx_prefix" pattern="[A-Za-z0-9_]{1,32}" required>
+                  <span class="hint">{{ s.influx_prefix }}_monitor, {{ s.influx_prefix }}_device, {{ s.influx_prefix }}_group, {{ s.influx_prefix }}_network, {{ s.influx_prefix }}_wol</span></label>
+              </div>
+              <label class="check" v-if="s.influx_url.startsWith('https')"><input type="checkbox" v-model="s.influx_verify_tls"> Vérifier le certificat TLS</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button type="button" class="btn" @click="testInflux" :disabled="testing || !s.influx_url">{{ testing ? 'Test en cours…' : 'Tester la connexion' }}</button>
+                <span v-if="testResult" :style="{ color: testResult.ok ? 'var(--up)' : 'var(--down)' }">{{ testResult.text }}</span>
+              </div>
+              <div v-if="influx && influx.enabled" class="note">
+                <b>État de l'export :</b>
+                <template v-if="influx.last_error"><span style="color:var(--down)"> en erreur</span> — {{ influx.last_error }}
+                  <span class="muted">({{ ago(influx.last_error_at) }})</span></template>
+                <template v-else-if="influx.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(influx.last_ok) }}</template>
+                <template v-else> en attente du premier envoi</template>
+                · {{ influx.sent }} points envoyés · {{ influx.queued }} en attente<template v-if="influx.dropped"> · {{ influx.dropped }} perdus</template>
+              </div>
+            </template>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Syslog / SIEM</legend>
+          <div class="form">
+            <label class="check"><input type="checkbox" v-model="s.syslog_enabled"> Envoyer le journal vers un serveur Syslog ou un SIEM</label>
+            <template v-if="s.syslog_enabled">
+              <div class="form-grid">
+                <label class="field"><span>Serveur</span><input type="text" v-model.trim="s.syslog_host" placeholder="ex. 192.168.1.20" required></label>
+                <label class="field"><span>Port</span><input type="number" v-model.number="s.syslog_port" min="1" max="65535" required>
+                  <span class="hint">514 (UDP / TCP), 6514 (TLS).</span></label>
+                <label class="field"><span>Protocole</span>
+                  <select v-model="s.syslog_protocol"><option value="udp">UDP</option><option value="tcp">TCP</option><option value="tls">TLS (TCP chiffré)</option></select></label>
+                <label class="field"><span>Format</span>
+                  <select v-model="s.syslog_format"><option value="rfc5424">RFC 5424 (données structurées)</option>
+                    <option value="rfc3164">RFC 3164 (BSD, classique)</option><option value="json">JSON (SIEM, Graylog, Loki…)</option></select></label>
+                <label class="field"><span>Catégorie (facility)</span>
+                  <select v-model="s.syslog_facility"><option v-for="f in ['local0','local1','local2','local3','local4','local5','local6','local7','user','daemon','auth','authpriv']" :key="f">{{ f }}</option></select></label>
+                <label class="field"><span>Niveau minimal</span>
+                  <select v-model="s.syslog_level"><option value="INFO">Info</option><option value="WARNING">Avertissement</option><option value="ERROR">Erreur</option></select></label>
+              </div>
+              <label class="check"><input type="checkbox" v-model="s.syslog_http"> Envoyer aussi une ligne par requête HTTP</label>
+              <label class="check" v-if="s.syslog_protocol === 'tls'"><input type="checkbox" v-model="s.syslog_tls_insecure"> Accepter un certificat auto-signé</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button type="button" class="btn" @click="testSyslog" :disabled="syslogTesting || !s.syslog_host">{{ syslogTesting ? 'Envoi…' : 'Envoyer un message de test' }}</button>
+                <span v-if="syslogResult" :style="{ color: syslogResult.ok ? 'var(--up)' : 'var(--down)' }">{{ syslogResult.text }}</span>
+              </div>
+              <div v-if="syslog && syslog.enabled" class="note">
+                <b>État :</b>
+                <template v-if="syslog.last_error"><span style="color:var(--down)"> en erreur</span> — {{ syslog.last_error }}</template>
+                <template v-else-if="syslog.last_ok"><span style="color:var(--up)"> fonctionne</span> · dernier envoi {{ ago(syslog.last_ok) }}</template>
+                <template v-else> en attente du premier envoi</template>
+                · {{ syslog.sent }} message(s) envoyé(s)<template v-if="syslog.queued"> · {{ syslog.queued }} en attente</template><template v-if="syslog.dropped"> · {{ syslog.dropped }} perdu(s)</template>
+              </div>
+              <p class="muted small" style="margin:0">Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes,
+                paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.</p>
+            </template>
+          </div>
+        </fieldset>
+      </template>
 
+      <template v-else-if="tab === 'security'">
+        <fieldset>
+          <legend>Vérification en deux étapes (MFA)</legend>
+          <div class="field"><span>Obligatoire pour</span>
+            <div class="chips">
+              <button v-for="(r, k) in ROLES" :key="k" type="button" class="chip" :class="{ active: mfaRoles().includes(k) }"
+                      @click="toggleMfaRole(k)">{{ r.label }}</button>
+            </div>
+            <span class="hint">Les comptes concernés devront la configurer à leur prochaine connexion.</span></div>
+          <p class="muted small" style="margin:12px 0 0">Votre propre vérification en deux étapes se règle dans
+            <a href="#" @click.prevent="setTab('account')">Mon compte</a>, les comptes dans
+            <router-link to="/users">Utilisateurs</router-link>.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Sessions</legend>
+          <div class="form-grid">
+            <label class="field"><span>Durée des sessions (jours)</span><input type="number" v-model.number="s.session_days" min="1" required>
+              <span class="hint">Au-delà, il faut se reconnecter.</span></label>
+          </div>
+        </fieldset>
+      </template>
+
+      <template v-else-if="tab === 'backup'">
     <fieldset>
-      <legend>Langue</legend>
-      <label class="field" style="max-width:320px"><span>Langue de l'interface</span>
-        <select :value="lang" @change="changeLang($event.target.value)">
-          <option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select>
-        <span class="hint">S'applique à votre compte, sur tous vos appareils.</span></label>
-    </fieldset>
-
-    <fieldset v-if="mfa">
-      <legend>Vérification en deux étapes (MFA)</legend>
-      <div v-if="mfaWizard"><mfa-wizard @done="mfaDone" @cancel="mfaWizard = false"></mfa-wizard></div>
-      <div v-else class="form">
-        <p style="margin:0">État :
-          <span class="badge" :class="mfa.enabled ? 'up' : ''">{{ mfa.enabled ? 'activée' : 'désactivée' }}</span>
-          <span v-if="mfa.required" class="badge info">obligatoire pour votre rôle</span>
-          <span v-if="mfa.enabled" class="muted small"> · {{ mfa.recovery_remaining }} code(s) de secours restant(s)</span></p>
-        <p v-if="mfa.enabled && mfa.recovery_remaining <= 3" class="note">Il vous reste peu de codes de secours : générez-en de nouveaux.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button v-if="!mfa.enabled" type="button" class="btn primary" @click="mfaWizard = true">Activer</button>
-          <template v-else>
-            <button type="button" class="btn" @click="mfaAction = 'recovery'; mfaError = ''">Nouveaux codes de secours</button>
-            <button type="button" class="btn" @click="mfaWizard = true">Changer de téléphone</button>
-            <button v-if="!mfa.required" type="button" class="btn danger" @click="mfaAction = 'disable'; mfaError = ''">Désactiver</button>
-          </template>
-        </div>
-        <form v-if="mfaAction === 'disable' || mfaAction === 'recovery'" class="form-grid" @submit.prevent="mfaSubmit">
-          <label v-if="mfaAction === 'disable'" class="field"><span>Mot de passe</span>
-            <input type="password" v-model="mfaForm.password" autocomplete="current-password" required></label>
-          <label class="field"><span>Code de l'application{{ mfaAction === 'disable' ? ' (ou code de secours)' : '' }}</span>
-            <input type="text" class="otp-input" v-model="mfaForm.code" inputmode="numeric" autocomplete="one-time-code" required></label>
-          <div class="field" style="justify-content:flex-end"><span>&nbsp;</span>
-            <div style="display:flex;gap:8px"><button type="button" class="btn" @click="mfaAction = null">Annuler</button>
-              <button class="btn" :class="mfaAction === 'disable' ? 'danger' : 'primary'">{{ mfaAction === 'disable' ? 'Désactiver' : 'Générer' }}</button></div></div>
-        </form>
-        <div v-if="mfaError" class="error-box">{{ mfaError }}</div>
-        <div v-if="mfaAction === 'shown'">
-          <p>Nouveaux codes de secours (les anciens ne fonctionnent plus). Conservez-les en lieu sûr :</p>
-          <div class="recovery-codes mono"><span v-for="c in newCodes" :key="c">{{ c }}</span></div>
-          <div class="form-foot"><button type="button" class="btn" @click="mfaAction = null; newCodes = []">J'ai conservé mes codes</button></div>
-        </div>
-      </div>
-    </fieldset>
-
-    <form class="form" @submit.prevent="changePw">
-      <fieldset>
-        <legend>Mot de passe ({{ store.user?.username }})</legend>
-        <div class="form-grid">
-          <label class="field"><span>Actuel</span><input type="password" v-model="pw.current" autocomplete="current-password" required></label>
-          <label class="field"><span>Nouveau</span><input type="password" v-model="pw.new" autocomplete="new-password" minlength="8" required></label>
-          <label class="field"><span>Confirmation</span><input type="password" v-model="pw.confirm" autocomplete="new-password" required></label>
-        </div>
-        <div v-if="pwError" class="error-box" style="margin-top:12px">{{ pwError }}</div>
-        <div class="form-foot" style="margin-top:12px"><button class="btn">Changer le mot de passe</button></div>
-      </fieldset>
-    </form>
-
-    <fieldset v-if="can('admin') && s">
       <legend>Sauvegarde</legend>
       <div class="form">
         <div>
@@ -433,7 +470,7 @@ export default {
           <div class="form-grid">
             <label class="field"><span>Copies quotidiennes conservées</span>
               <input type="number" v-model.number="s.backup_keep" min="0" max="365">
-              <span class="hint">0 = sauvegarde automatique désactivée. Enregistrez avec le bouton du haut.</span></label>
+              <span class="hint">0 = sauvegarde automatique désactivée.</span></label>
           </div>
           <div style="margin-top:10px"><button type="button" class="btn" @click="download('/backup/database')">⇩ Télécharger la base maintenant</button></div>
           <div v-if="backups.length" class="muted small" style="margin-top:10px">Copies présentes :
@@ -483,14 +520,12 @@ export default {
               <template v-if="copy">Elles sont rangées dans le dossier <code v-text="copy.folder"></code>.</template></p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
-            <button type="button" class="btn primary" @click="save">Enregistrer</button>
             <template v-if="s.backup_copy_mode">
               <button type="button" class="btn" @click="testCopy" :disabled="copyTesting">{{ copyTesting ? 'Test en cours…' : 'Tester l’écriture' }}</button>
               <button v-if="copy && copy.enabled" type="button" class="btn" @click="runCopy" :disabled="copy.running">{{ copy.running ? 'Copie en cours…' : 'Copier maintenant' }}</button>
             </template>
             <span v-if="copyResult" :style="{ color: copyResult.ok ? 'var(--up)' : 'var(--down)' }">{{ copyResult.text }}</span>
           </div>
-          <div v-if="error" class="error-box" style="margin-top:10px">{{ error }}</div>
           <div v-if="copy && copy.enabled" class="note" style="margin-top:10px">
             <div v-if="copy.error" style="color:var(--down)">Dernière tentative en échec : {{ copy.error }}</div>
             <div v-if="copy.last_ok">Dernière copie réussie : {{ ago(copy.last_ok) }} · {{ copy.files.length }} sauvegarde(s) sur place</div>
@@ -499,19 +534,73 @@ export default {
         </div>
       </div>
     </fieldset>
+      </template>
 
-    <fieldset v-if="sys">
-      <legend>Système</legend>
-      <dl class="kv">
-        <dt>Version</dt><dd>{{ sys.version }}</dd>
-        <dt>Service démarré depuis</dt><dd>{{ duration(sys.uptime) }}</dd>
-        <dt>Interface surveillée</dt><dd>{{ sys.scan.interface ? sys.scan.interface.name + ' · ' + sys.scan.interface.ip + ' · ' + sys.scan.interface.network : '—' }}</dd>
-        <dt>Passerelle</dt><dd>{{ sys.scan.interface?.gateway || '—' }}</dd>
-        <dt>Écoute ARP</dt><dd>{{ sys.scan.listening ? 'active' : 'inactive' }} · {{ sys.scan.arp_packets }} paquets reçus</dd>
-        <dt>Dernier scan</dt><dd>{{ ago(sys.scan.last_scan) }}</dd>
-        <dt v-if="sys.scan.error">Erreur</dt><dd v-if="sys.scan.error" style="color:var(--down)">{{ sys.scan.error }}</dd>
-      </dl>
-    </fieldset>
+      <div v-if="error" class="error-box">{{ error }}</div>
+      <div class="save-bar" :class="{ dirty }">
+        <span class="state">{{ dirty ? '● Modifications non enregistrées' : 'Paramètres à jour' }}</span>
+        <button v-if="dirty" type="button" class="btn" @click="revert">Annuler</button>
+        <button class="btn primary" :disabled="!dirty">Enregistrer</button>
+      </div>
+    </form>
+
+    <template v-if="tab === 'account'">
+      <p class="note" style="margin:0">Connecté en tant que <b>{{ store.user?.username }}</b> ·
+        rôle <b>{{ ROLES[store.user?.role]?.label }}</b> · {{ store.user?.all_devices ? 'toutes les machines' : 'machines de vos groupes uniquement' }}.</p>
+      <fieldset>
+        <legend>Langue</legend>
+        <label class="field" style="max-width:320px"><span>Langue de l'interface</span>
+          <select :value="lang" @change="changeLang($event.target.value)">
+            <option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select>
+          <span class="hint">S'applique à votre compte, sur tous vos appareils.</span></label>
+      </fieldset>
+      <fieldset v-if="mfa">
+        <legend>Vérification en deux étapes (MFA)</legend>
+        <div v-if="mfaWizard"><mfa-wizard @done="mfaDone" @cancel="mfaWizard = false"></mfa-wizard></div>
+        <div v-else class="form">
+          <p style="margin:0">État :
+            <span class="badge" :class="mfa.enabled ? 'up' : ''">{{ mfa.enabled ? 'activée' : 'désactivée' }}</span>
+            <span v-if="mfa.required" class="badge info">obligatoire pour votre rôle</span>
+            <span v-if="mfa.enabled" class="muted small"> · {{ mfa.recovery_remaining }} code(s) de secours restant(s)</span></p>
+          <p v-if="mfa.enabled && mfa.recovery_remaining <= 3" class="note">Il vous reste peu de codes de secours : générez-en de nouveaux.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button v-if="!mfa.enabled" type="button" class="btn primary" @click="mfaWizard = true">Activer</button>
+            <template v-else>
+              <button type="button" class="btn" @click="mfaAction = 'recovery'; mfaError = ''">Nouveaux codes de secours</button>
+              <button type="button" class="btn" @click="mfaWizard = true">Changer de téléphone</button>
+              <button v-if="!mfa.required" type="button" class="btn danger" @click="mfaAction = 'disable'; mfaError = ''">Désactiver</button>
+            </template>
+          </div>
+          <form v-if="mfaAction === 'disable' || mfaAction === 'recovery'" class="form-grid" @submit.prevent="mfaSubmit">
+            <label v-if="mfaAction === 'disable'" class="field"><span>Mot de passe</span>
+              <input type="password" v-model="mfaForm.password" autocomplete="current-password" required></label>
+            <label class="field"><span>Code de l'application{{ mfaAction === 'disable' ? ' (ou code de secours)' : '' }}</span>
+              <input type="text" class="otp-input" v-model="mfaForm.code" inputmode="numeric" autocomplete="one-time-code" required></label>
+            <div class="field" style="justify-content:flex-end"><span>&nbsp;</span>
+              <div style="display:flex;gap:8px"><button type="button" class="btn" @click="mfaAction = null">Annuler</button>
+                <button class="btn" :class="mfaAction === 'disable' ? 'danger' : 'primary'">{{ mfaAction === 'disable' ? 'Désactiver' : 'Générer' }}</button></div></div>
+          </form>
+          <div v-if="mfaError" class="error-box">{{ mfaError }}</div>
+          <div v-if="mfaAction === 'shown'">
+            <p>Nouveaux codes de secours (les anciens ne fonctionnent plus). Conservez-les en lieu sûr :</p>
+            <div class="recovery-codes mono"><span v-for="c in newCodes" :key="c">{{ c }}</span></div>
+            <div class="form-foot"><button type="button" class="btn" @click="mfaAction = null; newCodes = []">J'ai conservé mes codes</button></div>
+          </div>
+        </div>
+      </fieldset>
+      <form class="form" @submit.prevent="changePw">
+        <fieldset>
+          <legend>Mot de passe ({{ store.user?.username }})</legend>
+          <div class="form-grid">
+            <label class="field"><span>Actuel</span><input type="password" v-model="pw.current" autocomplete="current-password" required></label>
+            <label class="field"><span>Nouveau</span><input type="password" v-model="pw.new" autocomplete="new-password" minlength="8" required></label>
+            <label class="field"><span>Confirmation</span><input type="password" v-model="pw.confirm" autocomplete="new-password" required></label>
+          </div>
+          <div v-if="pwError" class="error-box" style="margin-top:12px">{{ pwError }}</div>
+          <div class="form-foot" style="margin-top:12px"><button class="btn">Changer le mot de passe</button></div>
+        </fieldset>
+      </form>
+    </template>
   </div>`,
-  setup() { return { store, ROLES, LANGS, lang: currentLang() }; },
+  setup() { return { store, ROLES, LANGS, TABS, lang: currentLang() }; },
 };

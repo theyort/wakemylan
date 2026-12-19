@@ -296,7 +296,7 @@ const DB_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres'];
 const MAIL_TYPES = ['smtp', 'imap', 'pop'];
 // ports usuels selon la sécurité (changés automatiquement si le port n'a pas été personnalisé)
 const MAIL_PORTS = { smtp: { none: 25, starttls: 587, ssl: 465 }, imap: { none: 143, starttls: 143, ssl: 993 }, pop: { none: 110, starttls: 110, ssl: 995 } };
-const DEVICE_TYPES = ['ping', 'arp', 'tcp', ...SERVICE_TYPES];
+const DEVICE_TYPES = ['ping', 'arp', 'omada', 'tcp', ...SERVICE_TYPES];
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
 const TYPE_HINTS = {
   mysql: 'Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).',
@@ -313,6 +313,7 @@ const TYPE_HINTS = {
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
   arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
+  omada: 'Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n\'est envoyé à l\'appareil, qui n\'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.',
   tcp: 'Vérifie qu\'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).',
   http: 'Vérifie qu\'une page web répond avec le bon code, et éventuellement contient un mot-clé.',
   dns: 'Vérifie qu\'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).',
@@ -503,6 +504,7 @@ export const MonitorForm = {
             <optgroup label="Réseau">
               <option value="ping">Ping (ICMP)</option>
               <option value="arp">Présence ARP</option>
+              <option value="omada">Présence Wi-Fi (Omada)</option>
               <option value="tcp">Port TCP</option>
             </optgroup>
             <optgroup v-if="!restricted" label="Web et DNS">
@@ -533,14 +535,18 @@ export const MonitorForm = {
         <template v-if="deviceCapable">
           <div class="chips" v-if="!restricted">
             <button type="button" class="chip" :class="{ active: mode === 'device' }" @click="mode = 'device'">Appareil du réseau</button>
-            <button type="button" class="chip" :class="{ active: mode === 'manual' }" @click="mode = 'manual'">Adresse IP / nom d'hôte</button>
+            <button type="button" class="chip" :class="{ active: mode === 'manual' }" @click="mode = 'manual'"><template v-if="f.type === 'omada'">Adresse MAC</template><template v-else>Adresse IP / nom d'hôte</template></button>
           </div>
           <label v-if="mode === 'device'" class="field"><span>Appareil</span>
             <select v-model.number="f.device_id" required>
               <option :value="null" disabled>— Choisir un appareil —</option>
               <option v-for="d in devices" :key="d.id" :value="d.id">{{ deviceLabel(d) }} — {{ d.ip }} ({{ d.mac }})</option>
             </select>
-            <span class="hint">L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.</span></label>
+            <span v-if="f.type === 'omada'" class="hint">L'adresse MAC de l'appareil est recherchée parmi les clients du contrôleur.</span>
+            <span v-else class="hint">L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.</span></label>
+          <label v-else-if="f.type === 'omada'" class="field"><span>Adresse MAC</span>
+            <input type="text" class="mono" v-model="f.target" placeholder="00:00:5e:00:53:01" required>
+            <span class="hint">Pour un appareil que WakeMyLAN ne voit pas lui-même (autre réseau Wi-Fi, VLAN).</span></label>
           <label v-else class="field"><span>Adresse</span>
             <input type="text" v-model="f.target" placeholder="192.168.1.50 ou serveur.lan" required></label>
         </template>

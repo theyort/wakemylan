@@ -44,6 +44,8 @@ export default {
         régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.</p>
       <p>Un groupe de moniteurs représente un service complet : il est en panne si un membre obligatoire l'est, et
         partiellement en ligne selon le nombre de membres facultatifs disponibles.</p>
+      <p>Le type Présence Wi-Fi (Omada) lit la liste des clients d'un contrôleur TP-Link Omada, réglé dans les Paramètres :
+        rien n'est envoyé à l'appareil. C'est le bon choix pour les caméras et objets sur batterie, qu'un ping réveille.</p>
       <div class="help-links"><router-link to="/monitors">→ Moniteurs</router-link></div>
     </div>
 
@@ -73,7 +75,7 @@ export default {
         reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le
         journal. Ces intégrations se règlent dans les paramètres.</p>
       <div class="help-links"><router-link v-if="can('operator')" to="/notifications">→ Notifications</router-link>
-        <router-link v-if="can('admin')" to="/settings">→ Paramètres</router-link></div>
+        <router-link v-if="can('admin')" to="/settings?tab=integrations">→ Paramètres</router-link></div>
     </div>
 
     <div class="card card-pad">
@@ -82,7 +84,7 @@ export default {
         moniteurs ; le lecteur consulte seulement. Un opérateur ou un lecteur peut être limité à certains groupes de
         machines. La vérification en deux étapes (MFA) se configure dans les paramètres de chaque compte.</p>
       <div class="help-links"><router-link v-if="can('admin')" to="/users">→ Utilisateurs</router-link>
-        <router-link to="/settings">→ {{ can('admin') ? 'Paramètres' : 'Mon compte' }}</router-link></div>
+        <router-link to="/settings?tab=account">→ Mon compte</router-link></div>
     </div>
 
     <div class="card card-pad">

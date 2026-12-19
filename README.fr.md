@@ -23,6 +23,8 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
   DNS, Push HTTP (battement envoyé par la machine) ; bases de données MariaDB / MySQL, PostgreSQL,
   SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT, NTP ; disponibilité 24 h / 7 j /
   30 j, graphiques.
+- **Présence Wi-Fi sans réveiller l'appareil** : la présence des caméras et objets sur batterie est lue sur un
+  contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet.
 - **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
   en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.
@@ -146,7 +148,7 @@ bash ~/wakemylan/deploy/install.sh
 
 1. Dans Home Assistant, l'intégration **MQTT** doit être configurée (par exemple avec l'add-on
    Mosquitto).
-2. Dans WakeMyLAN : **Paramètres → Home Assistant (MQTT)**, renseignez le même broker et activez.
+2. Dans WakeMyLAN : **Paramètres → Intégrations → Home Assistant (MQTT)**, renseignez le même broker et activez.
 3. L'appareil **WakeMyLAN** apparaît automatiquement, avec :
    - un appareil par moniteur : connectivité, état (en ligne / partiel / en défaut…), temps de
      réponse, bouton « Réveiller » ;

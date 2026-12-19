@@ -32,6 +32,8 @@ from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
 from .netutil import list_interfaces, normalize_mac
+from . import omada as omada_mod
+from .omada import omada
 from .wol import wake
 
 STARTED = time.time()
@@ -513,6 +515,11 @@ class MonitorIn(BaseModel):
             if self.wol_enabled and not self.wol_mac:
                 raise ValueError("Une adresse MAC est nécessaire pour le Wake-on-LAN")
             return self
+        if self.type == "omada" and not self.device_id:
+            try:
+                self.target = normalize_mac(self.target or "")
+            except ValueError:
+                raise ValueError("Adresse MAC invalide (ex. 00:00:5e:00:53:01)")
         if not self.target and not self.device_id:
             raise ValueError("Indiquez une cible (IP / nom d'hôte) ou un appareil")
         if self.wol_enabled and not self.wol_mac:
@@ -905,6 +912,17 @@ def _clean_settings(values: dict) -> dict:
                 return None
         if server(clean["backup_smb_path"]) != server(db.setting("backup_smb_path")):
             raise HTTPException(400, "Le serveur de partage a changé : saisissez de nouveau son mot de passe")
+    if "omada_url" in clean:
+        clean["omada_url"] = clean["omada_url"].strip().rstrip("/")
+        if clean["omada_url"] and not clean["omada_url"].startswith(("http://", "https://")):
+            raise HTTPException(400, "L'adresse du contrôleur Omada doit commencer par https:// ou http://")
+        # le secret enregistré n'est jamais envoyé à un autre contrôleur que celui pour lequel il a été saisi
+        if (db.setting("omada_client_secret") and "omada_client_secret" not in clean
+                and urlsplit(clean["omada_url"]).netloc != urlsplit(db.setting("omada_url") or "").netloc):
+            raise HTTPException(400, "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
+    for k in ("omada_client_id", "omada_site"):
+        if k in clean:
+            clean[k] = clean[k].strip()
     if clean.get("influx_version", "2") not in ("1", "2"):
         raise HTTPException(400, "Version d'InfluxDB invalide")
     url = clean.get("influx_url", "")
@@ -975,6 +993,8 @@ async def put_settings(values: dict, request: Request):
         await _close_without_mfa()
     if any(k.startswith("syslog_") for k in changed):
         log_center.syslog.reconfigured()
+    if any(k.startswith("omada_") for k in changed):
+        omada.reset()
     if changed:
         audit.info("Paramètres modifiés par « %s » : %s", getattr(request.state, "username", "?"), ", ".join(sorted(changed)))
     return _public_settings()
@@ -993,6 +1013,21 @@ async def influx_test(values: dict):
     except Exception as e:
         raise HTTPException(400, e.args[0] if e.args else str(e))
     return {"ok": True, "points": len(lines), "ms": round((time.time() - t0) * 1000)}
+
+
+@api.post("/settings/omada/test", dependencies=[Depends(require_admin)])
+async def omada_test(values: dict):
+    """Lecture d'essai de la liste des clients avec la configuration saisie (même non enregistrée)."""
+    try:
+        return await omada_mod.test(_clean_settings(values))
+    except omada_mod.OmadaError as e:
+        raise HTTPException(400, f"API Omada : {e}")
+
+
+@api.get("/settings/omada/status", dependencies=[Depends(require_admin)])
+async def omada_status():
+    return {"configured": bool(db.setting("omada_url") and db.setting("omada_client_secret")),
+            "last_error": omada.last_error}
 
 
 @api.post("/settings/mqtt/test", dependencies=[Depends(require_admin)])

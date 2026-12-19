@@ -53,7 +53,7 @@ export default {
     </div>
     <div v-if="scan && scan.error" class="error-box" style="margin-bottom:16px">{{ scan.error }}</div>
     <div v-if="backupAlert" class="error-box" style="margin-bottom:16px">Les sauvegardes ne sont plus copiées hors de la carte SD depuis plusieurs jours.
-      <router-link to="/settings" style="color:inherit;text-decoration:underline">Vérifier les paramètres →</router-link></div>
+      <router-link to="/settings?tab=backup" style="color:inherit;text-decoration:underline">Vérifier les paramètres →</router-link></div>
 
     <div class="grid stats">
       <router-link to="/devices" class="card stat"><div class="label">Appareils en ligne</div>

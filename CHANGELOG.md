@@ -4,6 +4,20 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.18.0 — 19 décembre 2026
+- **Présence Wi-Fi par le contrôleur Omada** : nouveau type de moniteur « Présence Wi-Fi (Omada) ». La présence
+  d'un appareil est lue dans la liste des clients d'un contrôleur TP-Link Omada (Open API), sans lui envoyer aucun
+  paquet : les caméras et objets sur batterie ne sont plus réveillés par la surveillance. Le message indique la
+  borne, le réseau Wi-Fi et le signal (« signal faible » sous -75 dBm). Contrôleur à régler une fois dans
+  **Paramètres → Réseau** (application Open API en mode « Client », bouton « Tester la connexion ») ;
+  tous les moniteurs Omada partagent la même lecture. Contrôleurs 5.x et 6.x, appareil choisi dans le réseau ou
+  adresse MAC saisie.
+- **Paramètres réorganisés en onglets** : Général (état du système, notifications, conservation des données),
+  Réseau (découverte, contrôleur Omada), Intégrations (Home Assistant, InfluxDB, Syslog), Sécurité (MFA
+  obligatoire, durée des sessions), Sauvegarde et Mon compte (langue, MFA, mot de passe). Une seule barre
+  « Enregistrer » en bas de l'écran indique les modifications non enregistrées, avec « Annuler » ; quitter la page
+  sans enregistrer demande confirmation.
+
 ## 0.17.3 — 15 décembre 2026
 - **Réseau** : les nouveaux appareils ont une case à cocher. Cochez ceux qui vous intéressent (ou tous ceux
   affichés, avec la case de l'en-tête), puis « Marquer comme connus ».

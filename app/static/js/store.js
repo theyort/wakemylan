@@ -254,7 +254,7 @@ export const EVENT_INFO = {
   ip_added: { icon: '+', label: 'Nouvelle adresse IP (en plus de la principale)' },
 };
 
-export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
+export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
   mysql: 'MariaDB / MySQL', mssql: 'SQL Server', mongodb: 'MongoDB', postgres: 'PostgreSQL', redis: 'Redis',
   mqtt: 'MQTT', ntp: 'NTP', smtp: 'SMTP', imap: 'IMAP', pop: 'POP3' };
 
