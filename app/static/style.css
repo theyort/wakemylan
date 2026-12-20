@@ -317,7 +317,7 @@ tbody tr.selected { background: var(--accent-soft); }
 @media (hover: none) { .node .node-edit { opacity: 1; } }
 .node-select { display: flex; gap: 6px; margin: 2px 0 8px 48px; max-width: 520px; }
 .zone-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
-.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; accent-color: var(--accent); }
+input.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; accent-color: var(--accent); }
 .node.picked, .unplaced-row.picked { background: var(--accent-soft); }
 .sel-bar { position: sticky; top: 8px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 10px 14px; margin-bottom: 14px; border-color: var(--accent); }

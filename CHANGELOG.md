@@ -4,6 +4,11 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.21.1 — 21 décembre 2026
+- **Groupes : nom des machines de nouveau visible** dans l'encadré « Machines » de l'édition d'un groupe. Un style
+  prévu pour les cases à cocher de la carte du réseau écrasait les lignes de la liste depuis la 0.15.0 : seules
+  l'adresse IP et l'adresse MAC restaient lisibles.
+
 ## 0.21.0 — 20 décembre 2026
 - **Clients Omada dans la page Réseau** : quand un contrôleur Omada est réglé, ses clients connectés sont ajoutés
   chaque minute à l'inventaire, y compris ceux d'autres réseaux ou VLAN que le scan ARP ne voit pas (nom d'hôte et
