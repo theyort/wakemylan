@@ -1006,6 +1006,7 @@ async def put_settings(values: dict, request: Request):
         log_center.syslog.reconfigured()
     if any(k.startswith("omada_") for k in changed):
         omada.reset()
+        discovery.trigger_omada()
     if changed:
         audit.info("Paramètres modifiés par « %s » : %s", getattr(request.state, "username", "?"), ", ".join(sorted(changed)))
     return _public_settings()

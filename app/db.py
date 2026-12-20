@@ -232,6 +232,9 @@ MIGRATIONS = [
     ("heartbeats", "received", "INTEGER", None),
     # canaux de notification : plages horaires d'envoi (JSON, vide = 24 h/24, 7 j/7)
     ("notifiers", "schedule", "TEXT", None),
+    # appareils : procédé qui les a découverts (arp, passive, omada, self, import) et dernière vue par Omada
+    ("devices", "source", "TEXT", "UPDATE devices SET source='self' WHERE is_self=1"),
+    ("devices", "omada_seen", "REAL", None),
 ]
 
 

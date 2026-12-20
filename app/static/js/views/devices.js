@@ -1,5 +1,17 @@
 import { TYPES, guessType } from './diagram.js';
+import { tx } from '../i18n.js';
 import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor } from '../store.js';
+
+// procédé qui a découvert l’appareil (colonne « Découvert par »)
+export const SOURCES = {
+  '': ['ARP', "Découvert par ARP (avant le suivi de la source de découverte)"],
+  arp: ['Scan ARP', "Réponse au balayage ARP actif du réseau"],
+  passive: ['Écoute ARP', "Entendu par l'écoute passive du trafic ARP"],
+  omada: ['Omada', "Client signalé par le contrôleur Omada (aucun paquet envoyé à l'appareil)"],
+  self: ['Local', "L'appareil qui fait tourner WakeMyLAN"],
+  import: ['Sauvegarde', "Créé par la restauration d'une sauvegarde"],
+};
+export const sourceOf = d => SOURCES[d.source || ''] ? (d.source || '') : '';
 
 const FILTERS = [
   ['all', 'Tous'], ['online', 'En ligne'], ['offline', 'Hors ligne'], ['new', 'Non reconnus'], ['favorite', 'Favoris'],
@@ -7,7 +19,8 @@ const FILTERS = [
 
 export const DevicesList = {
   data() {
-    return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', sortKey: 'ip', sortDir: 1, FILTERS,
+    return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', source: this.$route.query.source || '',
+      sortKey: 'ip', sortDir: 1, FILTERS, SOURCES,
       sel: {}, acking: false,   // nouveaux appareils cochés : { id: true }
       purge: null };   // panneau « vieux appareils à MAC aléatoire » : { days, auto, preview, busy }
   },
@@ -19,13 +32,14 @@ export const DevicesList = {
         if (this.filter === 'offline' && d.online) return false;
         if (this.filter === 'new' && d.known) return false;
         if (this.filter === 'favorite' && !d.favorite) return false;
+        if (this.source === 'omada-seen' ? !d.omada_seen : this.source && sourceOf(d) !== this.source) return false;
         if (!q) return true;
         return [d.name, d.hostname, d.ip, d.mac, d.vendor, d.notes].some(v => v && v.toLowerCase().includes(q));
       });
       const key = {
         ip: d => ipKey(d.ip), name: d => deviceLabel(d).toLowerCase(), vendor: d => (d.vendor || '~').toLowerCase(),
         last_seen: d => -(d.last_seen || 0), first_seen: d => -(d.first_seen || 0), mac: d => d.mac,
-        online: d => -d.online,
+        online: d => -d.online, source: d => tx(SOURCES[sourceOf(d)][0]).toLowerCase(),
       }[this.sortKey];
       return list.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * this.sortDir);
     },
@@ -48,17 +62,26 @@ export const DevicesList = {
                new: all.filter(d => !d.known).length, favorite: all.filter(d => d.favorite).length };
     },
     scan() { return store.scan; },
+    // sources présentes et nombre d'appareils pour chacune (liste affichée si plusieurs sources)
+    sources() {
+      const n = {};
+      for (const d of this.inGroup) n[sourceOf(d)] = (n[sourceOf(d)] || 0) + 1;
+      return Object.keys(SOURCES).filter(k => n[k]).map(k => ({ k, n: n[k] }));
+    },
+    omadaSeen() { return this.inGroup.filter(d => d.omada_seen).length; },
   },
   watch: {
     filter() { this.syncQuery(); },
+    source() { this.syncQuery(); },
     group() { this.syncQuery(); },
   },
   methods: {
-    deviceLabel, shortHost, ago, can, groupColor,
+    deviceLabel, shortHost, ago, can, groupColor, sourceOf,
     syncQuery() {
       const query = {};
       if (this.filter !== 'all') query.filter = this.filter;
       if (this.group) query.group = this.group;
+      if (this.source) query.source = this.source;
       this.$router.replace({ query });
     },
     async wakeGroup() {
@@ -129,6 +152,8 @@ export const DevicesList = {
     <div class="page-head">
       <h1>Réseau</h1>
       <span class="muted" v-if="scan && scan.interface">{{ scan.interface.name }} · {{ scan.interface.network }}</span>
+      <span v-if="scan && scan.omada_error" class="small" style="color:var(--down)" :title="scan.omada_error">⚠ Omada : {{ scan.omada_error }}</span>
+      <span v-else-if="scan && scan.omada_sync" class="muted small" title="Clients lus sur le contrôleur Omada chaque minute">Omada : {{ scan.omada_clients }} client(s) connecté(s)</span>
       <div class="actions" v-if="can('operator')">
         <button v-if="currentGroup" class="btn" @click="wakeGroup" :disabled="!sleeping"><i class="i-power"></i> Réveiller le groupe ({{ sleeping }})</button>
         <button v-if="counts.new" class="btn" @click="ackAll">✓ Tout marquer connu</button>
@@ -172,6 +197,11 @@ export const DevicesList = {
           <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.name }} ({{ g.device_ids.length }})</option>
           <option v-if="can('admin')" value="none">Sans groupe</option>
         </select>
+        <select v-if="sources.length > 1 || omadaSeen" v-model="source" class="group-select" aria-label="Découverte">
+          <option value="">Toutes les découvertes</option>
+          <option v-for="o in sources" :key="o.k" :value="o.k">Découvert par : {{ SOURCES[o.k][0] }} ({{ o.n }})</option>
+          <option v-if="omadaSeen" value="omada-seen">Vus par le contrôleur Omada ({{ omadaSeen }})</option>
+        </select>
         <div class="chips">
           <button v-for="[k, l] in FILTERS" :key="k" class="chip" :class="{ active: filter === k }" @click="filter = k">
             {{ l }} <span class="muted">{{ counts[k] }}</span></button>
@@ -188,6 +218,7 @@ export const DevicesList = {
             <th class="sortable" @click="sort('vendor')">Fabricant{{ arrow('vendor') }}</th>
             <th class="sortable" @click="sort('last_seen')">Vu{{ arrow('last_seen') }}</th>
             <th class="sortable" @click="sort('first_seen')">Découvert{{ arrow('first_seen') }}</th>
+            <th class="sortable" @click="sort('source')">Découvert par{{ arrow('source') }}</th>
             <th></th>
           </tr></thead>
           <tbody>
@@ -208,6 +239,8 @@ export const DevicesList = {
               <td class="muted">{{ d.vendor || '—' }}</td>
               <td class="muted" style="white-space:nowrap">{{ d.online ? 'en ligne' : ago(d.last_seen) }}</td>
               <td class="muted" style="white-space:nowrap">{{ ago(d.first_seen) }}</td>
+              <td style="white-space:nowrap"><span class="badge" :class="['src-' + (sourceOf(d) || 'arp')]" :title="SOURCES[sourceOf(d)][1]">{{ SOURCES[sourceOf(d)][0] }}</span>
+                <span v-if="d.omada_seen && d.source !== 'omada'" class="badge src-omada" title="Vu aussi par le contrôleur Omada">+ Omada</span></td>
               <td class="actions" @click.stop>
                 <button v-if="can('operator')" class="btn ghost icon" :title="d.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" @click="toggleFav(d)">{{ d.favorite ? '★' : '☆' }}</button>
                 <span v-else-if="d.favorite" class="muted">★</span>
@@ -322,6 +355,9 @@ export const DeviceDetail = {
             <dt>Nom d'hôte</dt><dd>{{ d.hostname || '—' }}</dd>
             <dt>Fabricant</dt><dd>{{ d.vendor || (d.random_mac ? 'Masqué (MAC aléatoire)' : 'Inconnu') }}</dd>
             <dt>Découvert le</dt><dd>{{ dateTime(d.first_seen) }}</dd>
+            <dt>Découvert par</dt><dd><span class="badge" :class="['src-' + (sourceOf(d) || 'arp')]">{{ SOURCES[sourceOf(d)][0] }}</span>
+              <span class="muted small"> · {{ SOURCES[sourceOf(d)][1] }}</span></dd>
+            <template v-if="d.omada_seen"><dt>Contrôleur Omada</dt><dd>vu {{ ago(d.omada_seen) }}</dd></template>
             <template v-if="!can('operator') && d.notes"><dt>Notes</dt><dd style="white-space:pre-wrap">{{ d.notes }}</dd></template>
           </dl>
         </div>
@@ -394,5 +430,5 @@ export const DeviceDetail = {
     </div>
   </div>
   <div v-else-if="error" class="error-box">{{ error }}</div>`,
-  setup() { return { store, TYPES, guessType }; },
+  setup() { return { store, TYPES, guessType, SOURCES, sourceOf }; },
 };

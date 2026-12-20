@@ -112,6 +112,8 @@ code, .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, mono
 .badge.down { background: color-mix(in srgb, var(--down) 16%, transparent); color: var(--down); }
 .badge.pending { background: color-mix(in srgb, var(--pending) 18%, transparent); color: var(--pending); }
 .badge.info { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
+.badge.src-omada { background: color-mix(in srgb, var(--maint) 16%, transparent); color: var(--maint); }
+.badge.src-passive { background: color-mix(in srgb, var(--pending) 16%, transparent); color: var(--pending); }
 
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--unknown); flex: none; }
 .dot.up { background: var(--up); } .dot.down { background: var(--down); } .dot.pending { background: var(--pending); }

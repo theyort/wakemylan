@@ -52,7 +52,8 @@ class Fake:
     clients = [
         {"mac": CAM1.upper().replace(":", "-"), "active": True, "wireless": True, "apName": "Borne jardin",
          "ssid": "Demo-WiFi", "rssi": -58},
-        {"mac": CAM2.upper().replace(":", "-"), "active": True, "wireless": True, "apName": "Borne allée", "rssi": -81},
+        {"mac": CAM2.upper().replace(":", "-"), "active": True, "wireless": True, "apName": "Borne allée", "rssi": -81,
+         "ip": "198.51.100.7", "hostName": "cam-allee", "vendor": "Unknown"},
         {"mac": CAM3.upper().replace(":", "-"), "active": False, "wireless": True},
         {"mac": WIRED.upper().replace(":", "-"), "active": True, "wireless": False, "switchName": "Switch salon"},
     ] + [{"mac": f"02:00:00:00:{i // 256:02X}:{i % 256:02X}", "active": True, "wireless": True} for i in range(1500)]
@@ -156,6 +157,9 @@ def main():
         secret = a.post("/auth/mfa/setup").json()["secret"]
         a.post("/auth/mfa/enable", json={"code": mfa._code_at(secret, int(time.time() // 30))})
 
+        # appareil déjà connu (vu par ARP) avant la configuration du contrôleur
+        sql("INSERT INTO devices(id, mac, ip, known) VALUES(501, ?, '192.0.2.50', 1)", CAM1, write=True)
+
         print("Réglages")
         good = {"omada_url": OMADA, "omada_client_id": "id", "omada_client_secret": Fake.secret}
         r = a.post("/settings/omada/test", json={**good, "omada_client_secret": "faux"})
@@ -174,8 +178,30 @@ def main():
         exp = a.get("/backup/export").json()
         check("export sans secrets : secret absent", "omada_client_secret" not in json.dumps(exp))
 
+        print("Inventaire Réseau")
+        for _ in range(60):
+            scan = a.get("/dashboard").json()["scan"]
+            if scan.get("omada_sync"):
+                break
+            time.sleep(0.5)
+        check("clients du contrôleur lus pour la page Réseau", scan.get("omada_clients") == 1503 and not scan.get("omada_error"), scan)
+        devs = {d["mac"]: d for d in a.get("/devices").json()}
+        d2 = devs.get(CAM2) or {}
+        check("client connecté ajouté, découvert par Omada", d2.get("source") == "omada" and d2.get("online") == 1
+              and d2.get("omada_seen") and d2.get("ip") == "198.51.100.7", d2)
+        check("nom d'hôte repris du contrôleur, fabricant « Unknown » ignoré",
+              d2.get("hostname") == "cam-allee" and d2.get("vendor") != "Unknown", d2)
+        check("client absent (active: false) non ajouté", CAM3 not in devs)
+        check("client filaire ajouté", (devs.get(WIRED) or {}).get("source") == "omada")
+        d1 = devs.get(CAM1) or {}
+        check("appareil déjà connu : source d'origine gardée, vu par Omada", d1.get("id") == 501
+              and d1.get("source") is None and d1.get("omada_seen"), d1)
+        check("une seule fiche par MAC", sql("SELECT COUNT(*) FROM devices WHERE mac=?", CAM1)[0][0] == 1)
+        a.put("/settings", json={"omada_import": False})
+        check("import désactivé : plus de synchronisation affichée", not a.get("/dashboard").json()["scan"].get("omada_sync"))
+        a.put("/settings", json={"omada_import": True})
+
         print("Moniteurs")
-        sql("INSERT INTO devices(id, mac, ip, known) VALUES(501, ?, '192.0.2.50', 1)", CAM1, write=True)
         mk = lambda **kw: a.post("/monitors", json={"name": "Cam", "type": "omada", "interval": 10, "retries": 0, **kw})
         Fake.calls.clear()
         m1 = mk(device_id=501).json()["id"]
@@ -195,7 +221,8 @@ def main():
         st = wait_status(m5, 1)
         check("client filaire : en ligne", st[0] == 1 and "filaire" in st[1], st)
         lists = [c for c in Fake.calls if "/clients" in c]
-        check("une seule lecture de la liste pour 5 moniteurs", len(lists) <= 2 * 2, lists)   # 2 pages par lecture
+        # 2 pages par lecture ; l'inventaire Réseau partage la même lecture (au plus une de plus)
+        check("une seule lecture de la liste pour 5 moniteurs", len(lists) <= 2 * 3, lists)
         check("aucun paquet vers l'appareil (pas de ping, pas d'ARP)",
               not sql("SELECT 1 FROM heartbeats WHERE msg LIKE '%ping%' OR msg LIKE '%ARP%'"))
 

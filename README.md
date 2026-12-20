@@ -20,7 +20,9 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   TLS), DNS, HTTP push (heartbeat sent by the machine); MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB and
   Redis databases; SMTP, IMAP, POP3, MQTT and NTP services; 24 h / 7 d / 30 d availability, charts.
 - **Wi-Fi presence without waking the device**: the presence of cameras and battery-powered devices is read
-  from a **TP-Link Omada** controller (Open API), without sending them a single packet.
+  from a **TP-Link Omada** controller (Open API), without sending them a single packet. The controller's clients
+  also show up on the Network page, including those on other VLANs, and each device shows how it was
+  discovered (ARP scan, passive listening, Omada).
 - **Groups (services)**: required or optional members, thresholds, *online / partial / down* states. For
   example, "Internet" = 5 websites, down only if none of them responds.
 - **Wake-on-LAN watchdog**: wake a machine after N failures, with cooldown, maximum attempts, time window and

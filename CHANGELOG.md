@@ -4,6 +4,17 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.21.0 — 20 décembre 2026
+- **Clients Omada dans la page Réseau** : quand un contrôleur Omada est réglé, ses clients connectés sont ajoutés
+  chaque minute à l'inventaire, y compris ceux d'autres réseaux ou VLAN que le scan ARP ne voit pas (nom d'hôte et
+  fabricant repris du contrôleur s'ils manquent). Aucun paquet n'est envoyé aux appareils. Option « Ajouter les
+  clients du contrôleur à la page Réseau » dans **Paramètres → Réseau** (activée par défaut). Si le contrôleur
+  devient injoignable, les appareils qu'il était seul à voir gardent leur dernier état.
+- **Colonne « Découvert par »** : procédé qui a trouvé chaque appareil (scan ARP, écoute ARP, Omada, local,
+  sauvegarde), badge « + Omada » pour un appareil trouvé par ARP et vu aussi par le contrôleur, tri et filtre par
+  procédé (dont « Vus par le contrôleur Omada »). La fiche de l'appareil indique aussi sa dernière vue par Omada,
+  et l'en-tête de la page le nombre de clients connectés au contrôleur ou son erreur.
+
 ## 0.20.0 — 19 décembre 2026
 - **Pause depuis l'édition d'un moniteur** : bouton « ⏸ Pause » / « ▶ Reprendre » dans l'en-tête du panneau
   d'édition. La surveillance s'arrête ou reprend tout de suite, historique et réglages conservés, sans

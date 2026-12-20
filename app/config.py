@@ -82,6 +82,7 @@ DEFAULT_SETTINGS = {
     "omada_client_secret": "",
     "omada_site": "",             # nom du site ; vide = premier site
     "omada_verify_tls": False,    # contrôleur avec certificat auto-signé le plus souvent
+    "omada_import": True,         # clients connectés au contrôleur ajoutés à l'inventaire Réseau
 }
 
 # bornes des paramètres numériques (valeurs hors bornes refusées, y compris à l'import d'une sauvegarde)

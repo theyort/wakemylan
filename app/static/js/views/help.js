@@ -28,6 +28,10 @@ export default {
       <p>Chaque adresse MAC vue sur le réseau devient un appareil. Un appareil nouveau est signalé par le badge « nouveau »
         jusqu'à ce qu'il soit marqué comme connu. Les téléphones et tablettes utilisent souvent une adresse MAC aléatoire :
         les anciens appareils de ce type peuvent être purgés depuis la vue Réseau.</p>
+      <p>La colonne « Découvert par » indique comment l'appareil a été trouvé : scan ARP, écoute passive du trafic ARP
+        ou contrôleur Omada. Quand un contrôleur Omada est réglé (Paramètres → Réseau), ses clients connectés sont
+        ajoutés chaque minute, y compris ceux d'autres réseaux ou VLAN que le scan ARP ne voit pas ; le badge
+        « + Omada » signale un appareil trouvé par ARP et vu aussi par le contrôleur.</p>
       <p>Les groupes rassemblent des machines (par pièce, par usage…) : ils servent à filtrer, à réveiller plusieurs
         machines d'un coup et à limiter ce que voit un utilisateur. Dans la carte du réseau, vue « Par groupe », un
         administrateur range une machine en la glissant d'un groupe à un autre (Ctrl : l'ajouter sans la retirer).</p>

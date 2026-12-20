@@ -259,8 +259,8 @@ export default {
         <fieldset>
           <legend>Contrôleur Omada (présence Wi-Fi)</legend>
           <div class="form">
-            <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » : la présence d'un appareil est lue sur le
-              contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur : <b>Paramètres globaux → Plateforme
+            <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un
+              appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur : <b>Paramètres globaux → Plateforme
               d'intégration → Open API</b>, ajoutez une application en mode <b>Client</b> avec un accès en lecture au site, puis
               reportez ici son identifiant et son secret.</p>
             <div class="form-grid">
@@ -277,6 +277,8 @@ export default {
             </div>
             <label class="check"><input type="checkbox" v-model="s.omada_verify_tls"> Vérifier le certificat TLS
               <span class="muted small">(à laisser décoché si le contrôleur utilise son certificat auto-signé)</span></label>
+            <label class="check"><input type="checkbox" v-model="s.omada_import"> Ajouter les clients du contrôleur à la page Réseau
+              <span class="muted small">(lecture chaque minute : y compris les appareils d'autres réseaux ou VLAN, invisibles au scan ARP)</span></label>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <button type="button" class="btn" @click="testOmada" :disabled="omadaTesting || !s.omada_url">{{ omadaTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
               <span v-if="omadaResult" :style="{ color: omadaResult.ok ? 'var(--up)' : 'var(--down)' }">{{ omadaResult.text }}</span>

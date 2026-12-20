@@ -4,7 +4,7 @@ import logging
 import socket
 import time
 
-from . import notify
+from . import notify, omada
 from .db import db
 from .events import hub
 from .netutil import ArpEngine, interface_info, is_random_mac, oui, reverse_dns
@@ -12,7 +12,7 @@ from .netutil import ArpEngine, interface_info, is_random_mac, oui, reverse_dns
 log = logging.getLogger(__name__)
 
 DEVICE_COLS = ("id, mac, ip, hostname, vendor, name, notes, icon, known, favorite, random_mac, "
-               "is_self, first_seen, last_seen, online, parent_id, port, map_x, map_y, "
+               "is_self, first_seen, last_seen, online, parent_id, port, map_x, map_y, source, omada_seen, "
                "(SELECT COUNT(*) FROM device_ips i WHERE i.device_id = devices.id) AS ip_count")
 
 
@@ -78,11 +78,15 @@ class Discovery:
     def __init__(self):
         self.engine = ArpEngine(self._on_sighting)
         self.iface = None
-        self.pending: dict[tuple[str, str], float] = {}     # (mac, ip) -> vu à
+        self.pending: dict[tuple[str, str], tuple[float, bool]] = {}     # (mac, ip) -> (vu à, écoute passive)
         self.last_scan: float | None = None
         self.scanning = False
         self.error: str | None = None
         self._scan_now = asyncio.Event()
+        self._omada_now = asyncio.Event()
+        self.omada_sync: float | None = None    # dernière lecture réussie des clients Omada
+        self.omada_error: str | None = None
+        self.omada_clients = 0                  # clients connectés lors de la dernière lecture
         self._resolve_q: asyncio.Queue = asyncio.Queue()
         self._queued: set = set()
         self._tasks: list[asyncio.Task] = []
@@ -98,6 +102,7 @@ class Discovery:
             asyncio.create_task(self._flush_loop(), name="flush"),
             asyncio.create_task(self._resolver_loop(), name="resolver"),
             asyncio.create_task(self._iface_watch(), name="iface-watch"),
+            asyncio.create_task(self._omada_loop(), name="omada-sync"),
         ]
 
     async def _iface_watch(self):
@@ -160,6 +165,10 @@ class Discovery:
 
     def trigger_scan(self):
         self._scan_now.set()
+        self._omada_now.set()
+
+    def trigger_omada(self):
+        self._omada_now.set()
 
     def status(self):
         return {
@@ -170,13 +179,18 @@ class Discovery:
             "next_scan": (self.last_scan + int(db.setting("scan_interval"))) if self.last_scan else None,
             "arp_packets": self.engine.packets,
             "error": self.error,
+            "omada_sync": self.omada_sync if omada_import_enabled() else None,
+            "omada_error": self.omada_error if omada_import_enabled() else None,
+            "omada_clients": self.omada_clients,
         }
 
     # --- réception ARP -----------------------------------------------------
     def _on_sighting(self, ip, mac, ts, passive):
         if passive and not db.setting("passive_listen"):
             return
-        self.pending[(mac, ip)] = ts
+        prev = self.pending.get((mac, ip))
+        # une réponse au scan actif l'emporte : « passive » seulement si l'appareil n'a été qu'entendu
+        self.pending[(mac, ip)] = (ts, passive and (prev is None or prev[1]))
 
     async def _flush_loop(self):
         tick = 0
@@ -188,8 +202,8 @@ class Discovery:
                     # une seule écriture sur la carte SD pour tout le lot (au lieu de 2 à 5 par appareil vu)
                     # événements diffusés après l'écriture : la base n'attend jamais les navigateurs
                     async with hub.deferred(), db.transaction():
-                        for (mac, ip), ts in items.items():
-                            await self._upsert(mac, ip, ts)
+                        for (mac, ip), (ts, passive) in items.items():
+                            await self._upsert(mac, ip, ts, source="passive" if passive else "arp")
                 if self._new_batch:
                     batch, self._new_batch = self._new_batch, []
                     t = asyncio.create_task(self._notify_new(batch))
@@ -205,15 +219,21 @@ class Discovery:
             except Exception:
                 log.exception("Erreur lors de la mise à jour des appareils")
 
-    async def _upsert(self, mac, ip, ts, is_self=False):
+    async def _upsert(self, mac, ip, ts, is_self=False, source="arp", extra=None):
+        """Appareil vu (scan ARP, écoute passive, contrôleur Omada…). extra : colonnes à enregistrer en plus
+        (nom d'hôte et fabricant donnés par Omada, à la création seulement ; heure de la vue Omada)."""
         dev = await db.one("SELECT id, ip, online FROM devices WHERE mac=?", (mac,))
+        extra = extra or {}
         if dev is None:
             did = await db.insert("devices", {
-                "mac": mac, "ip": ip, "vendor": oui.lookup(mac), "random_mac": int(is_random_mac(mac)),
+                "mac": mac, "ip": ip, "vendor": oui.lookup(mac) or extra.get("vendor"),
+                "random_mac": int(is_random_mac(mac)),
                 "is_self": int(is_self), "known": int(is_self), "first_seen": ts, "last_seen": ts, "online": 1,
-                "hostname": socket.gethostname() if is_self else None,
+                "hostname": socket.gethostname() if is_self else extra.get("hostname"),
+                "source": "self" if is_self else source, "omada_seen": extra.get("omada_seen"),
             })
-            await self._touch_ip(did, ip, ts)
+            if ip:
+                await self._touch_ip(did, ip, ts)
             log.info("Nouvel appareil : %s (%s)", mac, ip)
             if not is_self and not self._bootstrap:
                 self._new_batch.append(did)
@@ -222,6 +242,8 @@ class Discovery:
             self._enqueue(did)
             return
         changes = {"last_seen": ts}
+        if "omada_seen" in extra:
+            changes["omada_seen"] = extra["omada_seen"]
         notify = False
         if not dev["online"]:
             changes["online"] = 1
@@ -296,7 +318,10 @@ class Discovery:
         # ne pas voir un appareil ne prouve pas qu'il est parti (sinon tout le parc passerait hors ligne)
         if not self.engine.running or (self.last_scan or 0) < limit:
             return
-        rows = await db.all("SELECT id FROM devices WHERE online=1 AND is_self=0 AND last_seen < ?", (limit,))
+        # contrôleur Omada injoignable : les appareils qu'il était seul à voir gardent leur dernier état
+        keep = (" AND NOT (omada_seen IS NOT NULL AND omada_seen >= last_seen)"
+                if omada_import_enabled() and (self.omada_sync or 0) < limit else "")
+        rows = await db.all("SELECT id FROM devices WHERE online=1 AND is_self=0 AND last_seen < ?" + keep, (limit,))
         for r in rows:
             await db.update("devices", r["id"], {"online": 0})
             await add_device_event(r["id"], "offline")
@@ -335,6 +360,54 @@ class Discovery:
             except asyncio.TimeoutError:
                 pass
 
+    # --- clients du contrôleur Omada -----------------------------------------
+    async def _omada_loop(self):
+        """Ajoute à l'inventaire les clients connectés au contrôleur Omada (y compris ceux d'autres
+        réseaux ou VLAN, que le scan ARP ne voit pas) et tient à jour leur présence. Aucune requête n'est
+        envoyée aux appareils : la liste vient du contrôleur (lecture partagée avec les moniteurs Omada)."""
+        await asyncio.sleep(5)
+        while True:
+            self._omada_now.clear()
+            if omada_import_enabled():
+                try:
+                    await self.sync_omada()
+                except asyncio.CancelledError:
+                    raise
+                except omada.OmadaError as e:
+                    if self.omada_error != str(e):
+                        log.warning("Clients Omada non lus : %s", e)
+                        self.omada_error = str(e)
+                        await hub.publish("scan", self.status())
+                except Exception as e:
+                    self.omada_error = f"Erreur : {e}"
+                    log.exception("Lecture des clients Omada")
+            else:
+                self.omada_error = None
+            delay = OMADA_SYNC_ERROR if self.omada_error else OMADA_SYNC
+            try:
+                await asyncio.wait_for(self._omada_now.wait(), timeout=delay)
+            except asyncio.TimeoutError:
+                pass
+
+    async def sync_omada(self) -> int:
+        clients = await omada.omada.clients()
+        now = time.time()
+        seen = 0
+        async with hub.deferred(), db.transaction():
+            for raw, c in clients.items():
+                if not c.get("_online") or len(raw) != 12:
+                    continue
+                mac = ":".join(raw[i:i + 2] for i in range(0, 12, 2))
+                ip = c.get("ip") if isinstance(c.get("ip"), str) and c.get("ip") else None
+                await self._upsert(mac, ip, now, source="omada", extra={
+                    "omada_seen": now, "hostname": omada_hostname(c),
+                    "vendor": omada_vendor(c)})
+                seen += 1
+        self.omada_sync, self.omada_error = now, None
+        self.omada_clients = seen
+        await hub.publish("scan", self.status())
+        return seen
+
     # --- résolution des noms -------------------------------------------------
     async def _resolver_loop(self):
         # au démarrage : tenter les appareils sans nom
@@ -370,6 +443,28 @@ class Discovery:
     async def resolve_all(self):
         for r in await db.all("SELECT id FROM devices"):
             self._enqueue(r["id"])
+
+
+OMADA_SYNC = 60                 # secondes entre deux lectures des clients Omada pour l'inventaire
+OMADA_SYNC_ERROR = 120          # contrôleur en erreur : nouvel essai plus espacé
+
+
+def omada_import_enabled() -> bool:
+    return bool(db.setting("omada_import") and db.setting("omada_url") and db.setting("omada_client_secret"))
+
+
+def omada_vendor(c: dict) -> str | None:
+    v = str(c.get("vendor") or "").strip()[:80]
+    return v if v and v.lower() not in ("unknown", "--", "n/a") else None
+
+
+def omada_hostname(c: dict) -> str | None:
+    """Nom d'hôte annoncé par l'appareil, sinon nom donné dans le contrôleur (s'il n'est pas la MAC)."""
+    for v in (c.get("hostName"), c.get("name")):
+        v = str(v or "").strip()
+        if v and omada.norm_mac(v) != omada.norm_mac(c.get("mac")) and v != "--":
+            return v[:120]
+    return None
 
 
 discovery = Discovery()

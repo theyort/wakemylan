@@ -24,7 +24,9 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
   SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT, NTP ; disponibilité 24 h / 7 j /
   30 j, graphiques.
 - **Présence Wi-Fi sans réveiller l'appareil** : la présence des caméras et objets sur batterie est lue sur un
-  contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet.
+  contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet. Les clients du contrôleur
+  apparaissent aussi dans la page Réseau, y compris ceux d'autres VLAN, avec pour chaque appareil le procédé qui
+  l'a découvert (scan ARP, écoute passive, Omada).
 - **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
   en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.

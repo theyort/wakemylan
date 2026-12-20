@@ -31,6 +31,9 @@
  "(facultatif)": [
   "monitors.js"
  ],
+ "(lecture chaque minute : y compris les appareils d'autres réseaux ou VLAN, invisibles au scan ARP)": [
+  "settings.js"
+ ],
  "(maintenance)": [
   "status-common.js"
  ],
@@ -71,6 +74,9 @@
  ],
  "+ Nouvelle page": [
   "statuspages.js"
+ ],
+ "+ Omada": [
+  "devices.js"
  ],
  "+ Planifier une maintenance": [
   "maintenances.js"
@@ -150,6 +156,7 @@
   "omada.py"
  ],
  "ARP": [
+  "devices.js",
   "mqtt.py"
  ],
  "AUDIT": [
@@ -271,6 +278,9 @@
  ],
  "Ajouter des moniteurs →": [
   "monitors.js"
+ ],
+ "Ajouter les clients du contrôleur à la page Réseau": [
+  "settings.js"
  ],
  "Ajouter un moniteur": [
   "statuspages.js"
@@ -723,6 +733,12 @@
  "Client Secret": [
   "settings.js"
  ],
+ "Client signalé par le contrôleur Omada (aucun paquet envoyé à l'appareil)": [
+  "devices.js"
+ ],
+ "Clients lus sur le contrôleur Omada chaque minute": [
+  "devices.js"
+ ],
  "Cloner le moniteur": [
   "monitors.js"
  ],
@@ -893,6 +909,9 @@
   "omada.py",
   "store.js"
  ],
+ "Contrôleur Omada": [
+  "devices.js"
+ ],
  "Contrôleur Omada (présence Wi-Fi)": [
   "settings.js"
  ],
@@ -975,6 +994,9 @@
  ],
  "Créé": [
   "users.js"
+ ],
+ "Créé par la restauration d'une sauvegarde": [
+  "devices.js"
  ],
  "Ctrl ou Maj + clic : sélection multiple · Maj + glisser le fond : sélection par zone · glisser un appareil sélectionné déplace toute la sélection.": [
   "diagram.js"
@@ -1130,6 +1152,21 @@
  "Découvert le": [
   "devices.js"
  ],
+ "Découvert par": [
+  "devices.js"
+ ],
+ "Découvert par : {0} ({1})": [
+  "devices.js"
+ ],
+ "Découvert par ARP (avant le suivi de la source de découverte)": [
+  "devices.js"
+ ],
+ "Découvert par{0}": [
+  "devices.js"
+ ],
+ "Découverte": [
+  "devices.js"
+ ],
  "Découverte du réseau": [
   "settings.js"
  ],
@@ -1272,6 +1309,9 @@
   "statuspages.js",
   "users.js"
  ],
+ "Entendu par l'écoute passive du trafic ARP": [
+  "devices.js"
+ ],
  "Envoi Syslog impossible : {0}": [
   "api.py"
  ],
@@ -1316,6 +1356,9 @@
  "Erreur": [
   "logs.js",
   "settings.js"
+ ],
+ "Erreur : {0}": [
+  "discovery.py"
  ],
  "Erreur DNS : {0}": [
   "checks.py"
@@ -1830,6 +1873,9 @@
  "L'adresse publique doit commencer par http:// ou https://": [
   "api.py"
  ],
+ "L'appareil qui fait tourner WakeMyLAN": [
+  "devices.js"
+ ],
  "L'autre appareil prend sa place et récupère les appareils qui y sont branchés": [
   "map.js"
  ],
@@ -1865,6 +1911,9 @@
  ],
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
   "notify.py"
+ ],
+ "La colonne « Découvert par » indique comment l'appareil a été trouvé : scan ARP, écoute passive du trafic ARP ou contrôleur Omada. Quand un contrôleur Omada est réglé (Paramètres → Réseau), ses clients connectés sont ajoutés chaque minute, y compris ceux d'autres réseaux ou VLAN que le scan ARP ne voit pas ; le badge « + Omada » signale un appareil trouvé par ARP et vu aussi par le contrôleur.": [
+  "help.js"
  ],
  "La copie des sauvegardes demande au moins une sauvegarde quotidienne conservée": [
   "api.py"
@@ -2063,6 +2112,9 @@
  ],
  "Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n'est envoyé à l'appareil, qui n'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.": [
   "monitors.js"
+ ],
+ "Local": [
+  "devices.js"
  ],
  "Longueur de la requête invalide": [
   "main.py"
@@ -2534,7 +2586,11 @@
   "settings.js"
  ],
  "Omada": [
+  "devices.js",
   "mqtt.py"
+ ],
+ "Omada : {0} client(s) connecté(s)": [
+  "devices.js"
  ],
  "Opérateur": [
   "store.js"
@@ -2848,7 +2904,7 @@
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
  ],
- "Pour les moniteurs « Présence Wi-Fi (Omada) » : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
+ "Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
   "settings.js"
  ],
  "Pour tous les moniteurs": [
@@ -3053,6 +3109,9 @@
  "Réponse attendue (facultatif)": [
   "monitors.js"
  ],
+ "Réponse au balayage ARP actif du réseau": [
+  "devices.js"
+ ],
  "Réponse inattendue : ce n'est pas un serveur MariaDB / MySQL": [
   "probes.py"
  ],
@@ -3211,6 +3270,7 @@
   "monitors.js"
  ],
  "Sauvegarde": [
+  "devices.js",
   "help.js",
   "settings.js"
  ],
@@ -3219,6 +3279,9 @@
  ],
  "Sauvegarde invalide : « {0} » doit être une liste d'objets": [
   "backup.py"
+ ],
+ "Scan ARP": [
+  "devices.js"
  ],
  "Scan ARP actif de tout le sous-réseau.": [
   "settings.js"
@@ -3588,6 +3651,9 @@
  "Toute la largeur": [
   "status-common.js"
  ],
+ "Toutes les découvertes": [
+  "devices.js"
+ ],
  "Toutes les machines": [
   "users.js"
  ],
@@ -3798,11 +3864,17 @@
  "Vous ne pouvez surveiller que les machines de vos groupes": [
   "api.py"
  ],
+ "Vu aussi par le contrôleur Omada": [
+  "devices.js"
+ ],
  "Vue": [
   "about.js"
  ],
  "Vue Router": [
   "about.js"
+ ],
+ "Vus par le contrôleur Omada ({0})": [
+  "devices.js"
  ],
  "Vu{0}": [
   "devices.js"
@@ -4862,6 +4934,7 @@
   "api.py"
  ],
  "Écoute ARP": [
+  "devices.js",
   "settings.js"
  ],
  "Écoute passive du trafic ARP (détection instantanée entre deux scans)": [
@@ -5055,6 +5128,9 @@
  ],
  "⚠ Le fichier contiendra des secrets en clair : conservez-le en lieu sûr.": [
   "settings.js"
+ ],
+ "⚠ Omada : {0}": [
+  "devices.js"
  ],
  "⚠ {0} ne se réveille pas": [
   "monitors.py"

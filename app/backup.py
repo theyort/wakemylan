@@ -210,7 +210,8 @@ async def _import(data: dict, checked: dict) -> dict:
             await db.update("devices", dev_id[mac], values)
             count("appareils", False)
         else:
-            dev_id[mac] = await db.insert("devices", {"mac": mac, **values, "online": 0, "first_seen": time.time()})
+            dev_id[mac] = await db.insert("devices", {"mac": mac, **values, "online": 0, "first_seen": time.time(),
+                                                      "source": "import"})
             count("appareils", True)
     for d in data.get("devices") or []:
         mac, parent = (d.get("mac") or "").lower(), (d.get("parent_mac") or "").lower()
