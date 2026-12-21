@@ -57,6 +57,7 @@
  ],
  "+ Ajouter": [
   "dashboard.js",
+  "devices.js",
   "schedule-editor.js"
  ],
  "+ Nouveau canal": [
@@ -81,7 +82,7 @@
  "+ Planifier une maintenance": [
   "maintenances.js"
  ],
- "+ Surveiller / WoL auto": [
+ "+ Surveiller": [
   "devices.js"
  ],
  "+ {0} autres": [
@@ -298,6 +299,9 @@
   "devices.js",
   "groups.js"
  ],
+ "Afficher cette période": [
+  "monitors.js"
+ ],
  "Afficher la barre d'état": [
   "settings.js"
  ],
@@ -496,6 +500,9 @@
  ],
  "Aucun utilisateur ne correspond.": [
   "users.js"
+ ],
+ "Aucun événement enregistré.": [
+  "devices.js"
  ],
  "Aucun événement pour l'instant.": [
   "dashboard.js"
@@ -1168,8 +1175,14 @@
  "Dernière vue": [
   "devices.js"
  ],
+ "Dernière vérification": [
+  "monitors.js"
+ ],
  "Dernières données affichées ci-dessous.": [
   "status.js"
+ ],
+ "Dernières vérifications": [
+  "monitors.js"
  ],
  "Des appareils branchés sur l'un des deux sont hors de votre périmètre": [
   "api.py"
@@ -1218,6 +1231,7 @@
  ],
  "Disponibilité sur 24 h": [
   "dashboard.js",
+  "devices.js",
   "monitors.js"
  ],
  "Disposition": [
@@ -1270,7 +1284,7 @@
  "Déconnexion": [
   "app.js"
  ],
- "Découvert le": [
+ "Découvert": [
   "devices.js"
  ],
  "Découvert par": [
@@ -1879,6 +1893,9 @@
  "Identifiant ou mot de passe incorrect": [
   "api.py"
  ],
+ "Identité": [
+  "devices.js"
+ ],
  "Il vous reste peu de codes de secours : générez-en de nouveaux.": [
   "settings.js"
  ],
@@ -2447,6 +2464,9 @@
  "Membre du groupe": [
   "monitors.js"
  ],
+ "Membres": [
+  "monitors.js"
+ ],
  "Membres ({0}) — importance dans le groupe": [
   "monitors.js"
  ],
@@ -2589,9 +2609,6 @@
  ],
  "Moteur ARP inactif : état de l'appareil inconnu": [
   "monitors.py"
- ],
- "Moyenne (24 h)": [
-  "monitors.js"
  ],
  "Méthode": [
   "monitors.js"
@@ -3483,7 +3500,8 @@
   "wol.js"
  ],
  "Réveils WoL": [
-  "devices.js"
+  "devices.js",
+  "monitors.js"
  ],
  "Réveils WoL (24 h)": [
   "dashboard.js"
@@ -4209,11 +4227,24 @@
  "Voir dans Réseau →": [
   "groups.js"
  ],
+ "Voir l'historique": [
+  "devices.js"
+ ],
  "Voir les appareils concernés": [
   "devices.js"
  ],
  "Voir les machines": [
   "groups.js"
+ ],
+ "Voir les membres": [
+  "monitors.js"
+ ],
+ "Voir les moniteurs": [
+  "devices.js"
+ ],
+ "Voir les réveils": [
+  "devices.js",
+  "monitors.js"
  ],
  "Votre numéro WhatsApp": [
   "notifications.js"
@@ -4444,6 +4475,10 @@
  "aucun membre": [
   "store.js"
  ],
+ "aucun réveil": [
+  "devices.js",
+  "monitors.js"
+ ],
  "aucun événement": [
   "notifications.js"
  ],
@@ -4494,6 +4529,9 @@
  ],
  "connecté": [
   "settings.js"
+ ],
+ "connecté {0}": [
+  "devices.js"
  ],
  "connexion refusée": [
   "checks.py",
@@ -4888,6 +4926,9 @@
  "moyen": [
   "livemap.js"
  ],
+ "moyenne 24 h : {0}": [
+  "monitors.js"
+ ],
  "muted small": [
   "status.js"
  ],
@@ -4899,6 +4940,9 @@
  ],
  "non reconnu(s)": [
   "ui.js"
+ ],
+ "non surveillé": [
+  "devices.js"
  ],
  "nouveau": [
   "devices.js"
@@ -5054,6 +5098,9 @@
  ],
  "tous ({0})": [
   "monitors.js"
+ ],
+ "tous en ligne": [
+  "devices.js"
  ],
  "tous les appareils": [
   "notifications.js"
@@ -5260,12 +5307,14 @@
   "logs.js"
  ],
  "{0} en ligne": [
-  "livemap.js"
+  "livemap.js",
+  "monitors.js"
  ],
  "{0} en ligne sur {1}": [
   "extra"
  ],
  "{0} en panne": [
+  "devices.js",
   "ui.js"
  ],
  "{0} entités publiées · {1} commande(s) reçue(s)": [
@@ -5351,7 +5400,9 @@
   "livemap.js"
  ],
  "{0} réussi(s)": [
-  "dashboard.js"
+  "dashboard.js",
+  "devices.js",
+  "monitors.js"
  ],
  "{0} section(s) · {1} appareil(s)": [
   "devices.js"
@@ -5465,6 +5516,7 @@
   "status.js"
  ],
  "Événements": [
+  "devices.js",
   "notifications.js"
  ],
  "Événements réseau et WoL (jours)": [

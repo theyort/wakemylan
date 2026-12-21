@@ -1,7 +1,9 @@
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { tx, t } from '../i18n.js';
-import { UI_COMPONENTS, loadPrefs, savePrefs } from '../ui.js';
-import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor } from '../store.js';
+import { tx, t, dtf } from '../i18n.js';
+import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs } from '../ui.js';
+import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor, pct, ms, MONITOR_LABELS } from '../store.js';
+
+const DAY = { dateStyle: 'medium' };
 
 // procédé qui a découvert l’appareil (colonne « Découvert par »)
 export const SOURCES = {
@@ -437,6 +439,7 @@ function descendants(id) {
 }
 
 export const DeviceDetail = {
+  components: UI_COMPONENTS,
   props: ['id'],
   data: () => ({ d: null, form: {}, saving: false, error: '' }),
   computed: {
@@ -445,6 +448,26 @@ export const DeviceDetail = {
     // des données périmées
     gone() { return !!this.d && Object.keys(store.devices).length > 0 && !store.devices[this.id]; },
     gatewayId() { const gw = store.scan?.interface?.gateway; return Object.values(store.devices).find(x => x.ip === gw)?.id; },
+    type() { return guessType({ ...this.d, ...this.live }, this.gatewayId); },
+    // moniteurs de l'appareil, avec leur état en temps réel (barres, disponibilité)
+    mons() { return (this.d?.monitors || []).map(m => ({ ...m, ...(store.monitors[m.id] || {}) })); },
+    tiles() {
+      const d = this.d, mons = this.mons, down = mons.filter(m => m.enabled && m.status === 0).length;
+      const lastOn = d.events.find(e => e.type === 'online');
+      const woke = d.wol_log.filter(w => w.result === 1).length;
+      return [
+        { k: 'state', static: true, text: true, label: 'État', n: d.online ? 'En ligne' : 'Hors ligne', cls: d.online ? 'up' : 'down',
+          sub: d.online ? (lastOn ? t('connecté {0}', ago(lastOn.ts)) : '') : t('vu {0}', ago(d.last_seen)) },
+        { k: 'mons', label: 'Moniteurs', n: mons.length, cls: down ? 'down' : mons.length ? 'up' : 'muted',
+          sub: down ? t('{0} en panne', down) : mons.length ? 'tous en ligne' : 'non surveillé', title: 'Voir les moniteurs' },
+        { k: 'wol', label: 'Réveils WoL', n: d.wol_log.length, cls: d.wol_log.length ? 'info' : 'muted', static: !d.wol_log.length,
+          sub: d.wol_log.length ? t('{0} réussi(s)', woke) : 'aucun réveil', title: 'Voir les réveils' },
+        { k: 'events', label: 'Événements', n: d.events.length, cls: 'muted', static: !d.events.length,
+          sub: d.events.length ? t('dernier {0}', ago(d.events[0].ts)) : '', title: "Voir l'historique" },
+        { k: 'seen', static: true, text: true, label: 'Découvert', n: dtf(DAY).format(d.first_seen * 1000), cls: 'muted',
+          sub: ago(d.first_seen), title: dateTime(d.first_seen) },
+      ];
+    },
     parentChoices() {
       const exclude = descendants(Number(this.id));
       return Object.values(store.devices).filter(d => !exclude.has(d.id)).sort((a, b) => ipKey(a.ip) - ipKey(b.ip));
@@ -457,7 +480,16 @@ export const DeviceDetail = {
     'live.ip'() { this.load(true); },
   },
   methods: {
-    deviceLabel, ago, dateTime, statusOf, can, groupColor,
+    deviceLabel, ago, dateTime, statusOf, can, groupColor, pct, ms,
+    pick(k) { this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    monIcon: m => MONITOR_ICONS[m.type] || MONITOR_ICONS.ping,
+    monCls: m => !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''),
+    async toggleFav() {
+      try {
+        await api(`/devices/${this.id}`, { method: 'PATCH', body: { favorite: !this.d.favorite } });
+        this.d.favorite = !this.d.favorite;
+      } catch (e) { toast(e.message, 'down'); }
+    },
     toggleGroup(id) {
       const i = this.form.groups.indexOf(id);
       i >= 0 ? this.form.groups.splice(i, 1) : this.form.groups.push(id);
@@ -467,7 +499,7 @@ export const DeviceDetail = {
       try {
         this.d = await api(`/devices/${this.id}`);
         if (keepForm && Object.keys(this.form).length) return;
-        this.form = { name: this.d.name || '', notes: this.d.notes || '', known: !!this.d.known, favorite: !!this.d.favorite,
+        this.form = { name: this.d.name || '', notes: this.d.notes || '', known: !!this.d.known,
                       groups: [...this.d.groups], parent_id: this.d.parent_id || '', port: this.d.port || '', icon: this.d.icon || '' };
       } catch (e) { this.error = e.message; }
     },
@@ -500,22 +532,32 @@ export const DeviceDetail = {
       <router-link to="/devices" style="color:inherit;font-weight:600">Retour à la liste</router-link></div>
     <div class="page-head">
       <router-link to="/devices" class="btn ghost icon">←</router-link>
-      <span class="dot" :class="d.online ? 'up' : 'down'"></span>
+      <state-icon :path="ICONS[type] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
       <h1>{{ deviceLabel(d) }}</h1>
+      <button v-if="can('operator')" class="btn ghost icon" :class="{ 'is-fav': d.favorite }"
+              :title="d.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" @click="toggleFav">{{ d.favorite ? '★' : '☆' }}</button>
+      <span v-else-if="d.favorite" class="is-fav" title="Favori">★</span>
       <span v-if="!d.known" class="badge info">non reconnu</span>
+      <span v-if="d.is_self" class="badge">ce Pi</span>
       <span v-for="gid in d.groups" :key="gid" class="gtag" :style="{ '--g': groupColor(store.groups[gid]) }">{{ store.groups[gid]?.name }}</span>
       <div class="actions" v-if="can('operator')">
-        <button class="btn primary" @click="monitor">+ Surveiller / WoL auto</button>
         <button v-if="!d.is_self" class="btn" @click="wake"><i class="i-power"></i> Réveiller</button>
+        <button class="btn" @click="monitor">+ Surveiller</button>
         <button class="btn danger" @click="remove">Supprimer</button>
       </div>
     </div>
+    <p class="muted detail-sub">
+      <span>{{ TYPES[type] }}</span><span class="mono">{{ d.ip || '—' }}</span><span class="mono">{{ d.mac }}</span>
+      <span v-if="d.vendor">{{ d.vendor }}</span></p>
+
+    <kpi-bar :tiles="tiles" @pick="pick"></kpi-bar>
+
     <div class="grid two-col">
       <div class="grid">
-        <div class="card card-pad">
+        <div class="card">
+          <div class="card-head"><h2>Identité</h2></div>
+          <div class="card-pad">
           <dl class="kv">
-            <dt>État</dt><dd><span class="badge" :class="d.online ? 'up' : 'down'">{{ d.online ? 'En ligne' : 'Hors ligne' }}</span>
-              <span class="muted small"> · vu {{ ago(d.last_seen) }}</span></dd>
             <dt>{{ d.ips && d.ips.length > 1 ? 'Adresses IP' : 'Adresse IP' }}</dt>
             <dd class="mono">
               <template v-if="d.ips && d.ips.length > 1">
@@ -527,19 +569,23 @@ export const DeviceDetail = {
             <dt>Adresse MAC</dt><dd class="mono">{{ d.mac }} <span v-if="d.random_mac" class="badge">aléatoire</span></dd>
             <dt>Nom d'hôte</dt><dd>{{ d.hostname || '—' }}</dd>
             <dt>Fabricant</dt><dd>{{ d.vendor || (d.random_mac ? 'Masqué (MAC aléatoire)' : 'Inconnu') }}</dd>
-            <dt>Découvert le</dt><dd>{{ dateTime(d.first_seen) }}</dd>
+            <dt>Branché sur</dt><dd>
+              <router-link v-if="d.parent_id && store.devices[d.parent_id]" :to="'/devices/' + d.parent_id" class="row-link" style="color:var(--accent)">{{ deviceLabel(store.devices[d.parent_id]) }}</router-link>
+              <span v-else class="muted">non précisé</span>
+              <span v-if="d.port" class="badge" style="margin-left:6px">{{ d.port }}</span></dd>
             <dt>Découvert par</dt><dd><span class="badge" :class="['src-' + (sourceOf(d) || 'arp')]">{{ SOURCES[sourceOf(d)][0] }}</span>
               <span class="muted small"> · {{ SOURCES[sourceOf(d)][1] }}</span></dd>
             <template v-if="d.omada_seen"><dt>Contrôleur Omada</dt><dd>vu {{ ago(d.omada_seen) }}</dd></template>
             <template v-if="!can('operator') && d.notes"><dt>Notes</dt><dd style="white-space:pre-wrap">{{ d.notes }}</dd></template>
           </dl>
+          </div>
         </div>
-        <form v-if="can('operator')" class="card card-pad form" @submit.prevent="save">
-          <h2>Personnaliser</h2>
+        <form v-if="can('operator')" class="card" @submit.prevent="save">
+          <div class="card-head"><h2>Personnaliser</h2></div>
+          <div class="card-pad form">
           <label class="field"><span>Nom</span><input type="text" v-model="form.name" :placeholder="d.hostname || 'ex. PC du bureau'"></label>
           <label class="field"><span>Notes</span><textarea v-model="form.notes"></textarea></label>
           <label class="check"><input type="checkbox" v-model="form.known"> Appareil connu (ne plus le signaler comme nouveau)</label>
-          <label class="check"><input type="checkbox" v-model="form.favorite"> Favori</label>
           <div class="form-grid">
             <label class="field"><span>Branché sur</span>
               <select v-model="form.parent_id">
@@ -564,23 +610,28 @@ export const DeviceDetail = {
             </div></div>
           <div v-if="error" class="error-box">{{ error }}</div>
           <div class="form-foot"><button class="btn primary" :disabled="saving">Enregistrer</button></div>
+          </div>
         </form>
       </div>
       <div class="grid">
-        <div class="card">
-          <div class="card-head"><h2>Moniteurs</h2></div>
-          <div v-if="!d.monitors.length" class="empty">Cet appareil n'est pas surveillé.<br>
+        <div class="card" ref="mons">
+          <div class="card-head"><h2>Moniteurs</h2>
+            <button v-if="can('operator') && mons.length" class="btn sm" style="margin-left:auto" @click="monitor">+ Ajouter</button></div>
+          <div v-if="!mons.length" class="empty">Cet appareil n'est pas surveillé.<br>
             <button v-if="can('operator')" class="btn sm primary" style="margin-top:10px" @click="monitor">Créer un moniteur</button></div>
           <div class="mon-list">
-            <router-link v-for="m in d.monitors" :key="m.id" :to="'/monitors/' + m.id" class="mon-row" style="grid-template-columns:auto 1fr auto">
-              <span class="dot" :class="statusOf(m).cls"></span>
-              <div class="info"><div class="t">{{ m.name }}</div><div class="s">{{ m.type }} · {{ statusOf(m).label }}</div></div>
-              <span v-if="m.wol_enabled" class="badge info">WoL</span>
+            <router-link v-for="m in mons" :key="m.id" :to="'/monitors/' + m.id" class="mon-row mrow stack" :class="{ off: !m.enabled }">
+              <state-icon sm :path="monIcon(m)" :cls="monCls(m)" :title="statusOf(m).label"></state-icon>
+              <div class="info"><div class="t">{{ m.name }} <span v-if="m.wol_enabled" class="badge info">WoL</span></div>
+                <div class="s">{{ statusOf(m).label }} · {{ MONITOR_LABELS[m.type] || m.type }}</div></div>
+              <beats v-if="m.beats" :beats="m.beats" :max="20"></beats>
+              <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
             </router-link>
           </div>
         </div>
-        <div class="card">
+        <div class="card" ref="events">
           <div class="card-head"><h2>Historique</h2></div>
+          <div v-if="!d.events.length" class="empty">Aucun événement enregistré.</div>
           <ul class="feed" style="max-height:420px;overflow:auto">
             <li v-for="e in d.events" :key="'e' + e.id">
               <span class="ic" :class="e.type">{{ ev(e.type).icon }}</span>
@@ -589,7 +640,7 @@ export const DeviceDetail = {
             </li>
           </ul>
         </div>
-        <div class="card" v-if="d.wol_log.length">
+        <div class="card" v-if="d.wol_log.length" ref="wol">
           <div class="card-head"><h2>Réveils WoL</h2></div>
           <ul class="feed">
             <li v-for="w in d.wol_log" :key="'w' + w.id">
@@ -603,5 +654,5 @@ export const DeviceDetail = {
     </div>
   </div>
   <div v-else-if="error" class="error-box">{{ error }}</div>`,
-  setup() { return { store, TYPES, guessType, SOURCES, sourceOf }; },
+  setup() { return { store, TYPES, ICONS, guessType, SOURCES, sourceOf, MONITOR_LABELS }; },
 };

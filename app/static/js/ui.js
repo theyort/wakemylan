@@ -67,15 +67,16 @@ export const KpiBar = {
   emits: ['pick'],
   template: `
   <div class="kpis">
-    <button v-for="t in tiles" :key="t.k" type="button" class="kpi" :class="[t.cls, { active: active === t.k }]"
-            :style="t.style"
-            :aria-pressed="active ? String(active === t.k) : null" :title="t.title" @click="$emit('pick', t.k)">
+    <component :is="t.static ? 'div' : 'button'" v-for="t in tiles" :key="t.k" :type="t.static ? null : 'button'" class="kpi"
+            :class="[t.cls, { active: active === t.k, static: t.static, txt: t.text }]" :style="t.style"
+            :aria-pressed="active && !t.static ? String(active === t.k) : null" :title="t.title"
+            @click="t.static || $emit('pick', t.k)">
       <span class="kpi-label">{{ t.label }}</span>
       <span class="kpi-value">{{ t.n }}<small v-if="t.suffix">{{ t.suffix }}</small></span>
       <span v-if="t.segs" class="kpi-bar segs"><i v-for="(g, i) in t.segs" :key="i" :class="g.cls" :style="{ width: g.w + '%' }"></i></span>
       <span v-else-if="t.bar != null" class="kpi-bar"><i :style="{ width: t.bar + '%' }"></i></span>
       <span v-if="t.sub" class="kpi-sub">{{ t.sub }}</span>
-    </button>
+    </component>
   </div>`,
 };
 

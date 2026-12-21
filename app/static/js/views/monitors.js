@@ -285,9 +285,9 @@ export const PushHelp = {
 
 // ======================================================================= détail
 export const MonitorDetail = {
-  components: { PushHelp },
+  components: { PushHelp, ...UI_COMPONENTS },
   props: ['id'],
-  setup() { return { MONITOR_LABELS, store }; },
+  setup() { return { MONITOR_LABELS, MONITOR_ICONS, store }; },
   data: () => ({ full: null, hours: 24, history: [], gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
   computed: {
     m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
@@ -295,6 +295,29 @@ export const MonitorDetail = {
     members() { return Object.values(store.monitors).filter(x => x.parent_id === Number(this.id)).sort((a, b) => a.name.localeCompare(b.name)); },
     // courbe de latence : sondes qui mesurent un temps de réponse (Push HTTP : seulement si ?ping= est utilisé)
     gone() { return !!this.full && Object.keys(store.monitors).length > 0 && !store.monitors[this.id]; },
+    tiles() {
+      const m = this.m, wl = this.full?.wol_log || [];
+      const cls = v => v == null ? 'muted' : v >= 0.99 ? 'up' : v >= 0.95 ? 'pending' : 'down';
+      const up = (k, label, v) => ({ k, label, n: pct(v), cls: cls(v), bar: v == null ? null : v * 100, title: 'Afficher cette période' });
+      const tiles = [];
+      if (m.type === 'group') {
+        const on = this.members.filter(x => x.enabled && [1, 2, 4].includes(x.status)).length;
+        tiles.push({ k: 'members', label: 'Membres', n: this.members.length, cls: on < this.members.length ? 'pending' : 'up',
+                     sub: t('{0} en ligne', on), title: 'Voir les membres' });
+      } else {
+        tiles.push({ k: 'lat', static: true, label: 'Réponse actuelle', n: ms(m.last_latency), cls: 'muted',
+                     sub: t('moyenne 24 h : {0}', ms(m.avg_latency_24h)) });
+      }
+      tiles.push(up('24', 'Disponibilité 24 h', m.uptime_24h), up('168', 'Disponibilité 7 j', m.uptime_7d),
+                 up('720', 'Disponibilité 30 j', m.uptime_30d));
+      tiles.push({ k: 'check', static: true, text: true, label: 'Dernière vérification', n: m.last_check ? ago(m.last_check) : '—',
+                   cls: 'muted', sub: t('toutes les {0}', duration(m.interval)), title: m.last_check ? dateTime(m.last_check) : '' });
+      if (m.type !== 'group' && (m.wol_enabled || wl.length)) {
+        tiles.push({ k: 'wol', label: 'Réveils WoL', n: wl.length, cls: wl.length ? 'info' : 'muted', static: !wl.length,
+                     sub: wl.length ? t('{0} réussi(s)', wl.filter(w => w.result === 1).length) : 'aucun réveil', title: 'Voir les réveils' });
+      }
+      return tiles;
+    },
     showLatency() { return this.m.type !== 'group' && (this.m.type !== 'push' || this.history.some(b => b.latency != null)); },
   },
   watch: {
@@ -311,6 +334,12 @@ export const MonitorDetail = {
   },
   methods: {
     statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule,
+    pick(k) {
+      if (/^\d+$/.test(k)) this.hours = Number(k);
+      else this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    icon: m => MONITOR_ICONS[m.type] || MONITOR_ICONS.ping,
+    stCls: m => !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''),
     async load() {
       try { this.full = await api(`/monitors/${this.id}`); this.loadHistory(); } catch (e) { this.error = e.message; }
     },
@@ -338,6 +367,7 @@ export const MonitorDetail = {
       <router-link to="/monitors" style="color:inherit;font-weight:600">Retour à la liste</router-link></div>
     <div class="page-head">
       <router-link to="/monitors" class="btn ghost icon">←</router-link>
+      <state-icon :path="icon(m)" :cls="stCls(m)" :title="st.label"></state-icon>
       <h1>{{ m.name }}</h1>
       <status-badge :status="st"></status-badge>
       <div class="actions" v-if="can('operator')">
@@ -348,26 +378,21 @@ export const MonitorDetail = {
         <button class="btn danger" @click="remove">Supprimer</button>
       </div>
     </div>
-    <p class="muted" style="margin:-10px 0 18px">
-      {{ MONITOR_LABELS[m.type] || m.type }} ·
+    <p class="muted detail-sub">
+      <span>{{ MONITOR_LABELS[m.type] || m.type }}</span>
       <router-link v-if="m.device_id" :to="'/devices/' + m.device_id" style="color:var(--accent)">{{ m.device_name || m.device_ip }} ({{ monitorTarget(m) }})</router-link>
       <a v-else-if="m.type === 'http'" :href="m.target" target="_blank" rel="noopener" class="mono" style="color:var(--accent)">{{ m.target }}</a>
-      <span v-else class="mono">{{ monitorTarget(m) }}</span>
-      · toutes les {{ duration(m.interval) }}
-      <template v-if="m.parent_id && store.monitors[m.parent_id]"> · groupe
-        <router-link :to="'/monitors/' + m.parent_id" style="color:var(--accent)">{{ store.monitors[m.parent_id].name }}</router-link></template></p>
+      <span v-else :class="{ mono: m.type !== 'group' }">{{ monitorTarget(m) }}</span>
+      <span v-if="m.parent_id && store.monitors[m.parent_id]">groupe
+        <router-link :to="'/monitors/' + m.parent_id" style="color:var(--accent)">{{ store.monitors[m.parent_id].name }}</router-link></span>
+      <span v-if="!m.enabled" class="badge">en pause</span></p>
 
-    <div class="card card-pad" style="margin-bottom:16px">
-      <beats :beats="m.beats" :max="60" big></beats>
-      <div class="muted small" style="margin-top:8px">{{ m.last_msg }} <template v-if="m.last_check">· {{ ago(m.last_check) }}</template></div>
-    </div>
+    <kpi-bar :tiles="tiles" :active="String(hours)" @pick="pick"></kpi-bar>
 
-    <div class="grid stats">
-      <div v-if="m.type !== 'group'" class="card stat"><div class="label">Réponse actuelle</div><div class="value">{{ ms(m.last_latency) }}</div></div>
-      <div v-if="m.type !== 'group'" class="card stat"><div class="label">Moyenne (24 h)</div><div class="value">{{ ms(m.avg_latency_24h) }}</div></div>
-      <div class="card stat"><div class="label">Disponibilité 24 h</div><div class="value">{{ pct(m.uptime_24h) }}</div></div>
-      <div class="card stat"><div class="label">Disponibilité 7 j</div><div class="value">{{ pct(m.uptime_7d) }}</div></div>
-      <div class="card stat"><div class="label">Disponibilité 30 j</div><div class="value">{{ pct(m.uptime_30d) }}</div></div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Dernières vérifications</h2></div>
+      <div class="card-pad"><beats :beats="m.beats" :max="60" big></beats>
+        <div v-if="m.last_msg" class="muted small" style="margin-top:8px">{{ m.last_msg }}</div></div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -397,23 +422,24 @@ export const MonitorDetail = {
       <div class="card-pad"><push-help :m="m" @updated="full = $event"></push-help></div>
     </div>
 
-    <div v-if="m.type === 'group'" class="card" style="margin-bottom:16px">
+    <div v-if="m.type === 'group'" class="card" style="margin-bottom:16px" ref="members">
       <div class="card-head"><h2>Membres du groupe</h2>
         <span class="muted small" style="margin-left:auto">{{ groupRule(m) }}</span></div>
       <div v-if="!members.length" class="empty">Aucun membre. <router-link v-if="can('operator')" :to="'/monitors/' + id + '/edit'"
         style="color:var(--accent)">Ajouter des moniteurs →</router-link></div>
       <div class="mon-list">
-        <router-link v-for="x in members" :key="x.id" :to="'/monitors/' + x.id" class="mon-row">
-          <span class="pct" :class="x.enabled ? (statusOf(x).cls || 'unknown') : 'unknown'">{{ pct(x.uptime_24h) }}</span>
+        <router-link v-for="x in members" :key="x.id" :to="'/monitors/' + x.id" class="mon-row mrow" :class="{ off: !x.enabled }">
+          <state-icon sm :path="icon(x)" :cls="stCls(x)" :title="statusOf(x).label"></state-icon>
           <div class="info"><div class="t">{{ x.name }} <span class="badge">{{ MONITOR_LABELS[x.type] || x.type }}</span>
             <span class="badge" :class="x.group_required ? 'info' : ''">{{ x.group_required ? 'obligatoire' : 'facultatif' }}</span></div>
             <div class="s">{{ statusOf(x).label }} · {{ x.last_msg || '' }}</div></div>
           <beats :beats="x.beats" :max="30"></beats>
+          <span class="pct" :class="x.enabled ? (statusOf(x).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(x.uptime_24h) }}</span>
         </router-link>
       </div>
     </div>
 
-    <div v-if="m.type !== 'group'" class="card">
+    <div v-if="m.type !== 'group'" class="card" ref="wol">
       <div class="card-head"><h2>Watchdog Wake-on-LAN</h2>
         <span class="badge" :class="m.wol_enabled ? 'up' : ''">{{ m.wol_enabled ? 'actif' : 'désactivé' }}</span></div>
       <div class="card-pad" v-if="m.wol_enabled">

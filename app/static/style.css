@@ -812,3 +812,15 @@ button.toast { font: inherit; color: inherit; text-align: left; width: 100%; }
 .i-play { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; flex: none; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M7 4.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 7 4.6z'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M7 4.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 7 4.6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* tuiles d'information (fiches) : non cliquables, valeur en texte */
+.kpi.static { cursor: default; }
+.kpi.static:hover { border-color: var(--border); transform: none; }
+.kpi.txt .kpi-value { font-size: 1.12rem; padding: 5px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.kpi.down .kpi-bar i, .kpi.pending .kpi-bar i { background: var(--kc); }
+.kpi-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head .is-fav, .page-head .fav-star.on { color: var(--pending); }
+.detail-sub { margin: -10px 0 16px; display: flex; flex-wrap: wrap; gap: 4px 0; align-items: center; }
+.detail-sub > * + *::before { content: "·"; margin: 0 8px; color: var(--muted); font-family: inherit; }
+/* rangée de moniteur dans une colonne étroite (fiche appareil) : barres sur leur propre ligne */
+.mon-row.mrow.stack { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 8px; }
+.mon-row.mrow.stack .beats { order: 5; grid-column: 1 / -1; }

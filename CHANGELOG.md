@@ -4,6 +4,22 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.27.1 — 21 décembre 2026
+- **Fiche appareil** harmonisée avec les autres pages :
+  - pictogramme du type et étoile des favoris dans l'en-tête ;
+  - tuiles État, Moniteurs, Réveils WoL, Événements et Découvert ; un clic sur les trois du milieu mène à la section ;
+  - carte Identité sans doublons, avec le lien vers l'appareil parent ;
+  - moniteurs présentés comme sur le tableau de bord.
+- **Fiche moniteur** harmonisée :
+  - tuiles Réponse actuelle, Disponibilité 24 h, 7 j et 30 j (colorées, avec jauge ; un clic change la période de
+    l'historique), Dernière vérification, Réveils WoL ;
+  - membres d'un groupe présentés comme dans la liste des moniteurs.
+- Boutons Pause / Reprendre : pictogrammes au lieu de ⏸ ▶, qui s'affichaient comme un carré vide avec certaines
+  polices.
+- Favoris du tableau de bord : « vu il y a… » traduit.
+- README : nouvelles captures d'écran, mise à jour vers la dernière version publiée, réglages du service conservés
+  avec `systemctl edit`.
+
 ## 0.27.0 — 21 décembre 2026
 Audit complet du code (fiabilité, sécurité, interface, exploitation) et corrections.
 
