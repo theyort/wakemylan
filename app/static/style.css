@@ -705,3 +705,36 @@ input.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; 
 }
 .mon-row.mrow { padding-left: calc(18px + var(--depth, 0) * 28px); }
 @media (max-width: 700px) { .mon-row.mrow { padding-left: calc(14px + var(--depth, 0) * 14px); } }
+
+/* ---- tableau de bord ---- */
+.health { display: flex; gap: 14px; align-items: center; padding: 14px 18px; margin-bottom: 14px; border-left: 4px solid var(--hc); }
+.health.good { --hc: var(--up); } .health.warn { --hc: var(--pending); } .health.bad { --hc: var(--down); }
+.health-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.1rem;
+  color: var(--hc); background: color-mix(in srgb, var(--hc) 15%, var(--panel)); }
+.health.bad .health-ic { animation: st-blink 1.6s ease-in-out infinite; }
+.health-body { min-width: 0; display: grid; gap: 6px; }
+.health-body > b { color: var(--hc); }
+.health-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.health-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 10px; font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--down) 35%, var(--border)); background: color-mix(in srgb, var(--down) 6%, var(--panel)); max-width: 100%; }
+.health-chip:hover { border-color: var(--down); }
+.health-msg { font-weight: 400; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-card { margin-bottom: 16px; }
+.fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; padding: 12px 14px; }
+.fav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.fav:hover { border-color: var(--accent); }
+.fav.off { background: var(--panel-2); }
+.fav-name { min-width: 0; flex: 1; }
+.fav-name .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-name .s { color: var(--muted); font-size: .8rem; }
+@media (prefers-reduced-motion: reduce) { .health.bad .health-ic { animation: none; } }
+.health-chip { min-width: 0; }
+.list-card > .card-head { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .health { padding: 12px 14px; gap: 10px; }
+  .health-ic { display: none; }
+  .health-body { width: 100%; }
+  .health-chip { width: 100%; }
+  .health-chip > :not(.st-ic):not(.health-msg) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .health-msg { display: none; }
+}

@@ -4,6 +4,17 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.25.0 — 21 décembre 2026
+- **Tableau de bord repensé**, avec la base d'interface commune :
+  - **Bandeau d'état général** : vert quand tous les moniteurs sont en ligne (appareils en ligne, disponibilité
+    moyenne sur 24 h), orange s'il y a des moniteurs dégradés, rouge avec la liste cliquable des moniteurs en panne
+    et leur dernier message.
+  - **Compteurs cliquables** : appareils en ligne, non reconnus, moniteurs en ligne, en panne, dégradés, réveils
+    WoL sur 24 h. Chacun ouvre la page Réseau, Moniteurs ou Wake-on-LAN déjà filtrée.
+  - **Favoris** : accès rapide aux appareils favoris, avec leur état et un bouton de réveil s'ils sont hors ligne.
+  - **Moniteurs** : mêmes lignes que la page Moniteurs (pictogramme du type, pastille d'état, historique,
+    disponibilité 24 h) ; présentation et groupes repliés mémorisés.
+
 ## 0.24.0 — 21 décembre 2026
 - **Page Moniteurs repensée**, sur le modèle de la page Réseau :
   - **Bandeau de compteurs cliquables** : moniteurs (et disponibilité moyenne sur 24 h), en ligne (jauge), en panne,

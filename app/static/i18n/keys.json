@@ -368,7 +368,6 @@
   "mqtt.py"
  ],
  "Appareils non reconnus": [
-  "dashboard.js",
   "mqtt.py"
  ],
  "Appareil{0}": [
@@ -431,9 +430,6 @@
  ],
  "Aucun enregistrement {0} pour {1}": [
   "checks.py"
- ],
- "Aucun groupe de moniteurs : créez un moniteur de type Groupe": [
-  "dashboard.js"
  ],
  "Aucun groupe n'existe encore.": [
   "users.js"
@@ -1132,6 +1128,7 @@
   "monitors.js"
  ],
  "Disponibilité 24 h : {0}": [
+  "dashboard.js",
   "monitors.js"
  ],
  "Disponibilité 30 j": [
@@ -1141,6 +1138,7 @@
   "monitors.js"
  ],
  "Disponibilité sur 24 h": [
+  "dashboard.js",
   "monitors.js"
  ],
  "Disposition": [
@@ -1219,6 +1217,7 @@
   "devices.js"
  ],
  "Dégradés": [
+  "dashboard.js",
   "monitors.js"
  ],
  "Délai d'attente (s)": [
@@ -1326,6 +1325,7 @@
  ],
  "En ligne": [
   "components.js",
+  "dashboard.js",
   "devices.js",
   "livemap.js",
   "monitors.js",
@@ -1338,6 +1338,7 @@
   "components.js"
  ],
  "En panne": [
+  "dashboard.js",
   "monitors.js"
  ],
  "En pause": [
@@ -1394,6 +1395,7 @@
   "settings.js"
  ],
  "Envoyer un Wake-on-LAN": [
+  "dashboard.js",
   "devices.js"
  ],
  "Envoyer un Wake-on-LAN aux {0} machine(s) hors ligne du groupe « {1} » ?": [
@@ -1501,6 +1503,7 @@
   "devices.js"
  ],
  "Favoris": [
+  "dashboard.js",
   "devices.js"
  ],
  "Favoris uniquement": [
@@ -1679,6 +1682,7 @@
  ],
  "Hors ligne": [
   "components.js",
+  "dashboard.js",
   "devices.js",
   "livemap.js",
   "store.js"
@@ -2195,9 +2199,6 @@
  "Linux / macOS": [
   "monitors.js"
  ],
- "Liste": [
-  "dashboard.js"
- ],
  "Liste de moniteurs invalide": [
   "api.py"
  ],
@@ -2426,6 +2427,9 @@
  "Moniteurs concernés": [
   "maintenances.js"
  ],
+ "Moniteurs en ligne": [
+  "dashboard.js"
+ ],
  "Moniteurs hors ligne": [
   "mqtt.py"
  ],
@@ -2544,6 +2548,7 @@
   "map.js"
  ],
  "Non reconnus": [
+  "dashboard.js",
   "devices.js"
  ],
  "Non relié": [
@@ -2800,7 +2805,6 @@
   "devices.js"
  ],
  "Par groupe": [
-  "dashboard.js",
   "devices.js",
   "map.js"
  ],
@@ -3070,9 +3074,6 @@
  ],
  "Présent sur le réseau ({0})": [
   "monitors.py"
- ],
- "Présentation des moniteurs": [
-  "dashboard.js"
  ],
  "Publier vers Home Assistant par MQTT (auto-découverte)": [
   "settings.js"
@@ -3767,6 +3768,9 @@
  "Tous les moniteurs": [
   "maintenances.js"
  ],
+ "Tous les moniteurs sont en ligne": [
+  "dashboard.js"
+ ],
  "Tous les moniteurs, les pannes d'abord": [
   "dashboard.js"
  ],
@@ -3800,8 +3804,14 @@
   "devices.js",
   "monitors.js"
  ],
+ "Tout répond, {0} moniteur(s) dégradé(s)": [
+  "dashboard.js"
+ ],
  "Tout sélectionner": [
   "map.js"
+ ],
+ "Tout voir →": [
+  "dashboard.js"
  ],
  "Toute la largeur": [
   "status-common.js"
@@ -4288,9 +4298,6 @@
  "chaque {0}": [
   "extra"
  ],
- "color:var(--info)": [
-  "dashboard.js"
- ],
  "connecté": [
   "settings.js"
  ],
@@ -4353,6 +4360,9 @@
  "dimanche": [
   "extra"
  ],
+ "disponibilité moyenne sur 24 h : {0}": [
+  "dashboard.js"
+ ],
  "download-{0}.db": [
   "api.py"
  ],
@@ -4408,7 +4418,6 @@
   "mfa.js"
  ],
  "en ligne": [
-  "dashboard.js",
   "devices.js",
   "monitors.py"
  ],
@@ -4437,9 +4446,6 @@
  ],
  "envoyé pour tous les moniteurs": [
   "monitors.js"
- ],
- "envoyés · {0} réussis": [
-  "dashboard.js"
  ],
  "erreurs seules": [
   "logs.js"
@@ -4526,7 +4532,6 @@
   "api.py"
  ],
  "hors ligne": [
-  "dashboard.js",
   "store.js"
  ],
  "hors ligne : {0}": [
@@ -4985,6 +4990,9 @@
  "{0} ajouté à {1}": [
   "map.js"
  ],
+ "{0} appareil(s) en ligne sur {1}": [
+  "dashboard.js"
+ ],
  "{0} appareil(s) marqué(s) comme connu(s)": [
   "devices.js"
  ],
@@ -5068,6 +5076,9 @@
   "maintenances.js",
   "statuspages.js"
  ],
+ "{0} moniteur(s) en panne": [
+  "dashboard.js"
+ ],
  "{0} ms": [
   "extra"
  ],
@@ -5101,6 +5112,9 @@
  ],
  "{0} résultat(s)": [
   "livemap.js"
+ ],
+ "{0} réussi(s)": [
+  "dashboard.js"
  ],
  "{0} section(s) · {1} appareil(s)": [
   "devices.js"
@@ -5325,6 +5339,9 @@
  "▤ Groupes": [
   "app.js"
  ],
+ "▤ Par groupe": [
+  "dashboard.js"
+ ],
  "▦ Cartes": [
   "devices.js",
   "monitors.js"
@@ -5346,6 +5363,7 @@
   "app.js"
  ],
  "☰ Liste": [
+  "dashboard.js",
   "monitors.js"
  ],
  "☰ Tableau": [
