@@ -52,6 +52,9 @@ export default {
       <p>Un moniteur vérifie régulièrement une machine ou un service : ping, présence ARP, port TCP, page web,
         DNS, base de données, serveur de messagerie… Il passe « en attente » au premier échec, puis « hors ligne »
         après le nombre de nouveaux essais choisi.</p>
+      <p>Le bandeau du haut compte les moniteurs en ligne, en panne, dégradés, en maintenance ou en pause ; un clic sur
+        un chiffre filtre la liste. Les moniteurs s'affichent en liste ou en cartes, regroupés par groupe de moniteurs,
+        état, type ou appareil ; ces choix sont mémorisés dans le navigateur.</p>
       <p>Le type Push HTTP fonctionne à l'envers : c'est la machine (tâche planifiée, script de sauvegarde…) qui appelle
         régulièrement le lien du moniteur ; sans appel dans le délai prévu, le moniteur passe hors ligne.</p>
       <p>Un groupe de moniteurs représente un service complet : il est en panne si un membre obligatoire l'est, et

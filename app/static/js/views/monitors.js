@@ -1,21 +1,106 @@
-import { api, store, can, statusOf, deviceLabel, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
 import { t } from '../i18n.js';
+import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs } from '../ui.js';
 
 // ======================================================================= liste
+// état simplifié d’un moniteur, pour le bandeau, les filtres et le regroupement
+const stateOf = m => (!m.enabled ? 'paused' : { 1: 'up', 0: 'down', 2: 'warn', 4: 'warn', 3: 'maint' }[m.status] || 'unknown');
+const STATES = [
+  ['down', 'En panne', 'down'], ['warn', 'Dégradés', 'pending'], ['maint', 'Maintenance', 'maint'], ['up', 'En ligne', 'up'],
+  ['paused', 'En pause', 'muted'], ['unknown', 'Inconnu', 'muted'],
+];
+const MON_GROUP_BY = [
+  ['tree', 'Par groupe de moniteurs'], ['status', 'Par état'], ['type', 'Par type'], ['device', 'Par appareil'], ['none', 'Sans regroupement'],
+];
+const MON_VIEWS = [['list', '☰ Liste', 'Affichage en liste'], ['cards', '▦ Cartes', 'Affichage en cartes']];
+const MON_PREFS = 'wolw-monitors';
+const LAST = String.fromCharCode(0xffff);   // trié après tout le reste
+
 export const MonitorsList = {
+  components: UI_COMPONENTS,
   // id / isNew : moniteur ouvert dans le panneau d'édition, à droite de la liste (opérateurs)
   props: ['id', 'isNew'],
-  data: () => ({ q: '', closed: {} }),
+  data() {
+    return { q: '', filter: this.$route.query.filter || 'all', type: this.$route.query.type || '',
+      prefs: loadPrefs(MON_PREFS, { mode: 'list', groupBy: 'tree', collapsed: {}, closed: {} }),
+      MON_GROUP_BY, MON_VIEWS, MONITOR_ICONS };
+  },
   computed: {
     editing() { return can('operator') && !!(this.id || this.isNew); },
-    // liste à plat avec profondeur : groupes puis leurs membres (récursif) ; recherche = liste plate
-    rows() {
-      const all = Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name));
-      const q = this.q.trim().toLowerCase();
-      if (q) return all.filter(m => [m.name, m.target, m.device_ip, m.device_name].some(v => v && v.toLowerCase().includes(q)))
-        .map(m => ({ m, depth: 0 }));
-      return monitorTree(all, this.closed);
+    all() { return Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name)); },
+    // carte impossible à côté du panneau d’édition : liste seulement
+    mode() { return this.editing ? 'list' : this.prefs.mode; },
+    counts() {
+      const c = { all: this.all.length, up: 0, down: 0, warn: 0, maint: 0, paused: 0, unknown: 0 };
+      for (const m of this.all) c[stateOf(m)]++;
+      return c;
     },
+    uptime() {
+      const u = this.all.filter(m => m.enabled && m.uptime_24h != null).map(m => m.uptime_24h);
+      return u.length ? u.reduce((a, b) => a + b, 0) / u.length : null;
+    },
+    tiles() {
+      const c = this.counts, active = c.all - c.paused;
+      return [
+        { k: 'all', label: 'Moniteurs', n: c.all, cls: '', sub: this.uptime != null ? t('Disponibilité 24 h : {0}', pct(this.uptime)) : '' },
+        { k: 'up', label: 'En ligne', n: c.up, cls: 'up', bar: active ? Math.round(100 * c.up / active) : 0 },
+        { k: 'down', label: 'En panne', n: c.down, cls: c.down ? 'down' : '' },
+        { k: 'warn', label: 'Dégradés', n: c.warn, cls: c.warn ? 'pending' : '', sub: 'partiels ou en attente' },
+        { k: 'maint', label: 'Maintenance', n: c.maint, cls: c.maint ? 'maint' : '' },
+        { k: 'paused', label: 'En pause', n: c.paused, cls: 'muted' },
+      ];
+    },
+    types() {
+      const n = {};
+      for (const m of this.all) n[m.type] = (n[m.type] || 0) + 1;
+      return Object.keys(n).sort((a, b) => (MONITOR_LABELS[a] || a).localeCompare(MONITOR_LABELS[b] || b)).map(k => ({ k, n: n[k] }));
+    },
+    filtering() { return !!(this.q.trim() || this.filter !== 'all' || this.type); },
+    matches() {
+      const q = this.q.trim().toLowerCase();
+      return this.all.filter(m => (this.filter === 'all' || stateOf(m) === this.filter) && (!this.type || m.type === this.type)
+        && (!q || [m.name, m.target, m.device_ip, m.device_name].some(v => v && v.toLowerCase().includes(q))));
+    },
+    // sections : [{ key, label, icon, items: [{ m, depth, n }] }] ; une seule, sans en-tête, pour l’arborescence
+    sections() {
+      const by = this.prefs.groupBy, flat = list => list.map(m => ({ m, depth: 0, n: 0 }));
+      if (by === 'tree' && this.mode === 'list') {
+        return [{ key: '', items: this.filtering ? flat(this.matches) : monitorTree(this.all, this.prefs.closed) }];
+      }
+      if (by === 'none') return [{ key: '', items: flat(this.matches) }];
+      const secs = {}, add = (key, label, order, m, extra) => (secs[key] ||= { key, label, order, items: [], ...extra }).items.push({ m, depth: 0, n: 0 });
+      const inList = new Set(this.matches.map(m => m.id));
+      if (by === 'tree') {
+        // cartes : une section par groupe de moniteurs de premier niveau, avec le groupe et tous ses membres
+        const placed = new Set();
+        for (const { m } of monitorTree(this.all)) {
+          let root = m;
+          while (root.parent_id && store.monitors[root.parent_id]) root = store.monitors[root.parent_id];
+          if (!inList.has(m.id) || placed.has(m.id)) continue;
+          placed.add(m.id);
+          if (root.type === 'group') add('g' + root.id, root.name, '0' + root.name.toLowerCase(), m, { icon: MONITOR_ICONS.group });
+          else add('~', 'Moniteurs indépendants', LAST, m);
+        }
+      } else {
+        for (const m of this.matches) {
+          if (by === 'status') { const i = STATES.findIndex(s => s[0] === stateOf(m)); add(STATES[i][0], STATES[i][1], i, m, { cls: STATES[i][2] }); }
+          else if (by === 'type') add(m.type, MONITOR_LABELS[m.type] || m.type, (MONITOR_LABELS[m.type] || m.type).toLowerCase(), m, { icon: MONITOR_ICONS[m.type] });
+          else if (by === 'device') {
+            const label = shortHost(m.device_name) || m.device_ip;
+            label ? add('d' + m.device_id, label, label.toLowerCase(), m) : add('~', 'Sans appareil associé', LAST, m);
+          }
+        }
+      }
+      return Object.values(secs).sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0)).map(s => ({ ...s,
+        up: s.items.filter(x => x.m.enabled && [1, 4].includes(x.m.status)).length,
+        down: s.items.filter(x => x.m.enabled && x.m.status === 0).length }));
+    },
+    count() { return this.sections.reduce((n, s) => n + s.items.length, 0); },
+  },
+  watch: {
+    prefs: { deep: true, handler(p) { savePrefs(MON_PREFS, p); } },
+    filter() { this.syncQuery(); },
+    type() { this.syncQuery(); },
   },
   mounted() { refreshMonitors().catch(() => {}); },
   // modifications non enregistrées : confirmation avant d'ouvrir un autre moniteur ou de quitter la page
@@ -23,9 +108,30 @@ export const MonitorsList = {
   beforeRouteLeave() { return this.mayLeave(); },
   methods: {
     statusOf, pct, ms, can, monitorTarget,
-    toggle(id) { this.closed[id] = !this.closed[id]; },
+    syncQuery() {
+      const query = {};
+      if (this.filter !== 'all') query.filter = this.filter;
+      if (this.type) query.type = this.type;
+      this.$router.replace({ path: this.$route.path, query });
+    },
+    setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
+    toggle(id) { if (this.prefs.closed[id]) delete this.prefs.closed[id]; else this.prefs.closed[id] = true; },
+    secKey(s) { return (this.mode === 'cards' ? 'c:' : '') + this.prefs.groupBy + ':' + s.key; },
+    isOpen(s) { return !this.prefs.collapsed[this.secKey(s)]; },
+    toggleSec(s) { const k = this.secKey(s); if (this.prefs.collapsed[k]) delete this.prefs.collapsed[k]; else this.prefs.collapsed[k] = true; },
+    allCollapsed() { return this.sections.every(s => !this.isOpen(s)); },
+    toggleAllSecs() {
+      const close = !this.allCollapsed(), c = { ...this.prefs.collapsed };
+      for (const s of this.sections) { const k = this.secKey(s); if (close) c[k] = true; else delete c[k]; }
+      this.prefs.collapsed = c;
+    },
+    icon(m) { return MONITOR_ICONS[m.type] || MONITOR_ICONS.ping; },
+    stCls(m) { return !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''); },
+    pctCls(m) { return m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'; },
     // un clic ouvre directement l'édition à droite ; lecture seule : la page du moniteur
     link(m) { return can('operator') ? `/monitors/${m.id}/edit` : `/monitors/${m.id}`; },
+    go(m) { this.$router.push({ path: this.link(m), query: this.$route.query }); },
+    parentName(m) { return m.parent_id && store.monitors[m.parent_id]?.name; },
     mayLeave() { return !this.$refs.form?.dirty || confirm('Abandonner les modifications non enregistrées ?'); },
   },
   setup() { return { MONITOR_LABELS }; },
@@ -33,28 +139,76 @@ export const MonitorsList = {
   <div>
     <div class="page-head"><h1>Moniteurs</h1>
       <div class="actions" v-if="can('operator')"><router-link to="/monitors/new" class="btn primary">+ Nouveau moniteur</router-link></div></div>
+    <kpi-bar :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
     <div :class="{ 'mon-split': editing }">
-    <div class="card mon-side">
-      <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
-      <div v-if="!rows.length" class="empty">Aucun moniteur.</div>
-      <div class="mon-list">
-        <router-link v-for="{ m, depth, n } in rows" :key="m.id" :to="link(m)" class="mon-row"
-                     :class="{ 'is-group': m.type === 'group', selected: editing && String(m.id) === String(id) }"
-                     :style="{ paddingLeft: (18 + depth * 28) + 'px' }">
-          <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'">{{ pct(m.uptime_24h) }}</span>
-          <div class="info">
-            <div class="t">
-              <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="closed[m.id] ? 'Déplier' : 'Replier'">{{ closed[m.id] ? '+' : '−' }}</button>
-              <span v-else-if="depth" class="muted">↳</span>
-              {{ m.name }}
-              <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
-              <span v-if="m.wol_enabled" class="badge info">WoL</span>
-              <span v-if="!m.enabled" class="badge">en pause</span></div>
-            <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }} · {{ ms(m.last_latency) }}</div>
-          </div>
-          <beats :beats="m.beats" :max="editing ? 8 : 40"></beats>
-        </router-link>
+    <div class="card list-card mon-side">
+      <div class="toolbar">
+        <input type="search" v-model="q" placeholder="Rechercher…">
+        <select v-if="types.length > 1" v-model="type" class="group-select" aria-label="Type">
+          <option value="">Tous les types</option>
+          <option v-for="o in types" :key="o.k" :value="o.k">{{ MONITOR_LABELS[o.k] || o.k }} ({{ o.n }})</option>
+        </select>
+        <select v-model="prefs.groupBy" class="group-select" aria-label="Regrouper">
+          <option v-for="[k, l] in MON_GROUP_BY" :key="k" :value="k">{{ l }}</option>
+        </select>
+        <view-toggle v-if="!editing" v-model="prefs.mode" :options="MON_VIEWS"></view-toggle>
       </div>
+      <div v-if="sections.length > 1 || sections[0]?.key" class="sec-tools">
+        <span class="muted small">{{ sections.length }} section(s) · {{ count }} moniteur(s)</span>
+        <button type="button" class="btn ghost sm" @click="toggleAllSecs">{{ allCollapsed() ? 'Tout déplier' : 'Tout replier' }}</button>
+      </div>
+      <div v-if="!count" class="empty">Aucun moniteur.</div>
+
+      <section v-for="s in sections" :key="s.key" class="usec">
+        <sec-head v-if="s.key" :label="s.label" :open="isOpen(s)" :up="s.up" :down="s.down" :total="s.items.length"
+                  :icon="s.icon" @toggle="toggleSec(s)">
+          <template #badges><span v-if="s.cls" class="dot" :class="s.cls"></span></template>
+        </sec-head>
+        <template v-if="!s.key || isOpen(s)">
+          <!-- liste -->
+          <div v-if="mode === 'list'" class="mon-list">
+            <router-link v-for="{ m, depth, n } in s.items" :key="m.id" :to="{ path: link(m), query: $route.query }" class="mon-row mrow"
+                         :class="{ 'is-group': m.type === 'group', selected: editing && String(m.id) === String(id), off: !m.enabled }"
+                         :style="{ '--depth': depth }">
+              <state-icon sm :path="icon(m)" :cls="stCls(m)" :title="statusOf(m).label"></state-icon>
+              <div class="info">
+                <div class="t">
+                  <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="prefs.closed[m.id] ? 'Déplier' : 'Replier'">{{ prefs.closed[m.id] ? '+' : '−' }}</button>
+                  <span v-else-if="depth" class="muted">↳</span>
+                  {{ m.name }}
+                  <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
+                  <span v-if="m.wol_enabled" class="badge info">WoL</span>
+                  <span v-if="!m.enabled" class="badge">en pause</span></div>
+                <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }} · {{ ms(m.last_latency) }}</div>
+              </div>
+              <beats :beats="m.beats" :max="editing ? 8 : 40"></beats>
+              <span class="pct" :class="pctCls(m)" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
+            </router-link>
+          </div>
+          <!-- cartes -->
+          <div v-else class="ugrid">
+            <article v-for="{ m } in s.items" :key="m.id" class="ucard mcard" :class="{ off: !m.enabled, failing: m.enabled && m.status === 0 }"
+                     tabindex="0" @click="go(m)" @keydown.enter="go(m)">
+              <div class="uc-top">
+                <state-icon :path="icon(m)" :cls="stCls(m)" :title="statusOf(m).label"></state-icon>
+                <div class="uc-name"><div class="t">{{ m.name }}</div><div class="s">{{ monitorTarget(m) }}</div></div>
+                <span class="pct" :class="pctCls(m)" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
+              </div>
+              <beats :beats="m.beats" :max="30"></beats>
+              <div class="uc-tags">
+                <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
+                <span v-if="m.wol_enabled" class="badge info">WoL</span>
+                <span v-if="!m.enabled" class="badge">en pause</span>
+                <span v-if="parentName(m)" class="badge" title="Membre du groupe">↳ {{ parentName(m) }}</span>
+              </div>
+              <div class="uc-foot">
+                <span><span class="dot" :class="m.enabled ? statusOf(m).cls : ''"></span> {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template></span>
+                <span class="muted">7 j {{ pct(m.uptime_7d) }} · 30 j {{ pct(m.uptime_30d) }}</span>
+              </div>
+            </article>
+          </div>
+        </template>
+      </section>
     </div>
     <monitor-form v-if="editing" ref="form" :key="id || 'new'" :id="id" embedded></monitor-form>
     </div>
@@ -783,4 +937,4 @@ export const MonitorForm = {
 };
 
 // panneau d'édition de la liste (MonitorForm est défini plus bas)
-MonitorsList.components = { MonitorForm };
+MonitorsList.components = { ...UI_COMPONENTS, MonitorForm };

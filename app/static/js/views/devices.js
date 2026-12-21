@@ -1,5 +1,6 @@
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { tx } from '../i18n.js';
+import { tx, t } from '../i18n.js';
+import { UI_COMPONENTS, loadPrefs, savePrefs } from '../ui.js';
 import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor } from '../store.js';
 
 // procédé qui a découvert l’appareil (colonne « Découvert par »)
@@ -27,15 +28,13 @@ const SORTS = [
 const PREFS_KEY = 'wolw-devices';
 const LAST = String.fromCharCode(0xffff);   // trié après tout le reste
 const subnetOf = ip => (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.split('.').slice(0, 3).join('.') + '.0/24' : null);
-function loadPrefs() {
-  const def = { mode: 'table', groupBy: 'none', collapsed: {} };
-  try { return { ...def, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return def; }
-}
+const VIEWS = [['table', '☰ Tableau', 'Affichage en tableau'], ['cards', '▦ Cartes', 'Affichage en cartes']];
 
 export const DevicesList = {
+  components: UI_COMPONENTS,
   data() {
     return { q: '', filter: this.$route.query.filter || 'all', group: this.$route.query.group || '', source: this.$route.query.source || '',
-      sortKey: 'ip', sortDir: 1, FILTERS, SOURCES, GROUP_BY, SORTS, TYPES, ICONS, prefs: loadPrefs(),
+      sortKey: 'ip', sortDir: 1, FILTERS, SOURCES, GROUP_BY, SORTS, TYPES, ICONS, VIEWS, prefs: loadPrefs(PREFS_KEY, { mode: 'table', groupBy: 'none', collapsed: {} }),
       links: { enabled: false, links: [] },
       sel: {}, acking: false,   // nouveaux appareils cochés : { id: true }
       purge: null };   // panneau « vieux appareils à MAC aléatoire » : { days, auto, preview, busy }
@@ -113,15 +112,15 @@ export const DevicesList = {
     },
     onlinePct() { return this.counts.all ? Math.round(100 * this.counts.online / this.counts.all) : 0; },
     tiles() {
-      const c = this.counts, t = [
-        { k: 'all', n: c.all, cls: '' },
-        { k: 'online', n: c.online, cls: 'up', bar: this.onlinePct },
+      const c = this.counts, tl = [
+        { k: 'all', n: c.all, cls: '', sub: c.recent ? t('+{0} en 24 h', c.recent) : '' },
+        { k: 'online', n: c.online, cls: 'up', bar: this.onlinePct, suffix: c.all ? ` ${this.onlinePct} %` : '' },
         { k: 'offline', n: c.offline, cls: c.offline ? 'down' : '' },
         { k: 'new', n: c.new, cls: c.new ? 'info' : '' },
         { k: 'favorite', n: c.favorite, cls: 'fav' },
       ];
-      if (this.links.enabled) t.push({ k: 'wifi', n: c.wifi, cls: 'wifi' });
-      return t;
+      if (this.links.enabled) tl.push({ k: 'wifi', n: c.wifi, cls: 'wifi' });
+      return tl.map(x => ({ ...x, label: this.filterLabel(x.k) }));
     },
     scan() { return store.scan; },
     // sources présentes et nombre d'appareils pour chacune (liste affichée si plusieurs sources)
@@ -136,7 +135,7 @@ export const DevicesList = {
     filter() { this.syncQuery(); },
     source() { this.syncQuery(); },
     group() { this.syncQuery(); },
-    prefs: { deep: true, handler(p) { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } },
+    prefs: { deep: true, handler(p) { savePrefs(PREFS_KEY, p); } },
   },
   mounted() {
     this.loadLinks();
@@ -271,21 +270,13 @@ export const DevicesList = {
       <label class="check"><input type="checkbox" v-model="purge.auto" @change="savePurgeSettings">
         Supprimer automatiquement (vérification chaque heure, avec la durée ci-dessus)</label>
     </div>
-    <div class="dev-stats">
-      <button v-for="t in tiles" :key="t.k" type="button" class="kpi" :class="[t.cls, { active: filter === t.k }]" @click="setFilter(t.k)"
-              :aria-pressed="filter === t.k">
-        <span class="kpi-label">{{ filterLabel(t.k) }}</span>
-        <span class="kpi-value">{{ t.n }}<small v-if="t.k === 'online' && counts.all"> {{ onlinePct }} %</small></span>
-        <span v-if="t.bar != null" class="kpi-bar"><i :style="{ width: t.bar + '%' }"></i></span>
-        <span v-else-if="t.k === 'all' && counts.recent" class="kpi-sub">+{{ counts.recent }} en 24 h</span>
-      </button>
-    </div>
+    <kpi-bar :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
     <div v-if="selIds.length" class="sel-bar card">
       <b>{{ selIds.length }} appareil(s) sélectionné(s)</b>
       <button class="btn sm primary" @click="ackSelected" :disabled="acking">✓ Marquer comme connus</button>
       <button class="btn sm" @click="sel = {}">Tout désélectionner</button>
     </div>
-    <div class="card dev-card-wrap">
+    <div class="card list-card">
       <div class="toolbar">
         <input type="search" v-model="q" placeholder="Rechercher (nom, IP, MAC, fabricant…)">
         <select v-if="groups.length" v-model="group" class="group-select">
@@ -306,10 +297,7 @@ export const DevicesList = {
         </select>
         <button v-if="prefs.mode === 'cards'" type="button" class="btn sm" @click="sortDir *= -1"
                 :title="sortDir > 0 ? 'Ordre croissant' : 'Ordre décroissant'" :aria-label="sortDir > 0 ? 'Ordre croissant' : 'Ordre décroissant'">{{ sortDir > 0 ? '↑' : '↓' }}</button>
-        <div class="seg" role="group" aria-label="Affichage">
-          <button type="button" :class="{ active: prefs.mode === 'table' }" @click="prefs.mode = 'table'" title="Affichage en tableau">☰ Tableau</button>
-          <button type="button" :class="{ active: prefs.mode === 'cards' }" @click="prefs.mode = 'cards'" title="Affichage en cartes">▦ Cartes</button>
-        </div>
+        <view-toggle v-model="prefs.mode" :options="VIEWS"></view-toggle>
       </div>
       <div v-if="sections.length > 1 || sections[0].key" class="sec-tools">
         <span class="muted small">{{ sections.length }} section(s) · {{ rows.length }} appareil(s)</span>
@@ -323,51 +311,45 @@ export const DevicesList = {
       </div>
 
       <!-- cartes -->
-      <div v-if="prefs.mode === 'cards'" class="dev-sections">
-        <section v-for="s in sections" :key="s.key" class="dev-sec">
-          <div v-if="s.key" class="sec-head" @click="toggleSec(s)">
-            <span class="chev" :class="{ open: isOpen(s) }">▸</span>
-            <span v-if="s.color" class="gdot" :style="{ background: s.color }"></span>
-            <svg v-else-if="s.type" class="sec-ic" viewBox="0 0 24 24"><path :d="ICONS[s.type]"></path></svg>
-            <b>{{ s.label }}</b>
-            <span v-if="s.wireless === true" class="badge info">Wi-Fi</span>
-            <span v-else-if="s.wireless === false" class="badge">filaire</span>
-            <span class="muted small">{{ s.online }}/{{ s.items.length }} en ligne</span>
-            <span class="sec-meter"><i :style="{ width: (100 * s.online / s.items.length) + '%' }"></i></span>
+      <div v-if="prefs.mode === 'cards'" class="usecs">
+        <section v-for="s in sections" :key="s.key" class="usec">
+          <sec-head v-if="s.key" :label="s.label" :open="isOpen(s)" :up="s.online" :total="s.items.length" :color="s.color"
+                    :icon="s.type ? ICONS[s.type] : ''" @toggle="toggleSec(s)">
+            <template #badges><span v-if="s.wireless === true" class="badge info">Wi-Fi</span>
+              <span v-else-if="s.wireless === false" class="badge">filaire</span></template>
             <button v-if="s.gid && s.sleeping && can('operator')" class="btn sm" @click.stop="wakeGroup(store.groups[s.gid], s.sleeping)">
               <i class="i-power"></i> Réveiller ({{ s.sleeping }})</button>
-          </div>
-          <div v-if="!s.key || isOpen(s)" class="dev-grid">
-            <article v-for="d in s.items" :key="d.id" class="dev" :class="{ off: !d.online, fresh: !d.known, picked: sel[d.id] }"
+          </sec-head>
+          <div v-if="!s.key || isOpen(s)" class="ugrid">
+            <article v-for="d in s.items" :key="d.id" class="ucard" :class="{ off: !d.online, fresh: !d.known, picked: sel[d.id] }"
                      tabindex="0" @click="open(d)" @keydown.enter="open(d)">
-              <div class="dev-top">
-                <span class="dev-ic" :class="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'">
-                  <svg viewBox="0 0 24 24"><path :d="ICONS[typeOf(d)] || ICONS.other"></path></svg></span>
-                <div class="dev-name">
+              <div class="uc-top">
+                <state-icon :path="ICONS[typeOf(d)] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
+                <div class="uc-name">
                   <div class="t">{{ deviceLabel(d) }}</div>
                   <div class="s">{{ d.name && d.hostname ? shortHost(d.hostname) : (d.vendor || TYPES[typeOf(d)]) }}</div>
                 </div>
-                <div class="dev-act" @click.stop>
-                  <label v-if="!d.known && can('operator')" class="dev-pick" title="Sélectionner"><input type="checkbox" v-model="sel[d.id]" aria-label="Sélectionner"></label>
+                <div class="uc-act" @click.stop>
+                  <label v-if="!d.known && can('operator')" class="uc-pick" title="Sélectionner"><input type="checkbox" v-model="sel[d.id]" aria-label="Sélectionner"></label>
                   <button v-if="can('operator')" class="btn ghost icon" :class="{ 'is-fav': d.favorite }" :title="d.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" @click="toggleFav(d)">{{ d.favorite ? '★' : '☆' }}</button>
                   <span v-else-if="d.favorite" class="muted">★</span>
                   <button v-if="!d.is_self && can('operator')" class="btn ghost icon" title="Envoyer un Wake-on-LAN" @click="wake(d)"><i class="i-power"></i></button>
                 </div>
               </div>
-              <div class="dev-addr mono">
+              <div class="uc-addr mono">
                 <span>{{ d.ip || '—' }}<span v-if="d.ip_count > 1" class="badge" :title="'Cette machine répond sur ' + d.ip_count + ' adresses IP'">+{{ d.ip_count - 1 }}</span></span>
                 <span class="muted">{{ d.mac }}</span>
               </div>
-              <div class="dev-tags">
+              <div class="uc-tags">
                 <span v-if="!d.known" class="badge info">nouveau</span>
                 <span v-if="d.is_self" class="badge">ce Pi</span>
                 <span v-if="d.random_mac" class="badge" title="Adresse MAC aléatoire (confidentialité)">aléatoire</span>
                 <span v-for="gid in d.groups" :key="gid" class="gtag" :style="{ '--g': groupColor(store.groups[gid]) }">{{ store.groups[gid]?.name }}</span>
               </div>
-              <div class="dev-foot">
-                <span v-if="linkOf[d.id] && linkOf[d.id].wireless" class="dev-link" :title="(linkOf[d.id].ssid || '') + (linkOf[d.id].rssi != null ? ' · ' + linkOf[d.id].rssi + ' dBm' : '')">
+              <div class="uc-foot">
+                <span v-if="linkOf[d.id] && linkOf[d.id].wireless" class="uc-link" :title="(linkOf[d.id].ssid || '') + (linkOf[d.id].rssi != null ? ' · ' + linkOf[d.id].rssi + ' dBm' : '')">
                   <span class="lm-bars"><i v-for="i in 4" :key="i" :class="{ on: i <= bars(linkOf[d.id].rssi) }"></i></span>{{ linkOf[d.id].up_name }}</span>
-                <span v-else-if="linkOf[d.id]" class="dev-link" title="Client filaire">⇄ {{ linkOf[d.id].up_name }}<template v-if="linkOf[d.id].port"> · port {{ linkOf[d.id].port }}</template></span>
+                <span v-else-if="linkOf[d.id]" class="uc-link" title="Client filaire">⇄ {{ linkOf[d.id].up_name }}<template v-if="linkOf[d.id].port"> · port {{ linkOf[d.id].port }}</template></span>
                 <span v-else class="muted">{{ d.online ? 'en ligne' : 'vu ' + ago(d.last_seen) }}</span>
                 <span class="badge" :class="['src-' + (sourceOf(d) || 'arp')]" :title="SOURCES[sourceOf(d)][1]">{{ SOURCES[sourceOf(d)][0] }}</span>
               </div>
@@ -392,25 +374,19 @@ export const DevicesList = {
             <th></th>
           </tr></thead>
           <tbody v-for="s in sections" :key="s.key">
-            <tr v-if="s.key" class="sec-row" @click="toggleSec(s)"><td :colspan="newRows.length ? 9 : 8">
-              <div class="sec-head">
-                <span class="chev" :class="{ open: isOpen(s) }">▸</span>
-                <span v-if="s.color" class="gdot" :style="{ background: s.color }"></span>
-                <svg v-else-if="s.type" class="sec-ic" viewBox="0 0 24 24"><path :d="ICONS[s.type]"></path></svg>
-                <b>{{ s.label }}</b>
-                <span v-if="s.wireless === true" class="badge info">Wi-Fi</span>
-                <span v-else-if="s.wireless === false" class="badge">filaire</span>
-                <span class="muted small">{{ s.online }}/{{ s.items.length }} en ligne</span>
-                <span class="sec-meter"><i :style="{ width: (100 * s.online / s.items.length) + '%' }"></i></span>
-                <button v-if="s.gid && s.sleeping && can('operator')" class="btn sm" @click.stop="wakeGroup(store.groups[s.gid], s.sleeping)">
-                  <i class="i-power"></i> Réveiller ({{ s.sleeping }})</button>
-              </div></td></tr>
+            <tr v-if="s.key" class="sec-row"><td :colspan="newRows.length ? 9 : 8">
+              <sec-head :label="s.label" :open="isOpen(s)" :up="s.online" :total="s.items.length" :color="s.color"
+                    :icon="s.type ? ICONS[s.type] : ''" @toggle="toggleSec(s)">
+            <template #badges><span v-if="s.wireless === true" class="badge info">Wi-Fi</span>
+              <span v-else-if="s.wireless === false" class="badge">filaire</span></template>
+            <button v-if="s.gid && s.sleeping && can('operator')" class="btn sm" @click.stop="wakeGroup(store.groups[s.gid], s.sleeping)">
+              <i class="i-power"></i> Réveiller ({{ s.sleeping }})</button>
+          </sec-head></td></tr>
             <template v-if="!s.key || isOpen(s)">
             <tr v-for="d in s.items" :key="d.id" class="clickable" @click="open(d)">
               <td v-if="newRows.length" class="sel-cell" @click.stop><label v-if="!d.known"><input type="checkbox" v-model="sel[d.id]" title="Sélectionner" aria-label="Sélectionner"></label></td>
               <td><div class="name-cell">
-                <span class="dev-ic sm" :class="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'">
-                  <svg viewBox="0 0 24 24"><path :d="ICONS[typeOf(d)] || ICONS.other"></path></svg></span>
+                <state-icon sm :path="ICONS[typeOf(d)] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
                 <div style="min-width:0">
                   <div class="t">{{ deviceLabel(d) }}
                     <span v-if="!d.known" class="badge info">nouveau</span>
@@ -418,7 +394,7 @@ export const DevicesList = {
                     <span v-for="gid in d.groups" :key="gid" class="gtag" :style="{ '--g': groupColor(store.groups[gid]) }">{{ store.groups[gid]?.name }}</span></div>
                   <div class="s" v-if="(d.name && d.hostname) || linkOf[d.id]">
                     <template v-if="d.name && d.hostname">{{ shortHost(d.hostname) }}</template>
-                    <span v-if="linkOf[d.id]" class="dev-link"><span v-if="linkOf[d.id].wireless" class="lm-bars"><i v-for="i in 4" :key="i" :class="{ on: i <= bars(linkOf[d.id].rssi) }"></i></span><template v-else>⇄ </template>{{ linkOf[d.id].up_name }}</span>
+                    <span v-if="linkOf[d.id]" class="uc-link"><span v-if="linkOf[d.id].wireless" class="lm-bars"><i v-for="i in 4" :key="i" :class="{ on: i <= bars(linkOf[d.id].rssi) }"></i></span><template v-else>⇄ </template>{{ linkOf[d.id].up_name }}</span>
                   </div>
                 </div></div></td>
               <td class="mono" style="white-space:nowrap">{{ d.ip }}

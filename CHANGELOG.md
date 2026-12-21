@@ -4,6 +4,19 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.24.0 — 21 décembre 2026
+- **Page Moniteurs repensée**, sur le modèle de la page Réseau :
+  - **Bandeau de compteurs cliquables** : moniteurs (et disponibilité moyenne sur 24 h), en ligne (jauge), en panne,
+    dégradés (partiels ou en attente), en maintenance, en pause. Un clic filtre la liste.
+  - **Affichage en liste ou en cartes** : pictogramme du type de moniteur avec pastille d'état (clignotante en
+    cas de panne), disponibilité 24 h, historique des derniers relevés ; les cartes ajoutent la disponibilité sur
+    7 et 30 jours, le groupe parent et le temps de réponse. Pendant l'édition, la colonne de gauche reste en liste.
+  - **Regroupement** par groupe de moniteurs (arborescence), état, type ou appareil, avec sections repliables, et
+    filtre par type.
+  - Affichage, regroupement, sections et groupes repliés mémorisés dans le navigateur.
+- **Base d'interface commune** (bandeau, bascule d'affichage, sections repliables, pictogrammes d'état) partagée
+  par les pages Réseau et Moniteurs, pour harmoniser les autres pages dans les prochaines versions.
+
 ## 0.23.0 — 21 décembre 2026
 - **Page Réseau repensée** :
   - **Bandeau de compteurs cliquables** : appareils (et nouveaux en 24 h), en ligne (pourcentage et jauge), hors ligne,
