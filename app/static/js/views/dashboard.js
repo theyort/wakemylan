@@ -1,7 +1,7 @@
 import { api, store, can, statusOf, deviceLabel, shortHost, ago, pct, ms, toast, EVENT_INFO, monitorTree } from '../store.js';
 import { t } from '../i18n.js';
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, uiPrefs } from '../ui.js';
+import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, uiPrefs, memberRequired } from '../ui.js';
 
 const PREFS_KEY = 'wolw-dashboard';               // présentation, mémorisée dans le navigateur
 const VIEWS = [['list', '☰ Liste', "Tous les moniteurs, les pannes d'abord"], ['groups', '▤ Par groupe', 'Chaque moniteur sous son groupe']];
@@ -79,6 +79,7 @@ export default {
     try { const r = await api('/dashboard'); this.wol24 = r.wol_24h; this.backupAlert = !!r.backup_alert; } catch (e) { /* ignoré */ }
   },
   methods: {
+    reqOf: m => memberRequired(m),
     statusOf, ago, pct, ms, deviceLabel, shortHost, can,
     // appareil d'un événement, lu au moment de l'affichage (un nouvel appareil arrive juste après son événement)
     devOf(e) { return store.devices[e.device_id] || { name: e.label || '?' }; },
@@ -139,7 +140,7 @@ export default {
                 <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="prefs.closed[m.id] ? 'Déplier' : 'Replier'">{{ prefs.closed[m.id] ? '+' : '−' }}</button>
                 <span v-else-if="depth" class="muted">↳</span>
                 {{ m.name }} <span v-if="m.wol_enabled" class="badge info" title="Watchdog Wake-on-LAN actif">WoL</span></div>
-              <div class="s">{{ statusOf(m).label }} · {{ ms(m.last_latency) }} · {{ m.last_msg || '' }}</div>
+              <div class="s"><span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span> {{ statusOf(m).label }} · {{ ms(m.last_latency) }} · {{ m.last_msg || '' }}</div>
             </div>
             <beats :beats="m.beats" :max="30"></beats>
             <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>

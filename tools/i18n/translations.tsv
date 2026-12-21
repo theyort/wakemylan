@@ -1665,3 +1665,4 @@ non configuré	not configured	nicht konfiguriert	non configurato	no configurado
 {0} entités publiées	{0} entities published	{0} Entitäten veröffentlicht	{0} entità pubblicate	{0} entidades publicadas
 {0} paquets reçus	{0} packets received	{0} Pakete empfangen	{0} pacchetti ricevuti	{0} paquetes recibidos
 à enregistrer	not saved yet	noch nicht gespeichert	da salvare	por guardar
+Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne	Required member of the “{0}” group: if it goes down, the group goes offline	Pflichtmitglied der Gruppe „{0}“: fällt es aus, ist die Gruppe offline	Membro obbligatorio del gruppo «{0}»: se cade, il gruppo va offline	Miembro obligatorio del grupo «{0}»: si cae, el grupo pasa a fuera de línea

@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.28.1 — 21 décembre 2026
+- **Membres obligatoires d'un groupe de moniteurs repérés** par un badge « obligatoire » dans le tableau de bord et
+  la page Moniteurs (liste et cartes). Son info-bulle rappelle la règle : s'il tombe, le groupe passe hors ligne.
+  Même couleur sur la fiche du groupe, où le badge était bleu comme celui du WoL.
+- README : captures de la page Wake-on-LAN et des réglages du watchdog.
+
 ## 0.28.0 — 21 décembre 2026
 Fin de l'harmonisation de l'interface : la page Paramètres adopte le style des autres pages.
 - **Menu latéral avec pictogrammes** à la place des onglets. Il reste visible pendant le défilement ; sur mobile, il

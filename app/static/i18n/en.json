@@ -687,6 +687,7 @@
 "Masquer les rafraîchissements automatiques": "Hide automatic refreshes",
 "Masqué (MAC aléatoire)": "Hidden (random MAC)",
 "Membre du groupe": "Group member",
+"Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne": "Required member of the “{0}” group: if it goes down, the group goes offline",
 "Membres": "Members",
 "Membres ({0}) — importance dans le groupe": "Members ({0}) — importance in the group",
 "Membres du groupe": "Group members",

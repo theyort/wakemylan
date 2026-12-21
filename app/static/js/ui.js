@@ -1,4 +1,5 @@
 import { store } from './store.js';
+import { t } from './i18n.js';
 
 // Briques communes des pages : bandeau de compteurs, bascule d’affichage, en-tête de section repliable,
 // pictogramme à pastille d’état et préférences d’affichage mémorisées dans le navigateur.
@@ -119,6 +120,12 @@ export const StateIcon = {
   <span class="st-ic" :class="[cls || 'none', { sm }]" :title="title">
     <svg viewBox="0 0 24 24"><path :d="path"></path></svg></span>`,
 };
+
+/** Membre obligatoire d’un groupe de moniteurs : texte d’info-bulle (nom du groupe), sinon chaîne vide. */
+export function memberRequired(m) {
+  const g = m.parent_id && store.monitors[m.parent_id];
+  return g && g.type === 'group' && m.group_required ? t('Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne', g.name) : '';
+}
 
 export const UI_COMPONENTS = { KpiBar, ViewToggle, SecHead, StateIcon };
 

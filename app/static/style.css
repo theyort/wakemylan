@@ -854,3 +854,6 @@ button.toast { font: inherit; color: inherit; text-align: left; width: 100%; }
 }
 .set-card .field input[type=number] { max-width: 240px; }
 .set-ic { width: 20px; height: 20px; stroke: var(--accent); }
+/* membre obligatoire d'un groupe de moniteurs */
+.badge.req { color: var(--pending); background: color-mix(in srgb, var(--pending) 14%, transparent); }
+.mon-row .info .s .badge.req { font-size: .68rem; padding: 0 6px; margin-right: 2px; vertical-align: 1px; }

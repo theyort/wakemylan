@@ -2475,6 +2475,9 @@
  "Membre du groupe": [
   "monitors.js"
  ],
+ "Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne": [
+  "ui.js"
+ ],
  "Membres": [
   "monitors.js"
  ],
@@ -4981,7 +4984,9 @@
   "notifications.js"
  ],
  "obligatoire": [
-  "extra"
+  "dashboard.js",
+  "extra",
+  "monitors.js"
  ],
  "obligatoire pour votre rôle": [
   "settings.js"

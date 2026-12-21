@@ -1,6 +1,6 @@
 import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
 import { t } from '../i18n.js';
-import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs } from '../ui.js';
+import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
 
 // ======================================================================= liste
 // état simplifié d’un moniteur, pour le bandeau, les filtres et le regroupement
@@ -132,6 +132,8 @@ export const MonitorsList = {
     },
     icon(m) { return MONITOR_ICONS[m.type] || MONITOR_ICONS.ping; },
     stCls(m) { return !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''); },
+    // membre obligatoire d’un groupe : info-bulle expliquant son rôle, sinon chaîne vide
+    reqOf(m) { return memberRequired(m); },
     pctCls(m) { return m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'; },
     // un clic ouvre directement l'édition à droite ; lecture seule : la page du moniteur
     link(m) { return can('operator') ? `/monitors/${m.id}/edit` : `/monitors/${m.id}`; },
@@ -181,6 +183,7 @@ export const MonitorsList = {
                   <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="prefs.closed[m.id] ? 'Déplier' : 'Replier'">{{ prefs.closed[m.id] ? '+' : '−' }}</button>
                   <span v-else-if="depth" class="muted">↳</span>
                   {{ m.name }}
+                  <span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span>
                   <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
                   <span v-if="m.wol_enabled" class="badge info">WoL</span>
                   <span v-if="!m.enabled" class="badge">en pause</span></div>
@@ -205,6 +208,7 @@ export const MonitorsList = {
                 <span v-if="m.wol_enabled" class="badge info">WoL</span>
                 <span v-if="!m.enabled" class="badge">en pause</span>
                 <span v-if="parentName(m)" class="badge" title="Membre du groupe">↳ {{ parentName(m) }}</span>
+                <span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span>
               </div>
               <div class="uc-foot">
                 <span><span class="dot" :class="m.enabled ? statusOf(m).cls : ''"></span> {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template></span>
@@ -431,7 +435,7 @@ export const MonitorDetail = {
         <router-link v-for="x in members" :key="x.id" :to="'/monitors/' + x.id" class="mon-row mrow" :class="{ off: !x.enabled }">
           <state-icon sm :path="icon(x)" :cls="stCls(x)" :title="statusOf(x).label"></state-icon>
           <div class="info"><div class="t">{{ x.name }} <span class="badge">{{ MONITOR_LABELS[x.type] || x.type }}</span>
-            <span class="badge" :class="x.group_required ? 'info' : ''">{{ x.group_required ? 'obligatoire' : 'facultatif' }}</span></div>
+            <span class="badge" :class="x.group_required ? 'req' : ''">{{ x.group_required ? 'obligatoire' : 'facultatif' }}</span></div>
             <div class="s">{{ statusOf(x).label }} · {{ x.last_msg || '' }}</div></div>
           <beats :beats="x.beats" :max="30"></beats>
           <span class="pct" :class="x.enabled ? (statusOf(x).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(x.uptime_24h) }}</span>

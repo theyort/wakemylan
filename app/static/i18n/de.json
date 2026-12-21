@@ -704,6 +704,7 @@
 "Masquer les rafraîchissements automatiques": "Automatische Aktualisierungen ausblenden",
 "Masqué (MAC aléatoire)": "Verborgen (zufällige MAC)",
 "Membre du groupe": "Gruppenmitglied",
+"Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne": "Pflichtmitglied der Gruppe „{0}“: fällt es aus, ist die Gruppe offline",
 "Membres": "Mitglieder",
 "Membres ({0}) — importance dans le groupe": "Mitglieder ({0}) — Bedeutung in der Gruppe",
 "Membres du groupe": "Gruppenmitglieder",

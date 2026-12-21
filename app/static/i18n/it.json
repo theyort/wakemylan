@@ -702,6 +702,7 @@
 "Masquer les rafraîchissements automatiques": "Nascondi gli aggiornamenti automatici",
 "Masqué (MAC aléatoire)": "Nascosto (MAC casuale)",
 "Membre du groupe": "Membro del gruppo",
+"Membre obligatoire du groupe « {0} » : s’il tombe, le groupe passe hors ligne": "Membro obbligatorio del gruppo «{0}»: se cade, il gruppo va offline",
 "Membres": "Membri",
 "Membres ({0}) — importance dans le groupe": "Membri ({0}) — importanza nel gruppo",
 "Membres du groupe": "Membri del gruppo",
