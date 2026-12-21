@@ -12,7 +12,7 @@ export const TYPES = {
 };
 
 // pictogrammes 24×24 (traits)
-const ICONS = {
+export const ICONS = {
   router: 'M3 14h18v5H3zM7 16.5h.01M11 16.5h.01M7 14l-2-6M17 14l2-6M9 6a4 4 0 0 1 6 0',
   switch: 'M3 9h18v6H3zM6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01',
   ap: 'M12 17v3M8 20h8M12 13a1 1 0 1 0 0 .01M8.5 9.5a5 5 0 0 1 7 0M5.5 6.5a9 9 0 0 1 13 0',

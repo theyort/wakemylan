@@ -7,6 +7,7 @@ import re
 import secrets
 import time
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Query, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
@@ -24,7 +25,7 @@ from .auth import (COOKIE, check_password, client_ip, create_session, hash_passw
                    setup_required, token_hash, user_from_token)
 from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
-from .discovery import DEVICE_COLS, device_row, discovery, purge_random_macs, random_purge_candidates
+from .discovery import DEVICE_COLS, device_row, discovery, omada_import_enabled, purge_random_macs, random_purge_candidates
 from .events import hub
 from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
@@ -306,6 +307,37 @@ async def random_purge(body: RandomPurgeIn, request: Request):
     return {"deleted": n}
 
 
+@api.get("/devices/links")
+async def device_links(scope: Scope = Depends(get_scope)):
+    """Carte vivante : à quoi chaque appareil est relié selon le contrôleur Omada (borne Wi-Fi et signal,
+    ou switch pour un client filaire). Lecture partagée avec les moniteurs Omada, rien n'est enregistré."""
+    if not omada_import_enabled():
+        return {"enabled": False, "links": [], "aps": []}
+    try:
+        clients = await omada.clients()
+    except omada_mod.OmadaError as e:
+        return {"enabled": True, "error": str(e), "links": [], "aps": []}
+    ids = {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all("SELECT id, mac FROM devices")}
+    links, aps = [], {}
+    for mac, c in clients.items():
+        did = ids.get(mac)
+        if not c.get("_online") or did is None or not scope.device(did):
+            continue
+        wireless = c.get("wireless", True) is not False
+        up_mac = omada_mod.norm_mac(c.get("apMac") if wireless else (c.get("switchMac") or c.get("gatewayMac")))
+        up_name = (c.get("apName") if wireless else (c.get("switchName") or c.get("gatewayName"))) or None
+        rssi = c.get("rssi") if isinstance(c.get("rssi"), (int, float)) else None
+        up_id = ids.get(up_mac) if up_mac else None
+        if up_id is not None and not scope.device(up_id):
+            up_id = None
+        if up_mac and up_id is None:
+            aps.setdefault(up_mac, {"key": up_mac, "name": up_name, "wireless": wireless})
+        links.append({"id": did, "wireless": wireless, "up_id": up_id, "up_key": up_mac or None, "up_name": up_name,
+                      "ssid": c.get("ssid") if wireless else None, "rssi": rssi if wireless else None,
+                      "port": c.get("port") if not wireless else None})
+    return {"enabled": True, "links": links, "aps": list(aps.values())}
+
+
 @api.get("/devices/{did}")
 async def device(did: int, scope: Scope = Depends(get_scope)):
     d = await _with_groups(await _scoped_device(did, scope))
@@ -329,6 +361,8 @@ class DevicePatch(BaseModel):
     icon: str | None = Field(None, max_length=32)    # type d'appareil (schéma réseau) ; vide = deviné
     map_x: float | None = Field(None, ge=-100000, le=100000)
     map_y: float | None = Field(None, ge=-100000, le=100000)
+    live_x: float | None = Field(None, ge=-100000, le=100000)     # vue vivante : position épinglée
+    live_y: float | None = Field(None, ge=-100000, le=100000)
 
     @field_validator("icon")
     @classmethod
@@ -2063,25 +2097,32 @@ class PositionsIn(BaseModel):
         x: float = Field(ge=-100000, le=100000)
         y: float = Field(ge=-100000, le=100000)
     items: list[Item] = Field(min_length=1, max_length=2000)
+    layer: Literal["map", "live"] = "map"       # schéma ou vue vivante
+
+
+# colonnes de position de chaque vue de la carte (noms fixes : jamais tirés de la requête)
+POSITION_COLS = {"map": ("map_x", "map_y"), "live": ("live_x", "live_y")}
 
 
 @api.post("/devices/positions", dependencies=[Depends(require_operator)])
 async def set_positions(body: PositionsIn, scope: Scope = Depends(get_scope)):
-    """Schéma réseau : positions de plusieurs appareils déplacés ensemble."""
+    """Carte du réseau : positions de plusieurs appareils déplacés ensemble."""
     for it in body.items:
         await _scoped_device(it.id, scope)
+    cx, cy = POSITION_COLS[body.layer]
     async with db.transaction():
         for it in body.items:
-            await db.run("UPDATE devices SET map_x=?, map_y=? WHERE id=?", (it.x, it.y, it.id))
+            await db.run(f"UPDATE devices SET {cx}=?, {cy}=? WHERE id=?", (it.x, it.y, it.id))
     for it in body.items:
         await hub.publish("device", await _with_groups(await device_row(it.id)))
     return {"ok": True}
 
 
 @api.post("/devices/layout/reset", dependencies=[Depends(require_operator)])
-async def reset_layout(scope: Scope = Depends(get_scope)):
-    """Schéma réseau : retour à la disposition automatique."""
+async def reset_layout(scope: Scope = Depends(get_scope), layer: Literal["map", "live"] = "map"):
+    """Carte du réseau : retour à la disposition automatique (schéma ou vue vivante)."""
     w, p = _where(scope, "id", scope.devices)
-    await db.run(f"UPDATE devices SET map_x=NULL, map_y=NULL WHERE {w}", p)
+    cx, cy = POSITION_COLS[layer]
+    await db.run(f"UPDATE devices SET {cx}=NULL, {cy}=NULL WHERE {w}", p)
     await hub.publish("devices_reload", {})
     return {"ok": True}

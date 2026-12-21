@@ -12,7 +12,7 @@ from .netutil import ArpEngine, interface_info, is_random_mac, oui, reverse_dns
 log = logging.getLogger(__name__)
 
 DEVICE_COLS = ("id, mac, ip, hostname, vendor, name, notes, icon, known, favorite, random_mac, "
-               "is_self, first_seen, last_seen, online, parent_id, port, map_x, map_y, source, omada_seen, "
+               "is_self, first_seen, last_seen, online, parent_id, port, map_x, map_y, live_x, live_y, source, omada_seen, "
                "(SELECT COUNT(*) FROM device_ips i WHERE i.device_id = devices.id) AS ip_count")
 
 

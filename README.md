@@ -27,7 +27,9 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   example, "Internet" = 5 websites, down only if none of them responds.
 - **Wake-on-LAN watchdog**: wake a machine after N failures, with cooldown, maximum attempts, time window and
   verification.
-- **Scheduled maintenance**, **public status pages** (secret link), **network map** (drag-and-drop topology).
+- **Scheduled maintenance**, **public status pages** (secret link), **network map**: live view (automatic
+  layout, real-time states, Wi-Fi links and signal read from Omada, zones by subnet or group, minimap, search)
+  and drag-and-drop topology.
 - **Notifications**: ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
   (signal-cli-rest-api) and webhook, each with its own sending hours (work week, weekend, office hours or a
   half-hour grid); **Home Assistant** over MQTT (auto-discovery); **InfluxDB** export.

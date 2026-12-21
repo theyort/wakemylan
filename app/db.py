@@ -235,6 +235,9 @@ MIGRATIONS = [
     # appareils : procédé qui les a découverts (arp, passive, omada, self, import) et dernière vue par Omada
     ("devices", "source", "TEXT", "UPDATE devices SET source='self' WHERE is_self=1"),
     ("devices", "omada_seen", "REAL", None),
+    # carte du réseau, vue vivante : positions épinglées à la souris (vide = placement automatique)
+    ("devices", "live_x", "REAL", None),
+    ("devices", "live_y", "REAL", None),
 ]
 
 

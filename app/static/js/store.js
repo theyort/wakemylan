@@ -41,6 +41,7 @@ export const store = reactive({
   monitors: {},       // id -> moniteur
   events: [],         // derniers événements réseau
   scan: null,
+  wolPulse: null,     // dernier Wake-on-LAN envoyé (animation de la carte vivante)
   toasts: [],
   logs: [],           // journal (administrateurs) : lignes reçues en temps réel
 });
@@ -182,7 +183,7 @@ function handle({ type, data }) {
     case 'monitor': store.monitors[data.id] = data; break;
     case 'monitor_state': if (store.monitors[data.id]) Object.assign(store.monitors[data.id], { status: data.status, last_msg: data.msg }); break;
     case 'monitor_deleted': delete store.monitors[data.id]; break;
-    case 'wol': toast(`Wake-on-LAN envoyé à ${data.mac} (${data.trigger})`, 'pending'); break;
+    case 'wol': store.wolPulse = { mac: data.mac, ts: Date.now() }; toast(`Wake-on-LAN envoyé à ${data.mac} (${data.trigger})`, 'pending'); break;
     case 'wol_exhausted': toast(`${data.name} : tentatives WoL épuisées, la machine ne se réveille pas`, 'down', `/monitors/${data.monitor_id}`); break;
   }
 }

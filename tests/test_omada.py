@@ -53,7 +53,7 @@ class Fake:
         {"mac": CAM1.upper().replace(":", "-"), "active": True, "wireless": True, "apName": "Borne jardin",
          "ssid": "Demo-WiFi", "rssi": -58},
         {"mac": CAM2.upper().replace(":", "-"), "active": True, "wireless": True, "apName": "Borne allée", "rssi": -81,
-         "ip": "198.51.100.7", "hostName": "cam-allee", "vendor": "Unknown"},
+         "ip": "198.51.100.7", "hostName": "cam-allee", "vendor": "Unknown", "apMac": "00-00-5E-00-53-AA", "ssid": "Demo-WiFi"},
         {"mac": CAM3.upper().replace(":", "-"), "active": False, "wireless": True},
         {"mac": WIRED.upper().replace(":", "-"), "active": True, "wireless": False, "switchName": "Switch salon"},
     ] + [{"mac": f"02:00:00:00:{i // 256:02X}:{i % 256:02X}", "active": True, "wireless": True} for i in range(1500)]
@@ -197,6 +197,19 @@ def main():
         check("appareil déjà connu : source d'origine gardée, vu par Omada", d1.get("id") == 501
               and d1.get("source") is None and d1.get("omada_seen"), d1)
         check("une seule fiche par MAC", sql("SELECT COUNT(*) FROM devices WHERE mac=?", CAM1)[0][0] == 1)
+        r = a.get("/devices/links").json()
+        l2 = next((x for x in r["links"] if x["id"] == d2.get("id")), {})
+        check("carte vivante : lien Wi-Fi vers la borne avec le signal", r["enabled"] and l2.get("wireless")
+              and l2.get("rssi") == -81 and l2.get("ssid") == "Demo-WiFi" and l2.get("up_key") == "00005e0053aa", l2)
+        check("borne absente de l'inventaire : proposée comme équipement Omada",
+              any(x["key"] == "00005e0053aa" and x["name"] == "Borne allée" for x in r["aps"]), r["aps"])
+        r = a.post("/devices/positions", json={"layer": "live", "items": [{"id": 501, "x": 12.5, "y": -40}]})
+        row = sql("SELECT live_x, live_y, map_x FROM devices WHERE id=501")[0]
+        check("carte vivante : position épinglée à part du schéma", r.status_code == 200 and row == (12.5, -40.0, None), row)
+        a.post("/devices/layout/reset?layer=live")
+        check("carte vivante : disposition automatique rétablie", sql("SELECT live_x FROM devices WHERE id=501")[0][0] is None)
+        check("couche de position inconnue refusée",
+              a.post("/devices/positions", json={"layer": "autre", "items": [{"id": 501, "x": 1, "y": 1}]}).status_code == 422)
         a.put("/settings", json={"omada_import": False})
         check("import désactivé : plus de synchronisation affichée", not a.get("/dashboard").json()["scan"].get("omada_sync"))
         a.put("/settings", json={"omada_import": True})

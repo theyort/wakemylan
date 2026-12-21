@@ -294,6 +294,9 @@
  "Ajoutez une application de notification (ntfy, Pushover, Gotify), une messagerie (Telegram, Discord, WhatsApp, Signal) ou un webhook pour être prévenu des pannes.": [
   "notifications.js"
  ],
+ "Animations": [
+  "livemap.js"
+ ],
  "Annuler": [
   "groups.js",
   "maintenances.js",
@@ -385,6 +388,9 @@
  ],
  "Au-delà, il faut se reconnecter.": [
   "settings.js"
+ ],
+ "Aucun appareil à afficher.": [
+  "livemap.js"
  ],
  "Aucun appareil.": [
   "devices.js"
@@ -554,6 +560,9 @@
  ],
  "Bearer …": [
   "notifications.js"
+ ],
+ "Borne Omada": [
+  "livemap.js"
  ],
  "Borne Wi-Fi": [
   "diagram.js"
@@ -1104,7 +1113,8 @@
   "statuspages.js"
  ],
  "Disposition automatique": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "Documentation complète": [
   "help.js"
@@ -1153,7 +1163,8 @@
   "devices.js"
  ],
  "Découvert par": [
-  "devices.js"
+  "devices.js",
+  "livemap.js"
  ],
  "Découvert par : {0} ({1})": [
   "devices.js"
@@ -1276,6 +1287,7 @@
  "En ligne": [
   "components.js",
   "devices.js",
+  "livemap.js",
   "monitors.js",
   "store.js"
  ],
@@ -1386,6 +1398,7 @@
   "store.js"
  ],
  "Escape": [
+  "livemap.js",
   "logs.js",
   "map.js"
  ],
@@ -1416,6 +1429,7 @@
  ],
  "Fabricant": [
   "devices.js",
+  "livemap.js",
   "mqtt.py"
  ],
  "Fabricant{0}": [
@@ -1446,7 +1460,11 @@
   "settings.js"
  ],
  "Fermer": [
+  "livemap.js",
   "monitors.js"
+ ],
+ "Filaire": [
+  "livemap.js"
  ],
  "Filtrer (texte, IP, utilisateur…) — touche /": [
   "logs.js"
@@ -1615,6 +1633,7 @@
  "Hors ligne": [
   "components.js",
   "devices.js",
+  "livemap.js",
   "store.js"
  ],
  "Hors ligne = groupe en défaut": [
@@ -1681,6 +1700,9 @@
  ],
  "INTEGER REFERENCES monitors(id) ON DELETE SET NULL": [
   "db.py"
+ ],
+ "IP": [
+  "livemap.js"
  ],
  "IP{0}": [
   "devices.js"
@@ -1930,6 +1952,9 @@
  "La plage horaire WoL doit avoir un début et une fin": [
   "api.py"
  ],
+ "La vue vivante de la carte place les appareils toute seule autour de la box, des switchs et des bornes Wi-Fi, et suit les états en direct (onde verte ou rouge à chaque changement, pulsation rouge pour un appareil surveillé en panne). Les liens Wi-Fi viennent du contrôleur Omada : leur couleur et leur épaisseur suivent le signal. Un appareil glissé à la souris y reste épinglé ; « Libérer » le rend à la disposition automatique.": [
+  "help.js"
+ ],
  "La vérification en deux étapes demande, en plus du mot de passe, un code à 6 chiffres généré par une application sur votre téléphone : Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, FreeOTP, Bitwarden…": [
   "mfa.js"
  ],
@@ -2057,6 +2082,9 @@
  "Les groupes servent à classer les machines (bureau, serveurs, salle informatique…), à les réveiller toutes d'un coup et à limiter ce que chaque utilisateur voit.": [
   "groups.js"
  ],
+ "Les liens Wi-Fi et leur signal viennent du contrôleur Omada ; les autres de « Branché sur ».": [
+  "livemap.js"
+ ],
  "Les mots de passe ne correspondent pas": [
   "auth.js",
   "settings.js",
@@ -2079,6 +2107,15 @@
  ],
  "Libre d'utiliser, de modifier et de redistribuer, y compris pour en faire un nouveau projet, à des fins non commerciales : usage personnel, associations, enseignement, recherche, services publics. Tout usage commercial nécessite l'accord de l'auteur. Logiciel fourni « tel quel », sans garantie.": [
   "about.js"
+ ],
+ "Libérer": [
+  "livemap.js"
+ ],
+ "Libérer tous les appareils épinglés": [
+  "livemap.js"
+ ],
+ "Libérer tous les appareils épinglés ? La disposition redevient entièrement automatique.": [
+  "livemap.js"
  ],
  "Licence": [
   "about.js"
@@ -2170,6 +2207,9 @@
  ],
  "M9 9h6v6H9zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3": [
   "diagram.js"
+ ],
+ "MAC": [
+  "livemap.js"
  ],
  "MAC aléatoire": [
   "discovery.py"
@@ -2322,6 +2362,9 @@
  ],
  "Modifier {0}": [
   "extra"
+ ],
+ "Molette : zoom · glisser le fond : déplacer la vue · clic : détails · glisser un appareil : le déplacer": [
+  "livemap.js"
  ],
  "Molette : zoom · glisser le fond : déplacer la vue · glisser un appareil : le repositionner (position enregistrée) · clic : détails et type d'appareil.": [
   "diagram.js"
@@ -2484,6 +2527,9 @@
  "Non reconnus": [
   "devices.js"
  ],
+ "Non relié": [
+  "livemap.js"
+ ],
  "Non vérifié": [
   "wol.js"
  ],
@@ -2617,7 +2663,8 @@
   "notify.py"
  ],
  "Ouvrir la fiche →": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "Ouvrir la page ↗": [
   "statuspages.js"
@@ -2628,6 +2675,7 @@
  "PATCH": [
   "devices.js",
   "diagram.js",
+  "livemap.js",
   "main.py",
   "map.js"
  ],
@@ -2661,6 +2709,7 @@
   "devices.js",
   "diagram.js",
   "groups.js",
+  "livemap.js",
   "main.py",
   "maintenances.js",
   "map.js",
@@ -2846,6 +2895,9 @@
  "Plages personnalisées": [
   "schedule-editor.js"
  ],
+ "Plein écran": [
+  "livemap.js"
+ ],
  "Plus de place sur la clé USB": [
   "offsite.py"
  ],
@@ -2999,6 +3051,9 @@
  "Période inconnue": [
   "api.py"
  ],
+ "Quitter le plein écran": [
+  "livemap.js"
+ ],
  "REAL": [
   "db.py"
  ],
@@ -3017,6 +3072,9 @@
  "Rechercher (nom, IP, MAC, fabricant…)": [
   "devices.js",
   "groups.js"
+ ],
+ "Rechercher un appareil…": [
+  "livemap.js"
  ],
  "Rechercher…": [
   "map.js",
@@ -3052,6 +3110,12 @@
  ],
  "Relancer la surveillance": [
   "monitors.js"
+ ],
+ "Relié à": [
+  "livemap.js"
+ ],
+ "Rendre sa place à la disposition automatique": [
+  "livemap.js"
  ],
  "Renseignez l'URL d'InfluxDB": [
   "api.py"
@@ -3159,6 +3223,7 @@
  ],
  "Réveiller": [
   "devices.js",
+  "livemap.js",
   "monitors.js",
   "mqtt.py"
  ],
@@ -3232,6 +3297,9 @@
   "checks.py",
   "monitors.js"
  ],
+ "SSID": [
+  "livemap.js"
+ ],
  "SSID {0}": [
   "omada.py"
  ],
@@ -3268,6 +3336,9 @@
  ],
  "Sans identifiant : vérifie que le serveur répond. Avec : connexion et requête (SELECT 1 par défaut).": [
   "monitors.js"
+ ],
+ "Sans zones": [
+  "livemap.js"
  ],
  "Sauvegarde": [
   "devices.js",
@@ -3384,6 +3455,7 @@
   "monitors.js"
  ],
  "Signal": [
+  "livemap.js",
   "notifications.js",
   "notify.py"
  ],
@@ -3684,6 +3756,9 @@
  "Trop de tentatives : réessayez dans {0} s": [
   "auth.py"
  ],
+ "Type": [
+  "livemap.js"
+ ],
  "Type d'appareil": [
   "devices.js",
   "diagram.js"
@@ -3873,6 +3948,9 @@
  "Vue Router": [
   "about.js"
  ],
+ "Vue vivante": [
+  "map.js"
+ ],
  "Vus par le contrôleur Omada ({0})": [
   "devices.js"
  ],
@@ -3983,6 +4061,9 @@
  "Wi-Fi Omada": [
   "store.js"
  ],
+ "Wi-Fi bon": [
+  "livemap.js"
+ ],
  "Windows": [
   "monitors.js"
  ],
@@ -4000,11 +4081,22 @@
  "WoL hors plage horaire": [
   "extra"
  ],
+ "Zones": [
+  "livemap.js"
+ ],
+ "Zones : groupes": [
+  "livemap.js"
+ ],
+ "Zones : sous-réseaux": [
+  "livemap.js"
+ ],
  "Zoom arrière": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "Zoom avant": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "absente": [
   "settings.js"
@@ -4265,6 +4357,9 @@
  "et": [
   "settings.js"
  ],
+ "et l'épingler (position enregistrée, « Libérer » pour la rendre)": [
+  "livemap.js"
+ ],
  "ex. 192.168.1.10": [
   "settings.js"
  ],
@@ -4312,6 +4407,9 @@
  ],
  "facultatifs {0}/{1} en ligne": [
   "extra"
+ ],
+ "faible": [
+  "livemap.js"
  ],
  "file:{0}?mode=ro": [
   "backup.py"
@@ -4467,6 +4565,9 @@
  "moy. {0} ms · max {1} ms": [
   "status-common.js"
  ],
+ "moyen": [
+  "livemap.js"
+ ],
  "muted small": [
   "status.js"
  ],
@@ -4576,6 +4677,7 @@
   "auth.py"
  ],
  "select, textarea, input:not([type=checkbox])": [
+  "livemap.js",
   "map.js"
  ],
  "service arrêté, en supprimant aussi": [
@@ -4647,7 +4749,8 @@
   "monitors.js"
  ],
  "translate(": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "trop de sondes bloquées en cours": [
   "probes.py"
@@ -4713,7 +4816,8 @@
   "users.js"
  ],
  "vu {0}": [
-  "devices.js"
+  "devices.js",
+  "livemap.js"
  ],
  "vue {0}": [
   "devices.js"
@@ -4813,8 +4917,14 @@
  "{0} détaché": [
   "map.js"
  ],
+ "{0} en Wi-Fi": [
+  "livemap.js"
+ ],
  "{0} en attente": [
   "settings.js"
+ ],
+ "{0} en ligne": [
+  "livemap.js"
  ],
  "{0} en ligne sur {1}": [
   "extra"
@@ -4827,6 +4937,9 @@
  ],
  "{0} h {1} min": [
   "store.js"
+ ],
+ "{0} hors ligne": [
+  "livemap.js"
  ],
  "{0} j {1} h": [
   "extra"
@@ -4880,6 +4993,9 @@
  ],
  "{0} répond, mais avec une autre machine ({1})": [
   "monitors.py"
+ ],
+ "{0} résultat(s)": [
+  "livemap.js"
  ],
  "{0} supprimé": [
   "monitors.js"
@@ -4945,6 +5061,9 @@
  ],
  "Écriture réussie dans {0} ({1} ms).": [
   "settings.js"
+ ],
+ "Équipement Omada absent de l'inventaire (borne ou switch sur un autre réseau).": [
+  "livemap.js"
  ],
  "État": [
   "devices.js",
@@ -5159,7 +5278,8 @@
   "monitors.js"
  ],
  "⤢ Ajuster": [
-  "diagram.js"
+  "diagram.js",
+  "livemap.js"
  ],
  "🆕 Nouvel appareil sur le réseau": [
   "discovery.py"

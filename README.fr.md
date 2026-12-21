@@ -30,8 +30,9 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
 - **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
   en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.
-- **Maintenances planifiées**, **pages de statut publiques** (lien secret), **carte du réseau**
-  (topologie par glisser-déposer).
+- **Maintenances planifiées**, **pages de statut publiques** (lien secret), **carte du réseau** : vue vivante
+  (disposition automatique, états en direct, liens Wi-Fi et signal lus sur Omada, zones par sous-réseau ou par
+  groupe, mini-carte, recherche) et topologie par glisser-déposer.
 - **Notifications** : ntfy, Pushover, Gotify, Telegram, Discord, WhatsApp (CallMeBot), Signal
   (signal-cli-rest-api) et webhook, chacun avec ses plages horaires (semaine de travail, week-end, heures de
   bureau ou grille à la demi-heure) ; **Home Assistant** par MQTT (auto-découverte) ; export

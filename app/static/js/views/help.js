@@ -35,6 +35,10 @@ export default {
       <p>Les groupes rassemblent des machines (par pièce, par usage…) : ils servent à filtrer, à réveiller plusieurs
         machines d'un coup et à limiter ce que voit un utilisateur. Dans la carte du réseau, vue « Par groupe », un
         administrateur range une machine en la glissant d'un groupe à un autre (Ctrl : l'ajouter sans la retirer).</p>
+      <p>La vue vivante de la carte place les appareils toute seule autour de la box, des switchs et des bornes Wi-Fi,
+        et suit les états en direct (onde verte ou rouge à chaque changement, pulsation rouge pour un appareil
+        surveillé en panne). Les liens Wi-Fi viennent du contrôleur Omada : leur couleur et leur épaisseur suivent le
+        signal. Un appareil glissé à la souris y reste épinglé ; « Libérer » le rend à la disposition automatique.</p>
       <div class="help-links"><router-link to="/devices">→ Réseau</router-link>
         <router-link to="/map">→ Carte du réseau</router-link><router-link to="/groups">→ Groupes</router-link></div>
     </div>

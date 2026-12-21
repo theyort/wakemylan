@@ -4,6 +4,7 @@
 import { api, store, can, deviceLabel, shortHost, ipKey, groupColor, toast } from '../store.js';
 import { tx } from '../i18n.js';
 import NetworkDiagram from './diagram.js';
+import LiveMap from './livemap.js';
 
 const byIp = (a, b) => ipKey(a.ip) - ipKey(b.ip);
 const DRAG_TYPE = 'application/x-wolw-device';
@@ -95,7 +96,7 @@ const TreeNode = {
 };
 
 export default {
-  components: { TreeNode, NetworkDiagram },
+  components: { TreeNode, NetworkDiagram, LiveMap },
   provide() { return { map: this }; },
   data: () => ({ view: 'tree', q: '', busy: {}, sel: {}, dnd: { dragId: null, dragIds: [], overId: null, zone: null },
          gdnd: { id: null, from: null, over: null, copy: false } }),
@@ -317,10 +318,11 @@ export default {
         <button class="chip" :class="{ active: view === 'tree' }" @click="view = 'tree'">Topologie</button>
         <button class="chip" :class="{ active: view === 'groups' }" @click="view = 'groups'">Par groupe</button>
         <button class="chip" :class="{ active: view === 'diagram' }" @click="view = 'diagram'">Schéma</button>
+        <button class="chip" :class="{ active: view === 'live' }" @click="view = 'live'">Vue vivante</button>
       </div>
     </div>
 
-    <div v-if="editable && selIds.length && view !== 'groups'" class="sel-bar card">
+    <div v-if="editable && selIds.length && view !== 'groups' && view !== 'live'" class="sel-bar card">
       <b>{{ selIds.length }} appareil(s) sélectionné(s)</b>
       <select @change="selChoose" :disabled="selIds.some(id => busy[id])">
         <option value="">Brancher la sélection sur…</option>
@@ -378,6 +380,7 @@ export default {
       </div>
     </template>
 
+    <live-map v-else-if="view === 'live'"></live-map>
     <network-diagram v-else-if="view === 'diagram'" :devices="devices" :kids="kids" :roots="roots"
                      :unplaced="unplaced" :gateway="gateway"></network-diagram>
 

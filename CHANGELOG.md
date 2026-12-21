@@ -4,6 +4,17 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.22.0 — 21 décembre 2026
+- **Carte du réseau : vue vivante** (dernier onglet, après Topologie, Par groupe et Schéma) : carte animée du réseau
+  disposée en éventail autour de la box, sans croisement de liens. Chaque switch ou borne reçoit un secteur à la
+  taille de sa branche. Les liens Wi-Fi sont repris du contrôleur Omada, colorés selon le signal ; les bornes
+  inconnues de l'inventaire apparaissent en fantôme. Zones colorées par sous-réseau ou par groupe, onde à chaque
+  changement d'état ou réveil, pulsation rouge des appareils surveillés en panne, recherche, mini-carte, zoom,
+  plein écran et panneau de détail (signal, moniteurs, Réveiller, Ouvrir la fiche). Un appareil glissé est
+  épinglé avec sa branche, indépendamment du Schéma ; « Disposition automatique » libère tout. Animations
+  désactivables (et coupées si le système demande moins d'animations).
+- La Carte du réseau s'ouvre toujours sur la vue **Topologie**.
+
 ## 0.21.1 — 21 décembre 2026
 - **Groupes : nom des machines de nouveau visible** dans l'encadré « Machines » de l'édition d'un groupe. Un style
   prévu pour les cases à cocher de la carte du réseau écrasait les lignes de la liste depuis la 0.15.0 : seules
