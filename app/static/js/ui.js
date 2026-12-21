@@ -1,3 +1,5 @@
+import { store } from './store.js';
+
 // Briques communes des pages : bandeau de compteurs, bascule d’affichage, en-tête de section repliable,
 // pictogramme à pastille d’état et préférences d’affichage mémorisées dans le navigateur.
 
@@ -26,18 +28,30 @@ export const MONITOR_ICONS = {
   smtp: MAIL, imap: MAIL, pop: MAIL,
 };
 
-// bandeau de compteurs : tiles = [{ k, label, n, cls, bar, sub, suffix }] ; un clic émet « pick » avec la clé
+// pictogrammes des autres pages
+export const UI_ICONS = {
+  power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
+  calendar: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
+  repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h16M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
+  wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z',
+  page: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+};
+
+// bandeau de compteurs : tiles = [{ k, label, n, cls, style, bar, segs, sub, suffix, title }] ; segs = jauge en
+// plusieurs couleurs [{ w, cls }] ; un clic émet « pick » avec la clé
 export const KpiBar = {
   props: { tiles: { type: Array, required: true }, active: { type: String, default: '' } },
   emits: ['pick'],
   template: `
   <div class="kpis">
     <button v-for="t in tiles" :key="t.k" type="button" class="kpi" :class="[t.cls, { active: active === t.k }]"
-            :aria-pressed="active === t.k" @click="$emit('pick', t.k)">
+            :style="t.style"
+            :aria-pressed="active === t.k" :title="t.title" @click="$emit('pick', t.k)">
       <span class="kpi-label">{{ t.label }}</span>
       <span class="kpi-value">{{ t.n }}<small v-if="t.suffix">{{ t.suffix }}</small></span>
-      <span v-if="t.bar != null" class="kpi-bar"><i :style="{ width: t.bar + '%' }"></i></span>
-      <span v-else-if="t.sub" class="kpi-sub">{{ t.sub }}</span>
+      <span v-if="t.segs" class="kpi-bar segs"><i v-for="(g, i) in t.segs" :key="i" :class="g.cls" :style="{ width: g.w + '%' }"></i></span>
+      <span v-else-if="t.bar != null" class="kpi-bar"><i :style="{ width: t.bar + '%' }"></i></span>
+      <span v-if="t.sub" class="kpi-sub">{{ t.sub }}</span>
     </button>
   </div>`,
 };
@@ -83,3 +97,48 @@ export const StateIcon = {
 };
 
 export const UI_COMPONENTS = { KpiBar, ViewToggle, SecHead, StateIcon };
+
+// barre d’état compacte affichée en haut de chaque page : compteurs globaux cliquables, calculés à partir des
+// données déjà reçues en temps réel (aucune requête de plus)
+export const StatusStrip = {
+  computed: {
+    pills() {
+      const devs = Object.values(store.devices), mons = Object.values(store.monitors).filter(m => m.enabled);
+      const on = devs.filter(d => d.online).length, up = mons.filter(m => m.status === 1).length;
+      const down = mons.filter(m => m.status === 0).length, warn = mons.filter(m => m.status === 2 || m.status === 4).length;
+      const maint = mons.filter(m => m.status === 3).length, fresh = devs.filter(d => !d.known).length;
+      const p = [
+        { k: 'dev', value: `${on}/${devs.length}`, label: 'appareils en ligne', dot: 'up', n: devs.length,
+          to: { path: '/devices', query: { filter: 'online' } } },
+        { k: 'mon', value: `${up}/${mons.length}`, label: 'moniteurs en ligne', dot: down ? 'down' : warn ? 'pending' : 'up', n: mons.length,
+          to: { path: '/monitors', query: { filter: 'up' } } },
+        { k: 'down', value: down, label: 'en panne', dot: 'down', n: down, cls: down ? 'alert' : '',
+          to: { path: '/monitors', query: { filter: 'down' } } },
+        { k: 'warn', value: warn, label: 'dégradé(s)', dot: 'pending', n: warn, to: { path: '/monitors', query: { filter: 'warn' } } },
+        { k: 'maint', value: maint, label: 'en maintenance', dot: 'maint', n: maint, to: { path: '/monitors', query: { filter: 'maint' } } },
+        { k: 'new', value: fresh, label: 'non reconnu(s)', dot: 'info', n: fresh, to: { path: '/devices', query: { filter: 'new' } } },
+      ];
+      return p;
+    },
+  },
+  template: `
+  <nav class="sstrip" aria-label="État du réseau">
+    <router-link v-for="p in pills" :key="p.k" :to="p.to" class="spill" :class="[p.cls, { zero: !p.n }]">
+      <span class="dot" :class="p.dot"></span><b>{{ p.value }}</b> {{ p.label }}</router-link>
+    <span class="sstrip-live live" :class="{ on: store.wsOnline }" :title="store.wsOnline ? 'Temps réel connecté' : 'Reconnexion…'"></span>
+  </nav>`,
+  setup() { return { store }; },
+};
+
+// options d’affichage propres à ce navigateur (Paramètres → Options d’affichage)
+export const uiPrefs = Vue.reactive(loadPrefs('wolw-ui', { strip: true, stripPos: 'top', dashFavorites: true }));
+Vue.watch(uiPrefs, v => savePrefs('wolw-ui', { ...v }), { deep: true });
+
+// thème : 'auto' suit le système, sinon 'light' ou 'dark'
+export function getTheme() {
+  try { return localStorage.getItem('wolw-theme') || 'auto'; } catch (e) { return 'auto'; }
+}
+export function setTheme(v) {
+  if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
+  try { if (v === 'auto') localStorage.removeItem('wolw-theme'); else localStorage.setItem('wolw-theme', v); } catch (e) { /* stockage indisponible */ }
+}

@@ -1,18 +1,21 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
+import { uiPrefs, getTheme, setTheme } from '../ui.js';
 
-// onglets réservés à l'administrateur ; les autres rôles ne voient que « Mon compte »
+// onglets réservés à l’administrateur ; les autres rôles ne voient que les options d’affichage et leur compte
 const TABS = [
   { k: 'general', label: 'Général' },
   { k: 'network', label: 'Réseau' },
   { k: 'integrations', label: 'Intégrations' },
   { k: 'security', label: 'Sécurité' },
   { k: 'backup', label: 'Sauvegarde' },
+  { k: 'display', label: "Options d'affichage" },
   { k: 'account', label: 'Mon compte' },
 ];
+const USER_TABS = ['display', 'account'];
 
 export default {
-  data: () => ({ s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+  data: () => ({ theme: getTheme(), s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
                  backups: [], copy: null, copyTesting: false, copyResult: null, withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
@@ -36,9 +39,10 @@ export default {
   },
   computed: {
     // onglet gardé dans la page : changer l'adresse recréerait la vue et perdrait les modifications en cours
+    visibleTabs() { return can('admin') ? TABS : TABS.filter(x => USER_TABS.includes(x.k)); },
     tab() {
-      if (!can('admin')) return 'account';
       const t = this.tabSel || this.$route.query.tab;
+      if (!can('admin')) return USER_TABS.includes(t) ? t : 'account';
       return TABS.some(x => x.k === t) ? t : 'general';
     },
     // modifications en cours, tous onglets confondus
@@ -48,6 +52,7 @@ export default {
   },
   methods: {
     duration, ago, can,
+    pickTheme(k) { setTheme(k); this.theme = k; },
     setTab(k) { this.tabSel = k; window.scrollTo(0, 0); },
     onUnload(e) { if (this.dirty) e.preventDefault(); },
     revert() { this.s = JSON.parse(this.saved); this.error = ''; },
@@ -195,11 +200,11 @@ export default {
   <div style="max-width:900px" class="form">
     <div class="page-head"><h1>{{ can('admin') ? 'Paramètres' : 'Mon compte' }}</h1></div>
 
-    <nav v-if="can('admin')" class="tabs">
-      <button v-for="t in TABS" :key="t.k" type="button" :class="{ active: tab === t.k }" @click="setTab(t.k)">{{ t.label }}</button>
+ <nav class="tabs">
+      <button v-for="t in visibleTabs" :key="t.k" type="button" :class="{ active: tab === t.k }" @click="setTab(t.k)">{{ t.label }}</button>
     </nav>
 
-    <form v-if="s && tab !== 'account'" class="form" @submit.prevent="save">
+    <form v-if="s && tab !== 'account' && tab !== 'display'" class="form" @submit.prevent="save">
       <template v-if="tab === 'general'">
         <fieldset v-if="sys">
           <legend>Système</legend>
@@ -546,6 +551,35 @@ export default {
       </div>
     </form>
 
+    <template v-if="tab === 'display'">
+      <fieldset>
+        <legend>Barre d'état</legend>
+        <p class="muted small" style="margin:0 0 12px">Compteurs globaux (appareils et moniteurs en ligne, pannes, maintenances,
+          appareils non reconnus) affichés sur toutes les pages, mis à jour en temps réel.</p>
+        <label class="check"><input type="checkbox" v-model="uiPrefs.strip"> Afficher la barre d'état</label>
+        <div class="field" style="margin-top:14px"><span>Position</span>
+          <div class="seg" role="group" aria-label="Position" style="margin-left:0;align-self:flex-start">
+            <button type="button" :class="{ active: uiPrefs.stripPos !== 'bottom' }" :disabled="!uiPrefs.strip" @click="uiPrefs.stripPos = 'top'">↑ En haut de la page</button>
+            <button type="button" :class="{ active: uiPrefs.stripPos === 'bottom' }" :disabled="!uiPrefs.strip" @click="uiPrefs.stripPos = 'bottom'">↓ En bas de l'écran</button>
+          </div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Tableau de bord</legend>
+        <label class="check"><input type="checkbox" v-model="uiPrefs.dashFavorites"> Afficher les favoris</label>
+        <p class="hint muted small" style="margin:8px 0 0">Accès rapide aux appareils marqués d'une étoile dans la page Réseau, avec leur état
+          et un bouton de réveil.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Thème</legend>
+        <div class="seg" role="group" aria-label="Thème" style="margin-left:0">
+          <button v-for="[k, l] in THEMES" :key="k" type="button" :class="{ active: theme === k }" @click="pickTheme(k)">{{ l }}</button>
+        </div>
+        <p class="hint muted small" style="margin:10px 0 0">« Automatique » suit le réglage clair / sombre de l'appareil.</p>
+      </fieldset>
+      <p class="note" style="margin:0">Ces options s'appliquent tout de suite et sont enregistrées dans ce navigateur : chaque
+        ordinateur ou téléphone garde les siennes.</p>
+    </template>
+
     <template v-if="tab === 'account'">
       <p class="note" style="margin:0">Connecté en tant que <b>{{ store.user?.username }}</b> ·
         rôle <b>{{ ROLES[store.user?.role]?.label }}</b> · {{ store.user?.all_devices ? 'toutes les machines' : 'machines de vos groupes uniquement' }}.</p>
@@ -604,5 +638,6 @@ export default {
       </form>
     </template>
   </div>`,
-  setup() { return { store, ROLES, LANGS, TABS, lang: currentLang() }; },
+  setup() { return { store, ROLES, LANGS, TABS, uiPrefs, lang: currentLang(),
+    THEMES: [['auto', '◐ Automatique'], ['light', '☀ Clair'], ['dark', '☾ Sombre']] }; },
 };

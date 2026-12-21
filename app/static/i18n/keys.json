@@ -183,6 +183,15 @@
  "AccessToken=": [
   "omada.py"
  ],
+ "Accessibles": [
+  "statuspages.js"
+ ],
+ "Accès": [
+  "groups.js"
+ ],
+ "Accès rapide aux appareils marqués d'une étoile dans la page Réseau, avec leur état et un bouton de réveil.": [
+  "settings.js"
+ ],
  "Accès refusé : ce compte n'a pas le droit d'écrire dans ce dossier": [
   "offsite.py"
  ],
@@ -268,19 +277,27 @@
  ],
  "Affichage en cartes": [
   "devices.js",
+  "groups.js",
   "monitors.js"
  ],
  "Affichage en liste": [
   "monitors.js"
  ],
  "Affichage en tableau": [
-  "devices.js"
+  "devices.js",
+  "groups.js"
+ ],
+ "Afficher la barre d'état": [
+  "settings.js"
  ],
  "Afficher le dernier temps de réponse": [
   "statuspages.js"
  ],
  "Afficher les appareils non placés ({0})": [
   "diagram.js"
+ ],
+ "Afficher les favoris": [
+  "settings.js"
  ],
  "Aide": [
   "app.js",
@@ -440,6 +457,9 @@
  "Aucun groupe pour l'instant.": [
   "groups.js"
  ],
+ "Aucun groupe.": [
+  "groups.js"
+ ],
  "Aucun membre actif dans ce groupe": [
   "monitors.py"
  ],
@@ -452,6 +472,9 @@
   "monitors.js"
  ],
  "Aucun paquet envoyé pour l'instant.": [
+  "wol.js"
+ ],
+ "Aucun réveil.": [
   "wol.js"
  ],
  "Aucun service sur cette page.": [
@@ -498,7 +521,13 @@
  "Aucune maintenance planifiée.": [
   "maintenances.js"
  ],
+ "Aucune maintenance.": [
+  "maintenances.js"
+ ],
  "Aucune page de statut.": [
+  "statuspages.js"
+ ],
+ "Aucune page.": [
   "statuspages.js"
  ],
  "Aucune plage horaire sélectionnée : le canal n'enverrait jamais rien": [
@@ -547,12 +576,21 @@
  "Avec Docker, activez aussi la ligne « /mnt » du fichier docker-compose.yml.": [
   "settings.js"
  ],
+ "Avec des machines hors ligne": [
+  "groups.js"
+ ],
+ "Avec un service en panne": [
+  "statuspages.js"
+ ],
  "Avertissement": [
   "logs.js",
   "settings.js"
  ],
  "BSD-3-Clause": [
   "about.js"
+ ],
+ "Barre d'état": [
+  "settings.js"
  ],
  "Basculer clair / sombre": [
   "app.js"
@@ -668,6 +706,9 @@
  ],
  "Ces copies sont sur la même carte SD que la base : pour les protéger d'une panne de la carte, activez leur copie automatique vers un partage réseau ou une clé USB (Paramètres, section Sauvegarde).": [
   "help.js"
+ ],
+ "Ces options s'appliquent tout de suite et sont enregistrées dans ce navigateur : chaque ordinateur ou téléphone garde les siennes.": [
+  "settings.js"
  ],
  "Cet appareil n'est pas surveillé.": [
   "devices.js"
@@ -849,6 +890,9 @@
  ],
  "Comptes et sécurité": [
   "help.js"
+ ],
+ "Compteurs globaux (appareils et moniteurs en ligne, pannes, maintenances, appareils non reconnus) affichés sur toutes les pages, mis à jour en temps réel.": [
+  "settings.js"
  ],
  "Compté dans les seuils ci-dessous": [
   "monitors.js"
@@ -1271,6 +1315,9 @@
  "Désactivée": [
   "settings.js"
  ],
+ "Désactivées": [
+  "statuspages.js"
+ ],
  "ERROR": [
   "logs.js",
   "logs.py"
@@ -1311,6 +1358,9 @@
  "En attente du premier résultat d'un membre": [
   "monitors.py"
  ],
+ "En cours": [
+  "maintenances.js"
+ ],
  "En dessous : partiel.": [
   "monitors.js"
  ],
@@ -1327,6 +1377,7 @@
   "components.js",
   "dashboard.js",
   "devices.js",
+  "groups.js",
   "livemap.js",
   "monitors.js",
   "store.js"
@@ -1401,6 +1452,9 @@
  "Envoyer un Wake-on-LAN aux {0} machine(s) hors ligne du groupe « {1} » ?": [
   "devices.js",
   "groups.js"
+ ],
+ "Envoyer un Wake-on-LAN à {0}": [
+  "wol.js"
  ],
  "Envoyer un message de test": [
   "settings.js"
@@ -1599,7 +1653,8 @@
   "backup.py"
  ],
  "Groupes": [
-  "devices.js"
+  "devices.js",
+  "groups.js"
  ],
  "Groupes de machines": [
   "groups.js"
@@ -2160,9 +2215,6 @@
  "Les seuils de membres doivent être entre 0 et 1000": [
   "checks.py"
  ],
- "Les voir": [
-  "groups.js"
- ],
  "Libre d'utiliser, de modifier et de redistribuer, y compris pour en faire un nouveau projet, à des fins non commerciales : usage personnel, associations, enseignement, recherche, services publics. Tout usage commercial nécessite l'accord de l'auteur. Logiciel fourni « tel quel », sans garantie.": [
   "about.js"
  ],
@@ -2182,6 +2234,9 @@
   "monitors.js"
  ],
  "Lien copié": [
+  "statuspages.js"
+ ],
+ "Lien de la page": [
   "statuspages.js"
  ],
  "Lien inconnu": [
@@ -2255,11 +2310,17 @@
  "Machine": [
   "wol.js"
  ],
+ "Machines": [
+  "groups.js"
+ ],
  "Machines ({0})": [
   "groups.js"
  ],
  "Machines accessibles": [
   "users.js"
+ ],
+ "Machines classées": [
+  "groups.js"
  ],
  "Machines du réseau exposées": [
   "settings.js"
@@ -2557,6 +2618,9 @@
  "Non vérifié": [
   "wol.js"
  ],
+ "Non vérifiés": [
+  "wol.js"
+ ],
  "Normale": [
   "status-common.js"
  ],
@@ -2661,6 +2725,9 @@
  ],
  "Omada : {0} client(s) connecté(s)": [
   "devices.js"
+ ],
+ "Options d'affichage": [
+  "settings.js"
  ],
  "Opérateur": [
   "store.js"
@@ -2950,6 +3017,9 @@
  "Plages personnalisées": [
   "schedule-editor.js"
  ],
+ "Planifiées": [
+  "maintenances.js"
+ ],
  "Plein écran": [
   "livemap.js"
  ],
@@ -2995,6 +3065,9 @@
  "Portable": [
   "diagram.js"
  ],
+ "Position": [
+  "settings.js"
+ ],
  "PostgreSQL": [
   "monitors.js",
   "monitors.py",
@@ -3035,7 +3108,7 @@
  "Problème signalé par la machine": [
   "api.py"
  ],
- "Prochaine : {0}": [
+ "Prochaine : {0} ({1})": [
   "maintenances.js"
  ],
  "Projet": [
@@ -3121,6 +3194,9 @@
  "Raccourcis :": [
   "logs.js"
  ],
+ "Rechercher (groupe, machine…)": [
+  "groups.js"
+ ],
  "Rechercher (nom, IP, MAC, fabricant…)": [
   "devices.js",
   "groups.js"
@@ -3129,8 +3205,11 @@
   "livemap.js"
  ],
  "Rechercher…": [
+  "maintenances.js",
   "map.js",
-  "monitors.js"
+  "monitors.js",
+  "statuspages.js",
+  "wol.js"
  ],
  "Recommencez la configuration (aucun secret en attente)": [
   "api.py"
@@ -3139,7 +3218,8 @@
   "api.py"
  ],
  "Reconnexion…": [
-  "app.js"
+  "app.js",
+  "ui.js"
  ],
  "Redis": [
   "monitors.js",
@@ -3208,6 +3288,9 @@
  "Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.": [
   "diagram.js"
  ],
+ "Récurrentes": [
+  "maintenances.js"
+ ],
  "Régularité des battements": [
   "monitors.js"
  ],
@@ -3271,10 +3354,16 @@
   "monitors.js",
   "wol.js"
  ],
+ "Réussis": [
+  "wol.js"
+ ],
  "Réveil Wake-on-LAN par le watchdog (et échec du réveil)": [
   "notifications.js"
  ],
  "Réveil manuel": [
+  "wol.js"
+ ],
+ "Réveil rapide": [
   "wol.js"
  ],
  "Réveil réussi": [
@@ -3301,6 +3390,9 @@
  ],
  "Réveillé": [
   "monitors.js",
+  "wol.js"
+ ],
+ "Réveils": [
   "wol.js"
  ],
  "Réveils WoL": [
@@ -3392,6 +3484,7 @@
  ],
  "Sans groupe": [
   "devices.js",
+  "groups.js",
   "map.js"
  ],
  "Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).": [
@@ -3685,7 +3778,8 @@
   "monitors.js"
  ],
  "Tableau de bord": [
-  "dashboard.js"
+  "dashboard.js",
+  "settings.js"
  ],
  "Tablette": [
   "diagram.js"
@@ -3699,13 +3793,17 @@
   "mqtt.py"
  ],
  "Temps réel connecté": [
-  "app.js"
+  "app.js",
+  "ui.js"
  ],
  "Tentatives max.": [
   "monitors.js"
  ],
  "Tentatives maximum": [
   "monitors.js"
+ ],
+ "Terminées ou désactivées": [
+  "maintenances.js"
  ],
  "Test en cours…": [
   "settings.js"
@@ -3724,6 +3822,9 @@
  ],
  "Texte sélectionné : Ctrl+C pour le copier": [
   "monitors.js"
+ ],
+ "Thème": [
+  "settings.js"
  ],
  "Tirer pour redimensionner": [
   "statuspages.js"
@@ -3768,9 +3869,6 @@
  "Tous les moniteurs": [
   "maintenances.js"
  ],
- "Tous les moniteurs sont en ligne": [
-  "dashboard.js"
- ],
  "Tous les moniteurs, les pannes d'abord": [
   "dashboard.js"
  ],
@@ -3800,12 +3898,12 @@
  "Tout effacer": [
   "schedule-editor.js"
  ],
+ "Tout en ligne": [
+  "groups.js"
+ ],
  "Tout replier": [
   "devices.js",
   "monitors.js"
- ],
- "Tout répond, {0} moniteur(s) dégradé(s)": [
-  "dashboard.js"
  ],
  "Tout sélectionner": [
   "map.js"
@@ -4017,6 +4115,9 @@
  ],
  "Vieux appareils à MAC aléatoire": [
   "devices.js"
+ ],
+ "Voir dans Réseau →": [
+  "groups.js"
  ],
  "Voir les appareils concernés": [
   "devices.js"
@@ -4235,6 +4336,9 @@
  "appareil inconnu": [
   "discovery.py"
  ],
+ "appareils en ligne": [
+  "ui.js"
+ ],
  "après {0} d'interruption": [
   "monitors.py"
  ],
@@ -4320,6 +4424,15 @@
  "curl -fsS -m 10 \"{0}?status=down&msg=Disque%20plein\"": [
   "monitors.js"
  ],
+ "dans {0} h": [
+  "maintenances.js"
+ ],
+ "dans {0} j": [
+  "maintenances.js"
+ ],
+ "dans {0} min": [
+  "maintenances.js"
+ ],
  "dans « {0} »": [
   "monitors.js"
  ],
@@ -4360,9 +4473,6 @@
  "dimanche": [
   "extra"
  ],
- "disponibilité moyenne sur 24 h : {0}": [
-  "dashboard.js"
- ],
  "download-{0}.db": [
   "api.py"
  ],
@@ -4378,6 +4488,9 @@
  ],
  "dégradé": [
   "extra"
+ ],
+ "dégradé(s)": [
+  "ui.js"
  ],
  "délai dépassé": [
   "probes.py"
@@ -4427,6 +4540,12 @@
  "en ligne sur": [
   "map.js"
  ],
+ "en maintenance": [
+  "ui.js"
+ ],
+ "en panne": [
+  "ui.js"
+ ],
  "en pause": [
   "monitors.js"
  ],
@@ -4439,6 +4558,9 @@
  "en {0}": [
   "extra",
   "monitors.js",
+  "wol.js"
+ ],
+ "en {0} en moyenne": [
   "wol.js"
  ],
  "enregistré — laisser vide pour conserver": [
@@ -4509,6 +4631,9 @@
  ],
  "faible": [
   "livemap.js"
+ ],
+ "favoris hors ligne": [
+  "wol.js"
  ],
  "filaire": [
   "devices.js"
@@ -4660,6 +4785,9 @@
  "moniteurs": [
   "extra"
  ],
+ "moniteurs en ligne": [
+  "ui.js"
+ ],
  "monitor/+/state": [
   "mqtt.py"
  ],
@@ -4677,6 +4805,9 @@
  ],
  "non reconnu": [
   "devices.js"
+ ],
+ "non reconnu(s)": [
+  "ui.js"
  ],
  "nouveau": [
   "devices.js"
@@ -4776,6 +4907,9 @@
  ],
  "sans compte": [
   "statuspages.js"
+ ],
+ "sans moniteur pour le confirmer": [
+  "wol.js"
  ],
  "schtasks /create /tn \"WakeMyLAN\" /sc minute /mo {0} /ru SYSTEM /f /tr \"powershell -NoProfile -WindowStyle Hidden -Command Invoke-RestMethod -Uri '{1}'\"": [
   "monitors.js"
@@ -4924,7 +5058,8 @@
  ],
  "vu {0}": [
   "devices.js",
-  "livemap.js"
+  "livemap.js",
+  "wol.js"
  ],
  "vue {0}": [
   "devices.js"
@@ -4989,9 +5124,6 @@
  ],
  "{0} ajouté à {1}": [
   "map.js"
- ],
- "{0} appareil(s) en ligne sur {1}": [
-  "dashboard.js"
  ],
  "{0} appareil(s) marqué(s) comme connu(s)": [
   "devices.js"
@@ -5063,9 +5195,6 @@
  "{0} ligne(s) affichée(s) · {1} en mémoire": [
   "logs.js"
  ],
- "{0} machine(s) ne sont dans aucun groupe.": [
-  "groups.js"
- ],
  "{0} membre(s) · {1}": [
   "store.js"
  ],
@@ -5073,11 +5202,13 @@
   "settings.js"
  ],
  "{0} moniteur(s)": [
-  "maintenances.js",
-  "statuspages.js"
+  "maintenances.js"
  ],
- "{0} moniteur(s) en panne": [
-  "dashboard.js"
+ "{0} moniteur(s) suspendu(s)": [
+  "maintenances.js"
+ ],
+ "{0} moniteur(s) · {1}": [
+  "statuspages.js"
  ],
  "{0} ms": [
   "extra"
@@ -5125,6 +5256,9 @@
  "{0} supprimé": [
   "monitors.js"
  ],
+ "{0} sur 24 h": [
+  "wol.js"
+ ],
  "{0} · {1} paquets reçus": [
   "settings.js"
  ],
@@ -5163,6 +5297,9 @@
  ],
  "© 2026{0} theyort. Texte complet : fichiers LICENSE et THIRD-PARTY-NOTICES.md du projet.": [
   "about.js"
+ ],
+ "« Automatique » suit le réglage clair / sombre de l'appareil.": [
+  "settings.js"
  ],
  "« homeassistant » sauf réglage particulier de Home Assistant.": [
   "settings.js"
@@ -5205,6 +5342,9 @@
  ],
  "État de l'export :": [
   "settings.js"
+ ],
+ "État du réseau": [
+  "ui.js"
  ],
  "État inconnu": [
   "status.js"
@@ -5252,6 +5392,9 @@
  "← Retour": [
   "auth.js"
  ],
+ "↑ En haut de la page": [
+  "settings.js"
+ ],
  "→ Carte du réseau": [
   "help.js"
  ],
@@ -5287,6 +5430,9 @@
  ],
  "→ À propos": [
   "help.js"
+ ],
+ "↓ En bas de l'écran": [
+  "settings.js"
  ],
  "↓ Revenir au direct": [
   "logs.js"
@@ -5344,6 +5490,7 @@
  ],
  "▦ Cartes": [
   "devices.js",
+  "groups.js",
   "monitors.js"
  ],
  "▦ Tableau de bord": [
@@ -5359,18 +5506,28 @@
  "● Modifications non enregistrées": [
   "settings.js"
  ],
+ "◐ Automatique": [
+  "settings.js"
+ ],
  "◐ Thème": [
   "app.js"
+ ],
+ "☀ Clair": [
+  "settings.js"
  ],
  "☰ Liste": [
   "dashboard.js",
   "monitors.js"
  ],
  "☰ Tableau": [
-  "devices.js"
+  "devices.js",
+  "groups.js"
  ],
  "☺ Utilisateurs": [
   "app.js"
+ ],
+ "☾ Sombre": [
+  "settings.js"
  ],
  "♥ Moniteurs": [
   "app.js"

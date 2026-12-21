@@ -117,7 +117,7 @@ export const DevicesList = {
         { k: 'online', n: c.online, cls: 'up', bar: this.onlinePct, suffix: c.all ? ` ${this.onlinePct} %` : '' },
         { k: 'offline', n: c.offline, cls: c.offline ? 'down' : '' },
         { k: 'new', n: c.new, cls: c.new ? 'info' : '' },
-        { k: 'favorite', n: c.favorite, cls: 'fav' },
+        { k: 'favorite', n: c.favorite, cls: 'star' },
       ];
       if (this.links.enabled) tl.push({ k: 'wifi', n: c.wifi, cls: 'wifi' });
       return tl.map(x => ({ ...x, label: this.filterLabel(x.k) }));

@@ -1,4 +1,5 @@
 import { api, store, toast, statusOf } from '../store.js';
+import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 import { PERIODS, WIDTHS, GRID_COLS, MAX_ROWS, svcBodyHtml, uptimeText } from '../status-common.js';
 
 const blank = () => ({ id: null, title: '', description: '', show_latency: true, enabled: true,
@@ -6,15 +7,36 @@ const blank = () => ({ id: null, title: '', description: '', show_latency: true,
 const DEFAULT_W = { normal: 12, wide: 6, full: 4 };          // largeur d'un bloc ajouté
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+// moniteurs d’une page : en ligne / en panne (moniteurs actifs)
+function health(p) {
+  const ms = p.monitors.map(x => store.monitors[x.id]).filter(m => m && m.enabled);
+  return { up: ms.filter(m => [1, 4].includes(m.status)).length, down: ms.filter(m => m.status === 0).length, n: ms.length };
+}
+
 export default {
+  components: UI_COMPONENTS,
   data: () => ({ list: [], f: null, error: '', busy: false, add: '', preview: {}, drag: null, resizing: null,
-    PERIODS, WIDTHS, GRID_COLS }),
+    PERIODS, WIDTHS, GRID_COLS, q: '', filter: 'all', UI_ICONS }),
   created() { this.load(); },
   beforeUnmount() { clearTimeout(this.previewTimer); this.endPointer?.(); },
   computed: {
     available() {
       const used = new Set(this.f?.monitors.map(m => m.id));
       return Object.values(store.monitors).filter(m => !used.has(m.id)).sort((a, b) => a.name.localeCompare(b.name));
+    },
+    rows() {
+      const q = this.q.trim().toLowerCase();
+      return this.list.filter(p => (this.filter === 'all' || (this.filter === 'on' ? p.enabled : this.filter === 'off' ? !p.enabled : health(p).down))
+        && (!q || [p.title, p.description, ...p.monitors.map(m => m.label || this.name(m.id))].some(v => v && v.toLowerCase().includes(q))));
+    },
+    tiles() {
+      const down = this.list.filter(p => health(p).down).length, on = this.list.filter(p => p.enabled).length;
+      return [
+        { k: 'all', label: 'Pages de statut', n: this.list.length, cls: '' },
+        { k: 'on', label: 'Accessibles', n: on, cls: 'up' },
+        { k: 'off', label: 'Désactivées', n: this.list.length - on, cls: 'muted' },
+        { k: 'down', label: 'Avec un service en panne', n: down, cls: down ? 'down' : '' },
+      ];
     },
     previewKey() { return this.f ? `${this.f.period_days}|${this.f.monitors.map(m => m.id).join(',')}` : ''; },
   },
@@ -26,6 +48,9 @@ export default {
   },
   methods: {
     async load() { this.list = await api('/status-pages'); },
+    health,
+    setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
+    pageCls(p) { const h = health(p); return !p.enabled ? '' : h.down ? 'down' + ' alert' : h.n && h.up < h.n ? 'pending' : 'up'; },
     url(p) { return location.origin + p.path; },
     edit(p) {
       this.error = ''; this.add = ''; this.preview = {};
@@ -123,26 +148,40 @@ export default {
         <div class="actions"><button class="btn primary" @click="edit(null)">+ Nouvelle page</button></div></div>
       <p class="muted" style="margin:-8px 0 18px">Une page de statut se consulte <b>sans compte</b>, via un lien secret impossible
         à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.</p>
-      <div class="card">
+      <kpi-bar v-if="list.length" :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
+      <div class="card list-card">
+        <div v-if="list.length" class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
         <div v-if="!list.length" class="empty">Aucune page de statut.</div>
-        <div class="mon-list">
-          <div v-for="p in list" :key="p.id" class="mon-row" style="grid-template-columns:minmax(0,1fr)">
-            <div class="info">
-              <div class="t">{{ p.title }} <span v-if="!p.enabled" class="badge">désactivée</span>
-                <span class="badge">{{ p.monitors.length }} moniteur(s)</span>
-                <span class="badge">{{ PERIODS[p.period_days] }}</span></div>
-              <div class="link-row" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-                <input type="text" class="mono" :value="url(p)" readonly style="flex:1;min-width:220px" @focus="$event.target.select()">
-                <button class="btn sm" @click="copy(p, $event)">Copier</button>
-                <a class="btn sm" :href="p.path" target="_blank" rel="noopener">Ouvrir ↗</a>
-              </div>
-              <div style="display:flex;gap:6px;margin-top:8px">
-                <button class="btn sm" @click="edit(p)">✎ Personnaliser</button>
-                <button class="btn sm" @click="regenerate(p)">↻ Nouveau lien</button>
-                <button class="btn sm danger" @click="remove(p)">Supprimer</button>
-              </div>
+        <div v-else-if="!rows.length" class="empty">Aucune page.</div>
+        <div class="ugrid sp-cards">
+          <article v-for="p in rows" :key="p.id" class="ucard sp-card" :class="{ off: !p.enabled }">
+            <div class="uc-top">
+              <state-icon :path="UI_ICONS.page" :cls="pageCls(p)"></state-icon>
+              <div class="uc-name"><div class="t">{{ p.title }}</div>
+                <div class="s">{{ p.monitors.length }} moniteur(s) · {{ PERIODS[p.period_days] }}</div></div>
+              <span v-if="!p.enabled" class="badge">désactivée</span>
             </div>
-          </div>
+            <div class="g-meter">
+              <span class="sec-meter"><i class="m-up" :style="{ width: (health(p).n ? 100 * health(p).up / health(p).n : 0) + '%' }"></i><i class="m-down"
+                :style="{ width: (health(p).n ? 100 * health(p).down / health(p).n : 0) + '%' }"></i></span>
+              <span class="muted small">{{ health(p).up }}/{{ health(p).n }} en ligne</span>
+            </div>
+            <div class="uc-tags">
+              <span v-for="m in p.monitors.slice(0, 8)" :key="m.id" class="badge" :title="name(m.id)"><span class="dot" :class="st(m.id).cls"></span>{{ m.label || name(m.id) }}</span>
+              <span v-if="p.monitors.length > 8" class="badge">+{{ p.monitors.length - 8 }}</span>
+            </div>
+            <div class="link-row">
+              <input type="text" class="mono" :value="url(p)" readonly @focus="$event.target.select()" aria-label="Lien de la page">
+              <button class="btn sm" @click="copy(p, $event)">Copier</button>
+              <a class="btn sm" :href="p.path" target="_blank" rel="noopener">Ouvrir ↗</a>
+            </div>
+            <div class="uc-foot">
+              <button class="btn sm" @click="edit(p)">✎ Personnaliser</button>
+              <span style="display:flex;gap:6px">
+                <button class="btn sm" @click="regenerate(p)">↻ Nouveau lien</button>
+                <button class="btn sm danger" @click="remove(p)">Supprimer</button></span>
+            </div>
+          </article>
         </div>
       </div>
     </template>

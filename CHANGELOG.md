@@ -4,6 +4,24 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.26.0 — 21 décembre 2026
+- **Barre d'état sur toutes les pages** : appareils et moniteurs en ligne, pannes (pastille rouge clignotante),
+  moniteurs dégradés, en maintenance, appareils non reconnus. Chaque pastille ouvre la page filtrée ; mise à jour
+  en temps réel, sans requête de plus.
+- **Paramètres → Options d'affichage** (aussi pour les comptes non administrateurs) : afficher ou masquer la barre
+  d'état, la placer en haut de la page ou en bas de l'écran, afficher ou non les favoris du tableau de bord, thème
+  automatique, clair ou sombre. Réglages enregistrés dans le navigateur.
+- **Tableau de bord** : le bandeau d'état général est remplacé par la tuile « Moniteurs en ligne », qui affiche le
+  pourcentage, une jauge en trois couleurs (en ligne, partiels, en panne) et une couleur qui passe du vert au rouge
+  selon la part de moniteurs qui ne répondent pas. La tuile « En panne » liste les moniteurs concernés au survol.
+- **Groupes, Wake-on-LAN, Maintenances et Pages de statut** harmonisés avec la base d'interface commune :
+  - Groupes : compteurs, recherche, cartes (jauge, pictogramme et état de chaque machine) ou tableau.
+  - Wake-on-LAN : compteurs (réussis avec temps moyen de réveil, sans effet, non vérifiés), réveil rapide des
+    favoris hors ligne, recherche dans le journal.
+  - Maintenances : compteurs (en cours, planifiées, récurrentes, terminées), recherche, délai avant la prochaine.
+  - Pages de statut : compteurs, recherche, cartes avec l'état des services publiés.
+- Un tableau large défile dans sa carte au lieu d'élargir la page sur mobile.
+
 ## 0.25.0 — 21 décembre 2026
 - **Tableau de bord repensé**, avec la base d'interface commune :
   - **Bandeau d'état général** : vert quand tous les moniteurs sont en ligne (appareils en ligne, disponibilité

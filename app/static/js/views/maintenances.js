@@ -1,4 +1,6 @@
-import { api, store, can, dateTime, toast } from '../store.js';
+import { api, store, can, dateTime, ago, toast } from '../store.js';
+import { t } from '../i18n.js';
+import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const pad = n => String(n).padStart(2, '0');
@@ -12,15 +14,46 @@ function blank() {
            weekdays: [], start_time: '23:00', end_time: '07:00', all_monitors: false, monitors: [] };
 }
 
+// délai avant une date à venir
+const until = ts => {
+  const s = Math.max(0, ts - store.now);
+  if (s < 3600) return t('dans {0} min', Math.max(1, Math.round(s / 60)));
+  if (s < 86400) return t('dans {0} h', Math.round(s / 3600));
+  return t('dans {0} j', Math.round(s / 86400));
+};
+// état d’une maintenance, pour le bandeau et le filtre
+const stateKey = m => (!m.active ? 'off' : m.active_now ? 'now' : m.over ? 'off' : 'planned');
+
 export default {
-  data: () => ({ list: [], f: null, error: '', busy: false, DAYS }),
+  components: UI_COMPONENTS,
+  data: () => ({ list: [], f: null, error: '', busy: false, DAYS, q: '', filter: 'all', UI_ICONS }),
   created() { this.load(); },
   computed: {
     monitors() { return Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name)); },
     unrestricted() { return store.user?.role === 'admin' || !!store.user?.all_devices; },
+    rows() {
+      const q = this.q.trim().toLowerCase(), order = { now: 0, planned: 1, off: 2 };
+      return this.list.filter(m => (this.filter === 'all' || (this.filter === 'recurring' ? m.kind !== 'once' : stateKey(m) === this.filter))
+        && (!q || [m.title, m.description, this.targets(m)].some(v => v && v.toLowerCase().includes(q))))
+        .sort((a, b) => order[stateKey(a)] - order[stateKey(b)] || (a.next_start || 0) - (b.next_start || 0));
+    },
+    tiles() {
+      const n = k => this.list.filter(m => stateKey(m) === k).length;
+      const muted = this.list.reduce((s, m) => s + (m.active_now ? (m.all_monitors ? Object.keys(store.monitors).length : m.monitors.length) : 0), 0);
+      return [
+        { k: 'all', label: 'Maintenances', n: this.list.length, cls: '' },
+        { k: 'now', label: 'En cours', n: n('now'), cls: n('now') ? 'maint' : '', sub: muted ? t('{0} moniteur(s) suspendu(s)', muted) : '' },
+        { k: 'planned', label: 'Planifiées', n: n('planned'), cls: 'info' },
+        { k: 'recurring', label: 'Récurrentes', n: this.list.filter(m => m.kind !== 'once').length, cls: '' },
+        { k: 'off', label: 'Terminées ou désactivées', n: n('off'), cls: 'muted' },
+      ];
+    },
   },
   methods: {
-    can, dateTime,
+    can, dateTime, ago, until, stateKey,
+    setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
+    icon(m) { return m.active_now ? UI_ICONS.wrench : m.kind === 'once' ? UI_ICONS.calendar : UI_ICONS.repeat; },
+    stCls(m) { return { now: 'maint', planned: 'info', off: '' }[stateKey(m)]; },
     async load() { this.list = await api('/maintenances'); },
     edit(m) {
       this.error = '';
@@ -71,17 +104,20 @@ export default {
     <p class="muted" style="margin:-8px 0 18px">Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient
       aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.</p>
 
+    <kpi-bar v-if="list.length" :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
     <div class="grid" :class="{ 'two-col': f }">
-      <div class="card">
+      <div class="card list-card">
+        <div v-if="list.length" class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
+        <div v-if="list.length && !rows.length" class="empty">Aucune maintenance.</div>
         <div v-if="!list.length" class="empty">Aucune maintenance planifiée.<br>
           Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.</div>
         <div class="mon-list">
-          <div v-for="m in list" :key="m.id" class="mon-row" style="grid-template-columns:auto minmax(0,1fr) auto">
-            <span class="dot" :class="m.active_now ? 'maint' : ''"></span>
+          <div v-for="m in rows" :key="m.id" class="mon-row" :class="{ off: stateKey(m) === 'off', selected: f && f.id === m.id }" style="grid-template-columns:auto minmax(0,1fr) auto">
+            <state-icon sm :path="icon(m)" :cls="stCls(m)"></state-icon>
             <div class="info">
               <div class="t">{{ m.title }} <span class="badge" :class="state(m)[0]">{{ state(m)[1] }}</span></div>
               <div class="s">{{ m.summary }} · {{ targets(m) }}</div>
-              <div class="s" v-if="m.next_start && !m.active_now">Prochaine : {{ dateTime(m.next_start) }}</div>
+              <div class="s" v-if="m.next_start && !m.active_now">Prochaine : {{ dateTime(m.next_start) }} ({{ until(m.next_start) }})</div>
               <div class="s" v-if="m.active_now && m.next_end">Fin prévue : {{ dateTime(m.next_end) }}</div>
             </div>
             <div v-if="can('operator')" style="display:flex;gap:6px">

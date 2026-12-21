@@ -1537,3 +1537,59 @@ disponibilité moyenne sur 24 h : {0}	average 24 h availability: {0}	durchschnit
 {0} moniteur(s) en panne	{0} monitor(s) down	{0} Monitor(e) ausgefallen	{0} monitor non attivo/i	{0} monitor(es) caído(s)
 {0} réussi(s)	{0} successful	{0} erfolgreich	{0} riuscito/i	{0} con éxito
 ▤ Par groupe	▤ By group	▤ Nach Gruppe	▤ Per gruppo	▤ Por grupo
+Accessibles	Accessible	Erreichbar	Accessibili	Accesibles
+Accès	Access	Zugriff	Accesso	Acceso
+Aucun groupe.	No groups.	Keine Gruppen.	Nessun gruppo.	Ningún grupo.
+Aucun réveil.	No wake-ups.	Keine Weckvorgänge.	Nessun risveglio.	Ningún despertar.
+Aucune maintenance.	No maintenance.	Keine Wartung.	Nessuna manutenzione.	Ningún mantenimiento.
+Aucune page.	No pages.	Keine Seiten.	Nessuna pagina.	Ninguna página.
+Avec des machines hors ligne	With offline machines	Mit Offline-Geräten	Con macchine offline	Con equipos fuera de línea
+Avec un service en panne	With a service down	Mit ausgefallenem Dienst	Con un servizio non attivo	Con un servicio caído
+Désactivées	Disabled	Deaktiviert	Disattivate	Desactivadas
+En cours	In progress	Laufend	In corso	En curso
+Envoyer un Wake-on-LAN à {0}	Send a Wake-on-LAN to {0}	Wake-on-LAN an {0} senden	Invia un Wake-on-LAN a {0}	Enviar un Wake-on-LAN a {0}
+Lien de la page	Page link	Link der Seite	Link della pagina	Enlace de la página
+Machines	Machines	Geräte	Macchine	Equipos
+Machines classées	Grouped machines	Gruppierte Geräte	Macchine raggruppate	Equipos agrupados
+Non vérifiés	Unverified	Nicht überprüft	Non verificati	No verificados
+Planifiées	Scheduled	Geplant	Pianificate	Programadas
+Prochaine : {0} ({1})	Next: {0} ({1})	Nächste: {0} ({1})	Prossima: {0} ({1})	Próxima: {0} ({1})
+Rechercher (groupe, machine…)	Search (group, machine…)	Suchen (Gruppe, Gerät…)	Cerca (gruppo, macchina…)	Buscar (grupo, equipo…)
+Récurrentes	Recurring	Wiederkehrend	Ricorrenti	Recurrentes
+Réussis	Successful	Erfolgreich	Riusciti	Con éxito
+Réveil rapide	Quick wake-up	Schnelles Wecken	Risveglio rapido	Despertar rápido
+Réveils	Wake-ups	Weckvorgänge	Risvegli	Despertares
+Terminées ou désactivées	Ended or disabled	Beendet oder deaktiviert	Terminate o disattivate	Terminadas o desactivadas
+Tout en ligne	All online	Alle online	Tutti online	Todo en línea
+Voir dans Réseau →	See in Network →	Im Netzwerk anzeigen →	Vedi in Rete →	Ver en Red →
+dans {0} h	in {0} h	in {0} Std.	tra {0} h	en {0} h
+dans {0} j	in {0} d	in {0} T.	tra {0} g	en {0} d
+dans {0} min	in {0} min	in {0} Min.	tra {0} min	en {0} min
+en {0} en moyenne	in {0} on average	im Schnitt in {0}	in {0} in media	en {0} de media
+favoris hors ligne	offline favourites	Offline-Favoriten	preferiti offline	favoritos fuera de línea
+sans moniteur pour le confirmer	no monitor to confirm it	kein Monitor zur Bestätigung	nessun monitor per confermarlo	sin monitor que lo confirme
+{0} moniteur(s) suspendu(s)	{0} monitor(s) suspended	{0} Monitor(e) ausgesetzt	{0} monitor sospeso/i	{0} monitor(es) suspendido(s)
+{0} moniteur(s) · {1}	{0} monitor(s) · {1}	{0} Monitor(e) · {1}	{0} monitor · {1}	{0} monitor(es) · {1}
+{0} sur 24 h	{0} in 24 h	{0} in 24 Std.	{0} in 24 h	{0} en 24 h
+appareils en ligne	devices online	Geräte online	dispositivi online	dispositivos en línea
+dégradé(s)	degraded	beeinträchtigt	degradato/i	degradado(s)
+en maintenance	in maintenance	in Wartung	in manutenzione	en mantenimiento
+en panne	down	ausgefallen	non attivi	caídos
+moniteurs en ligne	monitors online	Monitore online	monitor online	monitores en línea
+non reconnu(s)	unrecognised	nicht erkannt	non riconosciuto/i	no reconocido(s)
+État du réseau	Network status	Netzwerkstatus	Stato della rete	Estado de la red
+Afficher la barre d'état	Show the status bar	Statusleiste anzeigen	Mostra la barra di stato	Mostrar la barra de estado
+Barre d'état	Status bar	Statusleiste	Barra di stato	Barra de estado
+Ces options s'appliquent tout de suite et sont enregistrées dans ce navigateur : chaque ordinateur ou téléphone garde les siennes.	These options apply immediately and are saved in this browser: each computer or phone keeps its own.	Diese Optionen gelten sofort und werden in diesem Browser gespeichert: Jeder Computer und jedes Telefon behält seine eigenen.	Queste opzioni si applicano subito e vengono salvate in questo browser: ogni computer o telefono mantiene le proprie.	Estas opciones se aplican de inmediato y se guardan en este navegador: cada ordenador o teléfono conserva las suyas.
+Compteurs globaux (appareils et moniteurs en ligne, pannes, maintenances, appareils non reconnus) affichés sur toutes les pages, mis à jour en temps réel.	Global counters (devices and monitors online, failures, maintenance, unrecognised devices) shown on every page and updated in real time.	Globale Zähler (Geräte und Monitore online, Ausfälle, Wartungen, nicht erkannte Geräte), auf jeder Seite angezeigt und in Echtzeit aktualisiert.	Contatori globali (dispositivi e monitor online, guasti, manutenzioni, dispositivi non riconosciuti) mostrati su ogni pagina e aggiornati in tempo reale.	Contadores globales (dispositivos y monitores en línea, fallos, mantenimientos, dispositivos no reconocidos) mostrados en todas las páginas y actualizados en tiempo real.
+Options d'affichage	Display options	Anzeigeoptionen	Opzioni di visualizzazione	Opciones de visualización
+Position	Position	Position	Posizione	Posición
+Thème	Theme	Design	Tema	Tema
+« Automatique » suit le réglage clair / sombre de l'appareil.	“Automatic” follows the device's light / dark setting.	„Automatisch“ folgt der Hell-/Dunkel-Einstellung des Geräts.	«Automatico» segue l'impostazione chiaro / scuro del dispositivo.	«Automático» sigue el ajuste claro / oscuro del dispositivo.
+↓ En bas de l'écran	↓ At the bottom of the screen	↓ Unten am Bildschirm	↓ In fondo allo schermo	↓ Abajo de la pantalla
+↑ En haut de la page	↑ At the top of the page	↑ Oben auf der Seite	↑ In cima alla pagina	↑ Arriba de la página
+◐ Automatique	◐ Automatic	◐ Automatisch	◐ Automatico	◐ Automático
+☀ Clair	☀ Light	☀ Hell	☀ Chiaro	☀ Claro
+☾ Sombre	☾ Dark	☾ Dunkel	☾ Scuro	☾ Oscuro
+Afficher les favoris	Show favourites	Favoriten anzeigen	Mostra i preferiti	Mostrar los favoritos
+Accès rapide aux appareils marqués d'une étoile dans la page Réseau, avec leur état et un bouton de réveil.	Quick access to devices starred on the Network page, with their status and a wake-up button.	Schnellzugriff auf die auf der Netzwerkseite mit einem Stern markierten Geräte, mit Status und Weck-Schaltfläche.	Accesso rapido ai dispositivi contrassegnati con una stella nella pagina Rete, con il loro stato e un pulsante di risveglio.	Acceso rápido a los dispositivos marcados con una estrella en la página Red, con su estado y un botón para despertarlos.

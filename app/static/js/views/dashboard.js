@@ -1,7 +1,7 @@
 import { api, store, can, statusOf, deviceLabel, shortHost, ago, pct, ms, toast, EVENT_INFO, monitorTree } from '../store.js';
 import { t } from '../i18n.js';
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs } from '../ui.js';
+import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, uiPrefs } from '../ui.js';
 
 const PREFS_KEY = 'wolw-dashboard';               // présentation, mémorisée dans le navigateur
 const VIEWS = [['list', '☰ Liste', "Tous les moniteurs, les pannes d'abord"], ['groups', '▤ Par groupe', 'Chaque moniteur sous son groupe']];
@@ -51,12 +51,25 @@ export default {
       return [
         { k: 'devices', label: 'Appareils en ligne', n: this.online, suffix: ` / ${n}`, cls: 'up', bar: n ? Math.round(100 * this.online / n) : 0 },
         { k: 'new', label: 'Non reconnus', n: this.unknown, cls: this.unknown ? 'info' : '' },
-        { k: 'up', label: 'Moniteurs en ligne', n: this.up, suffix: ` / ${a}`, cls: 'up', bar: a ? Math.round(100 * this.up / a) : 0 },
+        this.monTile(a),
         { k: 'down', label: 'En panne', n: this.failing.length, cls: this.failing.length ? 'down' : '',
+          title: this.failing.map(m => m.name).join('\n'),
           sub: this.uptime != null ? t('Disponibilité 24 h : {0}', pct(this.uptime)) : '' },
         { k: 'warn', label: 'Dégradés', n: this.warn, cls: this.warn ? 'pending' : '' },
         { k: 'wol', label: 'Réveils WoL (24 h)', n: this.wol24.sent, cls: 'maint', sub: t('{0} réussi(s)', this.wol24.woke) },
       ];
+    },
+    // part des moniteurs en ligne, partiels / en attente et en panne : jauge en trois couleurs, et couleur de la
+    // tuile du vert au rouge selon la proportion de moniteurs qui ne répondent pas
+    monTile() {
+      return a => {
+        const p = n => (a ? (100 * n) / a : 0), up = p(this.up), warn = p(this.warn), down = p(this.failing.length);
+        // un moniteur en panne pèse deux fois plus qu’un moniteur partiel ; 50 % de « mauvais » = rouge franc
+        const bad = Math.min(100, 2 * down + warn);
+        return { k: 'up', label: 'Moniteurs en ligne', n: this.up, suffix: ` / ${a} · ${Math.round(up)} %`, cls: 'grad',
+          style: a ? { '--bad': Math.round(bad) } : null,
+          segs: [{ w: up, cls: 'up' }, { w: warn, cls: 'pending' }, { w: down, cls: 'down' }] };
+      };
     },
     events() { return store.events.slice(0, 25); },
     scan() { return store.scan; },
@@ -96,25 +109,9 @@ export default {
     <div v-if="backupAlert" class="error-box" style="margin-bottom:16px">Les sauvegardes ne sont plus copiées hors de la carte SD depuis plusieurs jours.
       <router-link to="/settings?tab=backup" style="color:inherit;text-decoration:underline">Vérifier les paramètres →</router-link></div>
 
-    <!-- état général -->
-    <div v-if="monitors.length" class="health card" :class="failing.length ? 'bad' : warn ? 'warn' : 'good'">
-      <span class="health-ic">{{ failing.length ? '!' : '✓' }}</span>
-      <div class="health-body">
-        <b v-if="failing.length">{{ failing.length }} moniteur(s) en panne</b>
-        <b v-else-if="warn">Tout répond, {{ warn }} moniteur(s) dégradé(s)</b>
-        <b v-else>Tous les moniteurs sont en ligne</b>
-        <div v-if="failing.length" class="health-list">
-          <router-link v-for="m in failing" :key="m.id" :to="'/monitors/' + m.id" class="health-chip">
-            <state-icon sm :path="icon(m)" cls="down"></state-icon>{{ m.name }}
-            <span v-if="m.last_msg" class="muted small health-msg">{{ m.last_msg }}</span></router-link>
-        </div>
-        <div v-else class="muted small">{{ online }} appareil(s) en ligne sur {{ devices.length }}<template v-if="uptime != null"> · disponibilité moyenne sur 24 h : {{ pct(uptime) }}</template></div>
-      </div>
-    </div>
-
     <kpi-bar :tiles="tiles" @pick="go"></kpi-bar>
 
-    <div v-if="favorites.length" class="card list-card fav-card">
+    <div v-if="favorites.length && uiPrefs.dashFavorites" class="card list-card fav-card">
       <div class="card-head"><h2>Favoris</h2><router-link :to="{ path: '/devices', query: { filter: 'favorite' } }" class="muted small" style="margin-left:auto">Tout voir →</router-link></div>
       <div class="fav-grid">
         <router-link v-for="d in favorites" :key="d.id" :to="'/devices/' + d.id" class="fav" :class="{ off: !d.online }">
@@ -166,5 +163,5 @@ export default {
       </div>
     </div>
   </div>`,
-  setup() { return { store }; },
+  setup() { return { store, uiPrefs }; },
 };

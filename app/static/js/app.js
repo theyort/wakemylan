@@ -1,6 +1,7 @@
 import { api, store, connectWs, disconnectWs, loadAll, can, ROLES, toast, clearPrivate } from './store.js';
 import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
 import { Beats, StatusBadge, LatencyChart, StateTimeline, BeatGaps } from './components.js';
+import { StatusStrip, uiPrefs } from './ui.js';
 import Login from './views/auth.js';
 import { MfaWizard, MfaSetupPage } from './views/mfa.js';
 import Dashboard from './views/dashboard.js';
@@ -88,11 +89,13 @@ router.beforeEach(async (to) => {
 });
 
 const Shell = {
+  components: { StatusStrip },
   data: () => ({ menu: false }),
   computed: {
     downCount() { return Object.values(store.monitors).filter(m => m.enabled && m.status === 0).length; },
     newCount() { return Object.values(store.devices).filter(d => !d.known).length; },
     isPublic() { return this.$route.meta.public || this.$route.meta.bare; },
+    stripPos() { return uiPrefs.strip ? (uiPrefs.stripPos === 'bottom' ? 'bottom' : 'top') : 'off'; },
   },
   watch: { $route() { this.menu = false; } },
   methods: {
@@ -113,7 +116,7 @@ const Shell = {
   },
   template: `
   <router-view v-if="isPublic"></router-view>
-  <div v-else class="layout">
+  <div v-else class="layout" :class="'strip-' + stripPos">
     <div class="mobile-bar"><button class="btn ghost icon" @click="menu = !menu">☰</button><b>WakeMyLAN</b>
       <span class="live" :class="{ on: store.wsOnline }" style="margin-left:auto"></span></div>
     <aside class="sidebar" :class="{ open: menu }">
@@ -144,7 +147,8 @@ const Shell = {
         </div>
       </div>
     </aside>
-    <main class="main"><router-view :key="$route.fullPath"></router-view></main>
+    <main class="main"><status-strip v-if="stripPos === 'top'"></status-strip><router-view :key="$route.fullPath"></router-view>
+      <status-strip v-if="stripPos === 'bottom'" class="at-bottom"></status-strip></main>
   </div>
   <div class="toasts">
     <div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.kind" @click="go(t.link)">{{ t.text }}</div>
