@@ -80,6 +80,9 @@ Le conteneur tourne en **réseau hôte** (indispensable pour l'ARP et le Wake-on
 capacité `NET_RAW`, sous un **utilisateur dédié (uid/gid 1000), jamais en root**. Les données sont dans
 `./data` (à sauvegarder), qui doit appartenir à cet utilisateur.
 
+**Mise à jour** : `docker compose pull && docker compose up -d`. Pour rester sur une version, remplacez `latest`
+par son numéro dans `docker-compose.yml` (`0.27.0`, ou `0.27` pour ne recevoir que ses correctifs).
+
 > **Mise à jour depuis la 0.14.2 ou avant** (le conteneur tournait alors en root) : avant
 > `docker compose up -d`, rendez le dossier des données à l'utilisateur du conteneur :
 > `sudo chown -R 1000:1000 data`. Sinon, WakeMyLAN s'arrête au démarrage avec ce même conseil.
@@ -118,11 +121,31 @@ systemctl status wakemylan
 journalctl -u wakemylan -n 50
 ```
 
-**Mise à jour**, avec le même compte :
+**Mise à jour**, avec le même compte. Vers la dernière version publiée (conseillé) :
 
 ```bash
-cd ~/wakemylan && git pull && bash deploy/install.sh
+cd ~/wakemylan && git fetch --tags && git checkout "$(git tag -l 'v*' --sort=-v:refname | head -1)" && bash deploy/install.sh
 ```
+
+Ou en suivant la branche `main`, elle aussi mise à jour à chaque version : `cd ~/wakemylan && git checkout main && git pull && bash deploy/install.sh`.
+Avant une mise à jour, une copie de `data/wakemylan.db` permet de revenir en arrière : une version plus ancienne
+refuse d'ouvrir une base déjà migrée par une plus récente, et le dit.
+
+**Réglages du service** (port, dossier des données, variables d'environnement) : `install.sh` réécrit
+`/etc/systemd/system/wakemylan.service` à chaque mise à jour, ne modifiez donc pas ce fichier. Placez vos
+changements dans un fichier complémentaire, qui est conservé :
+
+```bash
+sudo systemctl edit wakemylan
+```
+
+```ini
+[Service]
+Environment=WAKEMYLAN_PORT=8090
+Environment=WAKEMYLAN_TRUSTED_PROXIES=127.0.0.1,192.0.2.10
+```
+
+puis `sudo systemctl restart wakemylan`.
 
 <details>
 <summary>Seul le compte root existe, ou <code>sudo</code> n'est pas installé</summary>

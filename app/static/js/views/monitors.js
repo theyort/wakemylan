@@ -342,7 +342,7 @@ export const MonitorDetail = {
       <status-badge :status="st"></status-badge>
       <div class="actions" v-if="can('operator')">
         <button v-if="m.wol_mac" class="btn" @click="wake"><i class="i-power"></i> Réveiller</button>
-        <button class="btn" @click="toggle">{{ m.enabled ? '⏸ Pause' : '▶ Reprendre' }}</button>
+        <button class="btn" @click="toggle"><i :class="m.enabled ? 'i-pause' : 'i-play'"></i> {{ m.enabled ? 'Pause' : 'Reprendre' }}</button>
         <router-link :to="'/monitors/' + id + '/edit'" class="btn">✎ Modifier</router-link>
         <router-link :to="{ path: '/monitors/new', query: { clone: id } }" class="btn" title="Nouveau moniteur reprenant ces réglages">❐ Cloner</router-link>
         <button class="btn danger" @click="remove">Supprimer</button>
@@ -682,7 +682,7 @@ export const MonitorForm = {
         <template v-if="id && snap !== null">
           <button type="button" class="btn sm" @click="togglePause"
                   :title="store.monitors[id]?.enabled ? 'Arrêter la surveillance (historique et réglages conservés)' : 'Relancer la surveillance'">
-            {{ store.monitors[id]?.enabled ? '⏸ Pause' : '▶ Reprendre' }}</button>
+            <i :class="store.monitors[id]?.enabled ? 'i-pause' : 'i-play'"></i> {{ store.monitors[id]?.enabled ? 'Pause' : 'Reprendre' }}</button>
           <button type="button" class="btn sm" @click="clone" title="Nouveau moniteur reprenant ces réglages">❐ Cloner</button>
         </template>
         <router-link v-if="id" :to="'/monitors/' + id" class="btn sm" title="Graphiques, historique et réveils">Historique →</router-link>

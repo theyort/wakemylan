@@ -917,6 +917,7 @@
 "Renseignez l'adresse du serveur Syslog": "Enter the Syslog server address",
 "Renseignez le nom d'utilisateur du partage réseau": "Enter the user name for the network share",
 "Replier": "Collapse",
+"Reprendre": "Resume",
 "Requête (facultatif)": "Query (optional)",
 "Requête POST en JSON : app, event, title, message, priority, link, ts et text (compris tel quel par Slack, Mattermost, Rocket.Chat…).": "JSON POST request: app, event, title, message, priority, link, ts and text (understood as is by Slack, Mattermost, Rocket.Chat…).",
 "Requête trop volumineuse": "Request too large",

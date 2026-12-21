@@ -49,6 +49,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
 | ![List of discovered devices](docs/screenshots/devices.png) | ![Network diagram](docs/screenshots/network-map.png) |
 | **Monitors** | **Public status page** |
 | ![Monitor list with the edit panel](docs/screenshots/monitors.png) | ![Public status page](docs/screenshots/status-page.png) |
+| **Live network map** | **Monitor history** |
+| ![Live map: devices linked to their switch or access point, Wi-Fi signal, activity](docs/screenshots/live-map.png) | ![Monitor detail: availability and response time over 24 hours](docs/screenshots/monitor-detail.png) |
 
 ## Requirements
 
@@ -87,7 +89,8 @@ The container uses the **host network** (required for ARP and Wake-on-LAN) with 
 under a **dedicated user (uid/gid 1000), never as root**. The data is stored in `./data` (back it up), which
 must belong to that user.
 
-**Update**: `docker compose pull && docker compose up -d`
+**Update**: `docker compose pull && docker compose up -d`. To stay on a version, replace `latest` with its
+number in `docker-compose.yml` (`0.27.0`, or `0.27` to receive only its fixes).
 
 > **Updating from 0.14.2 or earlier** (the container then ran as root): before `docker compose up -d`, give
 > the data folder to the container user with `sudo chown -R 1000:1000 data`. Otherwise WakeMyLAN stops at
@@ -127,11 +130,31 @@ systemctl status wakemylan
 journalctl -u wakemylan -n 50
 ```
 
-**Update**, with the same account:
+**Update**, with the same account. To the latest published version (recommended):
 
 ```bash
-cd ~/wakemylan && git pull && bash deploy/install.sh
+cd ~/wakemylan && git fetch --tags && git checkout "$(git tag -l 'v*' --sort=-v:refname | head -1)" && bash deploy/install.sh
 ```
+
+Or follow the `main` branch, which is also updated at each release: `cd ~/wakemylan && git checkout main && git pull && bash deploy/install.sh`.
+Before an update, a copy of `data/wakemylan.db` lets you go back: an older version refuses to open a database
+already migrated by a newer one, and says so.
+
+**Service settings** (port, data folder, environment variables): `install.sh` rewrites
+`/etc/systemd/system/wakemylan.service` at each update, so do not edit that file. Put your changes in an
+override, which is kept:
+
+```bash
+sudo systemctl edit wakemylan
+```
+
+```ini
+[Service]
+Environment=WAKEMYLAN_PORT=8090
+Environment=WAKEMYLAN_TRUSTED_PROXIES=127.0.0.1,192.0.2.10
+```
+
+then `sudo systemctl restart wakemylan`.
 
 <details>
 <summary>Only the root account exists, or <code>sudo</code> is not installed</summary>

@@ -2085,6 +2085,9 @@
  "La MFA n'est pas activée": [
   "api.py"
  ],
+ "La base {0} vient d'une version plus récente de WakeMyLAN (schéma {1}, cette version gère le schéma {2}). Réinstallez la version la plus récente, ou restaurez la copie de la base faite avant la mise à jour.": [
+  "main.py"
+ ],
  "La cible de la sonde a changé : ressaisissez le mot de passe": [
   "api.py"
  ],
@@ -3019,6 +3022,10 @@
  "Passif et regroupement": [
   "monitors.js"
  ],
+ "Pause": [
+  "logs.js",
+  "monitors.js"
+ ],
  "Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni alerte ni réveil.": [
   "help.js"
  ],
@@ -3337,6 +3344,10 @@
  "Replier": [
   "dashboard.js",
   "map.js",
+  "monitors.js"
+ ],
+ "Reprendre": [
+  "logs.js",
   "monitors.js"
  ],
  "Requête (facultatif)": [
@@ -4718,7 +4729,8 @@
   "devices.js"
  ],
  "file:{0}?mode=ro": [
-  "backup.py"
+  "backup.py",
+  "db.py"
  ],
  "fonctionne": [
   "settings.js"
@@ -5578,10 +5590,6 @@
  "⌘ Réseau": [
   "app.js"
  ],
- "⏸ Pause": [
-  "logs.js",
-  "monitors.js"
- ],
  "▣ Carte du réseau": [
   "app.js"
  ],
@@ -5598,10 +5606,6 @@
  ],
  "▦ Tableau de bord": [
   "app.js"
- ],
- "▶ Reprendre": [
-  "logs.js",
-  "monitors.js"
  ],
  "◉ Pages de statut": [
   "app.js"

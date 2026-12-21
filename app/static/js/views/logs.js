@@ -137,7 +137,7 @@ export default {
     <div class="page-head"><h1>Journal</h1>
       <span class="live" :class="{ on: store.wsOnline && !paused }">{{ paused ? 'En pause' : 'En direct' }}</span>
       <div class="actions">
-        <button class="btn" :class="{ primary: paused }" @click="togglePause" title="Raccourci : Espace">{{ paused ? '▶ Reprendre' : '⏸ Pause' }}</button>
+        <button class="btn" :class="{ primary: paused }" @click="togglePause" title="Raccourci : Espace"><i :class="paused ? 'i-play' : 'i-pause'"></i> {{ paused ? 'Reprendre' : 'Pause' }}</button>
         <button class="btn" @click="download">⇩ Télécharger</button>
         <button class="btn" @click="clearView">Effacer l'affichage</button>
       </div>

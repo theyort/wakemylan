@@ -116,7 +116,7 @@ export default {
       <div class="fav-grid">
         <router-link v-for="d in favorites" :key="d.id" :to="'/devices/' + d.id" class="fav" :class="{ off: !d.online }">
           <state-icon sm :path="ICONS[typeOf(d)] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
-          <div class="fav-name"><div class="t">{{ deviceLabel(d) }}</div><div class="s">{{ d.online ? d.ip : 'vu ' + ago(d.last_seen) }}</div></div>
+          <div class="fav-name"><div class="t">{{ deviceLabel(d) }}</div><div v-if="d.online" class="s">{{ d.ip }}</div><div v-else class="s">{{ 'vu ' + ago(d.last_seen) }}</div></div>
           <button v-if="!d.online && !d.is_self && can('operator')" class="btn ghost icon" title="Envoyer un Wake-on-LAN" @click.prevent.stop="wake(d)"><i class="i-power"></i></button>
         </router-link>
       </div>
