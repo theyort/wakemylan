@@ -47,6 +47,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
 | Discovered devices | Network map |
 |---|---|
 | ![List of discovered devices](docs/screenshots/devices.png) | ![Network diagram](docs/screenshots/network-map.png) |
+| **Wake-on-LAN** | **Wake-on-LAN watchdog** |
+| ![Wake-on-LAN page: wake-up log with results, quick wake-up of offline favourites, manual wake-up](docs/screenshots/wake-on-lan.png) | ![Monitor settings: automatically wake the machine after N failures, with delay, maximum attempts and time window](docs/screenshots/wol-watchdog.png) |
 | **Monitors** | **Public status page** |
 | ![Monitor list with the edit panel](docs/screenshots/monitors.png) | ![Public status page](docs/screenshots/status-page.png) |
 | **Live network map** | **Monitor history** |
