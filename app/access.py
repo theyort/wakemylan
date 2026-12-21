@@ -65,9 +65,10 @@ async def scope_for(user_id: int) -> Scope:
             "SELECT DISTINCT d.id, d.mac FROM devices d JOIN machine_group_members g ON g.device_id = d.id "
             "JOIN user_machine_groups ug ON ug.group_id = g.group_id WHERE ug.user_id=?", (user_id,))
         ids = {d["id"] for d in devs}
+        alt = await db.all(f"SELECT mac FROM device_macs WHERE device_id IN ({in_marks(ids)})", tuple(ids))
         mons = await db.all(f"SELECT id FROM monitors WHERE device_id IN ({in_marks(ids)})", tuple(ids))
         sc = Scope(all=False, devices=ids, monitors={m["id"] for m in mons},
-                   macs={d["mac"].lower() for d in devs}, groups=groups)
+                   macs={d["mac"].lower() for d in devs} | {r["mac"].lower() for r in alt}, groups=groups)
     # droits modifiés pendant le calcul (requêtes en attente) : résultat utilisé une fois, mais pas gardé —
     # sinon un périmètre retiré resterait en cache jusqu'à la modification suivante
     if gen == _generation:

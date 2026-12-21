@@ -4,6 +4,23 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.29.0 — 21 décembre 2026
+**Appareils à plusieurs adresses MAC** : une machine vue sous deux MAC (bond Wi-Fi + câble, passage du Wi-Fi au câble,
+carte réseau remplacée) n'apparaît plus comme deux appareils.
+- **Fusion de deux fiches** depuis la fiche appareil :
+  - la MAC de l'autre fiche devient une MAC secondaire ;
+  - ses adresses IP, son historique, ses moniteurs et ses groupes sont repris, puis sa fiche est supprimée ;
+  - un événement « Appareil fusionné » est ajouté à l'historique.
+- **Suggestion automatique** quand deux fiches ont utilisé la même adresse IP avec le même nom d'hôte. L'IP seule ne
+  suffit pas : le DHCP la redonne à d'autres machines.
+- **Adresses MAC listées sur la fiche** : la principale sert au Wake-on-LAN. Une MAC secondaire peut devenir la principale
+  (le watchdog WoL des moniteurs de l'appareil suit) ou être détachée.
+- **Découverte** : une MAC secondaire vue sur le réseau met à jour l'appareil fusionné, sans créer de nouvelle fiche.
+- **Moniteurs** : la présence ARP et Wi-Fi Omada accepte toutes les MAC de l'appareil. L'historique WoL, les droits des
+  comptes limités et la sauvegarde de la configuration en tiennent compte.
+- Liste Réseau : badge « +1 » à côté de la MAC ; la recherche trouve aussi les MAC secondaires.
+- Version 2 du schéma de la base (table `device_macs`) : une version antérieure refusera de démarrer sur cette base.
+
 ## 0.28.1 — 21 décembre 2026
 - **Membres obligatoires d'un groupe de moniteurs repérés** par un badge « obligatoire » dans le tableau de bord et
   la page Moniteurs (liste et cartes). Son info-bulle rappelle la règle : s'il tombe, le groupe passe hors ligne.

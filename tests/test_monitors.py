@@ -45,6 +45,72 @@ async def beat(m, ok, msg="test"):
     return (await db.one("SELECT status, last_msg FROM monitors WHERE id=?", (m["id"],)))
 
 
+async def merge_tests():
+    """Une machine vue sous deux MAC (bond Wi-Fi + câble) : fusion, MAC secondaire, MAC principale, sauvegarde."""
+    from app import access, api
+    from app.discovery import device_row, discovery
+    print("Appareils à plusieurs adresses MAC")
+    now = time.time()
+    m1, m2, m3 = "02:00:5e:10:00:01", "02:00:5e:10:00:02", "02:00:5e:10:00:03"
+    a = await db.insert("devices", {"mac": m1, "ip": "192.0.2.50", "hostname": "pi-salon.example", "name": "Pi salon",
+                                    "known": 1, "first_seen": now - 9000, "last_seen": now - 4000, "online": 0})
+    b = await db.insert("devices", {"mac": m2, "ip": "192.0.2.50", "hostname": "pi-salon.example",
+                                    "first_seen": now - 3000, "last_seen": now - 10, "online": 1})
+    c = await db.insert("devices", {"mac": m3, "ip": "192.0.2.50", "hostname": "autre.example",
+                                    "first_seen": now - 3000, "last_seen": now - 10, "online": 1})
+    for did, seen in ((a, now - 4000), (b, now - 10), (c, now - 10)):
+        await db.run("INSERT INTO device_ips VALUES(?,?,?,?)", (did, "192.0.2.50", seen - 100, seen))
+    await db.run("INSERT INTO device_ips VALUES(?,?,?,?)", (b, "192.0.2.51", now - 500, now - 400))
+    mon = await new_monitor("Pi salon ARP", type="arp", target=None, device_id=b)
+    gid = await db.insert("machine_groups", {"name": "Pi", "created_at": now})
+    await db.run("INSERT INTO machine_group_members VALUES(?,?)", (gid, b))
+    await db.insert("device_events", {"device_id": b, "ts": now - 20, "type": "online"})
+
+    hints = await api._merge_hints(dict(await device_row(a)), access.ALL)
+    check("fusion proposée : même IP et même nom d'hôte, pas pour une autre machine à la même IP",
+          [h["id"] for h in hints] == [b], hints)
+    await api._merge(dict(await device_row(a)), dict(await device_row(b)))
+    row = await device_row(a)
+    check("l'autre fiche est supprimée, sa MAC devient secondaire",
+          not await db.one("SELECT 1 FROM devices WHERE id=?", (b,)) and row["macs_alt"] == m2, dict(row))
+    check("nom gardé, état et adresse les plus récents repris",
+          row["name"] == "Pi salon" and row["online"] == 1 and row["known"] == 1 and row["first_seen"] == now - 9000, dict(row))
+    ips = {r["ip"] for r in await db.all("SELECT ip FROM device_ips WHERE device_id=?", (a,))}
+    check("adresses IP, moniteur, groupe et historique repris",
+          ips == {"192.0.2.50", "192.0.2.51"}
+          and (await db.one("SELECT device_id FROM monitors WHERE id=?", (mon["id"],)))["device_id"] == a
+          and await db.one("SELECT 1 FROM machine_group_members WHERE group_id=? AND device_id=?", (gid, a))
+          and await db.one("SELECT 1 FROM device_events WHERE device_id=? AND type='online'", (a,))
+          and await db.one("SELECT 1 FROM device_events WHERE device_id=? AND type='merged'", (a,)), ips)
+
+    n = (await db.one("SELECT COUNT(*) AS n FROM devices"))["n"]
+    await db.run("UPDATE devices SET online=0, last_seen=? WHERE id=?", (now - 5000, a))
+    await discovery._upsert(m2, "192.0.2.50", time.time())
+    row = await device_row(a)
+    check("MAC secondaire vue sur le réseau : l'appareil fusionné passe en ligne, aucune nouvelle fiche",
+          (await db.one("SELECT COUNT(*) AS n FROM devices"))["n"] == n and row["online"] == 1, dict(row))
+
+    await db.run("UPDATE monitors SET wol_mac=? WHERE id=?", (m1, mon["id"]))
+    await api._swap_primary(dict(await device_row(a)), m2)
+    row = await device_row(a)
+    check("MAC principale échangée, le watchdog WoL suit",
+          row["mac"] == m2 and row["macs_alt"] == m1
+          and (await db.one("SELECT wol_mac FROM monitors WHERE id=?", (mon["id"],)))["wol_mac"] == m2, dict(row))
+
+    cfg = await backup.export_config()
+    exported = next((d for d in cfg["devices"] if d["mac"] == m2), {})
+    check("sauvegarde : MAC secondaires exportées", exported.get("macs") == [m1], exported)
+    await db.run("DELETE FROM device_macs WHERE mac=?", (m1,))
+    await backup.import_config(cfg)
+    check("sauvegarde : MAC secondaires restaurées",
+          (await device_row(a))["macs_alt"] == m1, dict(await device_row(a)))
+
+    await db.run("DELETE FROM device_macs WHERE mac=?", (m1,))
+    await discovery._upsert(m1, "192.0.2.50", time.time())
+    check("MAC détachée : revue sur le réseau, elle redevient un appareil à part",
+          await db.one("SELECT 1 FROM devices WHERE mac=?", (m1,)) is not None)
+
+
 async def main():
     await db.connect()
 
@@ -139,6 +205,8 @@ async def main():
     await runner.stop()
     check("premières vérifications étalées", len(set(round(d, 3) for d in loop_args)) > 1
           and all(0.5 <= d <= 30.5 for d in loop_args), loop_args)
+
+    await merge_tests()
     await db.close()
 
     print("Version du schéma")

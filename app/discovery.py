@@ -13,7 +13,24 @@ log = logging.getLogger(__name__)
 
 DEVICE_COLS = ("id, mac, ip, hostname, vendor, name, notes, icon, known, favorite, random_mac, "
                "is_self, first_seen, last_seen, online, parent_id, port, map_x, map_y, live_x, live_y, source, omada_seen, "
-               "(SELECT COUNT(*) FROM device_ips i WHERE i.device_id = devices.id) AS ip_count")
+               "(SELECT COUNT(*) FROM device_ips i WHERE i.device_id = devices.id) AS ip_count, "
+               "(SELECT group_concat(m.mac, ' ') FROM device_macs m WHERE m.device_id = devices.id) AS macs_alt")
+
+
+async def device_for_mac(mac):
+    """Identifiant de l'appareil qui porte cette MAC, principale ou secondaire (None si inconnue)."""
+    r = await db.one("SELECT id FROM devices WHERE mac=? UNION ALL SELECT device_id FROM device_macs WHERE mac=? LIMIT 1",
+                     (mac, mac))
+    return r["id"] if r else None
+
+
+async def device_macs(device_id) -> list[str]:
+    """Toutes les MAC d'un appareil, la principale d'abord."""
+    d = await db.one("SELECT mac FROM devices WHERE id=?", (device_id,))
+    if not d:
+        return []
+    return [d["mac"]] + [r["mac"] for r in await db.all(
+        "SELECT mac FROM device_macs WHERE device_id=? ORDER BY last_seen DESC", (device_id,))]
 
 
 async def device_row(device_id):
@@ -226,6 +243,13 @@ class Discovery:
         """Appareil vu (scan ARP, écoute passive, contrôleur Omada…). extra : colonnes à enregistrer en plus
         (nom d'hôte et fabricant donnés par Omada, à la création seulement ; heure de la vue Omada)."""
         dev = await db.one("SELECT id, ip, online, last_seen FROM devices WHERE mac=?", (mac,))
+        if dev is None:
+            # MAC secondaire d'un appareil fusionné (bond : l'interface active change de MAC)
+            alias = await db.one("SELECT device_id, last_seen FROM device_macs WHERE mac=?", (mac,))
+            if alias:
+                if not 0 <= ts - (alias["last_seen"] or 0) < TOUCH_SECONDS:
+                    await db.run("UPDATE device_macs SET last_seen=? WHERE mac=?", (ts, mac))
+                dev = await db.one("SELECT id, ip, online, last_seen FROM devices WHERE id=?", (alias["device_id"],))
         extra = extra or {}
         # appareil en ligne, revu à la même adresse il y a moins de TOUCH_SECONDS : rien à écrire (l'écoute
         # passive l'entend plusieurs fois par minute ; chaque écriture use la carte SD du Pi). La précision
@@ -314,11 +338,12 @@ class Discovery:
             return
         mac = self.iface.mac
         await self._upsert(mac, self.iface.ip, time.time(), is_self=True)
-        # MAC du Pi changée (bascule Ethernet / Wi-Fi) : une seule fiche « cet appareil », la bonne
-        if await db.one("SELECT 1 FROM devices WHERE is_self=1 AND mac<>?", (mac,)) or \
-                await db.one("SELECT 1 FROM devices WHERE mac=? AND is_self=0", (mac,)):
-            await db.run("UPDATE devices SET is_self=0, online=0 WHERE is_self=1 AND mac<>?", (mac,))
-            await db.run("UPDATE devices SET is_self=1, known=1, online=1 WHERE mac=?", (mac,))
+        # MAC du Pi changée (bascule Ethernet / Wi-Fi) : une seule fiche « cet appareil », celle qui porte
+        # la MAC actuelle (principale ou secondaire, si les deux fiches ont été fusionnées)
+        did = await device_for_mac(mac)
+        if did and await db.one("SELECT 1 FROM devices WHERE (is_self=1 AND id<>?) OR (id=? AND is_self=0)", (did, did)):
+            await db.run("UPDATE devices SET is_self=0, online=0 WHERE is_self=1 AND id<>?", (did,))
+            await db.run("UPDATE devices SET is_self=1, known=1, online=1 WHERE id=?", (did,))
             await hub.publish("devices_reload", {})
 
     async def _mark_offline(self):

@@ -55,7 +55,7 @@ export const DevicesList = {
         if (this.filter === 'wifi' && !this.linkOf[d.id]?.wireless) return false;
         if (this.source === 'omada-seen' ? !d.omada_seen : this.source && sourceOf(d) !== this.source) return false;
         if (!q) return true;
-        return [d.name, d.hostname, d.ip, d.mac, d.vendor, d.notes, this.linkOf[d.id]?.up_name].some(v => v && v.toLowerCase().includes(q));
+        return [d.name, d.hostname, d.ip, d.mac, d.macs_alt, d.vendor, d.notes, this.linkOf[d.id]?.up_name].some(v => v && v.toLowerCase().includes(q));
       });
       const key = {
         ip: d => ipKey(d.ip), name: d => deviceLabel(d).toLowerCase(), vendor: d => (d.vendor || '~').toLowerCase(),
@@ -343,7 +343,7 @@ export const DevicesList = {
               </div>
               <div class="uc-addr mono">
                 <span>{{ d.ip || '—' }}<span v-if="d.ip_count > 1" class="badge" :title="'Cette machine répond sur ' + d.ip_count + ' adresses IP'">+{{ d.ip_count - 1 }}</span></span>
-                <span class="muted">{{ d.mac }}</span>
+                <span class="muted">{{ d.mac }}<span v-if="d.macs_alt" class="badge" :title="$t('Autres adresses MAC : {0}', d.macs_alt)">+{{ d.macs_alt.split(' ').length }}</span></span>
               </div>
               <div class="uc-tags">
                 <span v-if="!d.known" class="badge info">nouveau</span>
@@ -404,7 +404,8 @@ export const DevicesList = {
                 </div></div></td>
               <td class="mono" style="white-space:nowrap">{{ d.ip }}
                 <span v-if="d.ip_count > 1" class="badge" :title="'Cette machine répond sur ' + d.ip_count + ' adresses IP'">+{{ d.ip_count - 1 }}</span></td>
-              <td class="mono">{{ d.mac }} <span v-if="d.random_mac" class="badge" title="Adresse MAC aléatoire (confidentialité)">aléatoire</span></td>
+              <td class="mono">{{ d.mac }} <span v-if="d.macs_alt" class="badge" :title="$t('Autres adresses MAC : {0}', d.macs_alt)">+{{ d.macs_alt.split(' ').length }}</span>
+                <span v-if="d.random_mac" class="badge" title="Adresse MAC aléatoire (confidentialité)">aléatoire</span></td>
               <td class="muted">{{ d.vendor || '—' }}</td>
               <td class="muted" style="white-space:nowrap">{{ d.online ? 'en ligne' : ago(d.last_seen) }}</td>
               <td class="muted" style="white-space:nowrap">{{ ago(d.first_seen) }}</td>
@@ -441,7 +442,7 @@ function descendants(id) {
 export const DeviceDetail = {
   components: UI_COMPONENTS,
   props: ['id'],
-  data: () => ({ d: null, form: {}, saving: false, error: '' }),
+  data: () => ({ d: null, form: {}, saving: false, error: '', mergeId: '' }),
   computed: {
     live() { return store.devices[this.id] || {}; },
     // supprimé pendant que la fiche est ouverte (autre navigateur, purge) : on le dit au lieu d'afficher
@@ -468,6 +469,10 @@ export const DeviceDetail = {
           sub: ago(d.first_seen), title: dateTime(d.first_seen) },
       ];
     },
+    mergeChoices() {
+      return Object.values(store.devices).filter(o => o.id !== Number(this.id) && !o.is_self)
+        .sort((a, b) => deviceLabel(a).localeCompare(deviceLabel(b)));
+    },
     parentChoices() {
       const exclude = descendants(Number(this.id));
       return Object.values(store.devices).filter(d => !exclude.has(d.id)).sort((a, b) => ipKey(a.ip) - ipKey(b.ip));
@@ -484,6 +489,23 @@ export const DeviceDetail = {
     pick(k) { this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     monIcon: m => MONITOR_ICONS[m.type] || MONITOR_ICONS.ping,
     monCls: m => !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''),
+    async merge(o) {
+      if (!o || !confirm(t('Fusionner « {0} » ({1}) dans cet appareil ? Sa fiche sera supprimée ; son adresse MAC, son historique, ses moniteurs et ses groupes seront repris ici.',
+                          deviceLabel(o), o.mac))) return;
+      try {
+        await api(`/devices/${this.id}/merge`, { method: 'POST', body: { other: o.id } });
+        toast('Appareils fusionnés', 'up'); this.mergeId = ''; await this.load();
+      } catch (e) { toast(e.message, 'down'); }
+    },
+    async primaryMac(mac) {
+      try { await api(`/devices/${this.id}/primary-mac`, { method: 'POST', body: { mac } }); await this.load(); }
+      catch (e) { toast(e.message, 'down'); }
+    },
+    async detachMac(mac) {
+      if (!confirm(t('Détacher {0} ? Vue de nouveau sur le réseau, elle redeviendra un appareil à part.', mac))) return;
+      try { await api(`/devices/${this.id}/macs/${encodeURIComponent(mac)}`, { method: 'DELETE' }); await this.load(); }
+      catch (e) { toast(e.message, 'down'); }
+    },
     async toggleFav() {
       try {
         await api(`/devices/${this.id}`, { method: 'PATCH', body: { favorite: !this.d.favorite } });
@@ -566,7 +588,15 @@ export const DeviceDetail = {
                   <span class="muted small" style="font-family:inherit"> · vue {{ ago(i.last_seen) }}</span></div>
               </template>
               <template v-else>{{ d.ip || '—' }}</template></dd>
-            <dt>Adresse MAC</dt><dd class="mono">{{ d.mac }} <span v-if="d.random_mac" class="badge">aléatoire</span></dd>
+            <dt>{{ d.macs && d.macs.length ? 'Adresses MAC' : 'Adresse MAC' }}</dt>
+            <dd class="mono">
+              <div>{{ d.mac }} <span v-if="d.random_mac" class="badge">aléatoire</span>
+                <span v-if="d.macs && d.macs.length" class="badge info" title="Adresse utilisée pour le Wake-on-LAN">principale</span></div>
+              <div v-for="x in d.macs || []" :key="x.mac" class="mac-alt">{{ x.mac }}
+                <span class="mac-meta"> · vue {{ ago(x.last_seen) }}
+                <template v-if="can('operator')">
+                  <button type="button" class="link-btn" @click="primaryMac(x.mac)" title="Utiliser cette adresse pour le Wake-on-LAN">en faire la principale</button>
+                  <button type="button" class="link-btn danger" @click="detachMac(x.mac)">détacher</button></template></span></div></dd>
             <dt>Nom d'hôte</dt><dd>{{ d.hostname || '—' }}</dd>
             <dt>Fabricant</dt><dd>{{ d.vendor || (d.random_mac ? 'Masqué (MAC aléatoire)' : 'Inconnu') }}</dd>
             <dt>Branché sur</dt><dd>
@@ -578,6 +608,21 @@ export const DeviceDetail = {
             <template v-if="d.omada_seen"><dt>Contrôleur Omada</dt><dd>vu {{ ago(d.omada_seen) }}</dd></template>
             <template v-if="!can('operator') && d.notes"><dt>Notes</dt><dd style="white-space:pre-wrap">{{ d.notes }}</dd></template>
           </dl>
+          <div v-for="h in (can('operator') ? d.merge_hints || [] : [])" :key="h.id" class="note merge-hint">
+            <b>Même machine ?</b> « {{ deviceLabel(h) }} » ({{ h.mac }}) a utilisé la même adresse IP avec le même nom d'hôte :
+            sans doute la même machine vue par une autre interface (Wi-Fi et câble, bond).
+            <div><button type="button" class="btn sm primary" @click="merge(h)">Fusionner ici</button></div></div>
+          <details v-if="can('operator')" class="merge-box">
+            <summary>Fusionner avec un autre appareil…</summary>
+            <p class="muted small">L'autre appareil disparaît : son adresse MAC devient une adresse secondaire de celui-ci, et
+              son historique, ses adresses IP, ses moniteurs et ses groupes sont repris ici.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select v-model="mergeId" style="flex:1;min-width:220px">
+                <option value="">— Choisir l'appareil —</option>
+                <option v-for="o in mergeChoices" :key="o.id" :value="o.id">{{ deviceLabel(o) }} — {{ o.ip || '—' }} — {{ o.mac }}</option>
+              </select>
+              <button type="button" class="btn" :disabled="!mergeId" @click="merge(store.devices[mergeId])">Fusionner</button>
+            </div></details>
           </div>
         </div>
         <form v-if="can('operator')" class="card" @submit.prevent="save">

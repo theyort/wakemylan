@@ -37,6 +37,9 @@ MAINT_FIELDS = ("description", "active", "kind", "start_ts", "end_ts", "weekdays
 async def export_config(include_secrets: bool = False) -> dict:
     devices = await db.all("SELECT d.*, p.mac AS parent_mac FROM devices d LEFT JOIN devices p ON p.id = d.parent_id")
     mac_of = {d["id"]: d["mac"] for d in devices}
+    alt_macs: dict[int, list[str]] = {}
+    for r in await db.all("SELECT device_id, mac FROM device_macs ORDER BY mac"):
+        alt_macs.setdefault(r["device_id"], []).append(r["mac"])
     groups = await db.all("SELECT * FROM machine_groups ORDER BY name")
     members = await db.all("SELECT group_id, device_id FROM machine_group_members")
     monitors = await db.all("SELECT * FROM monitors ORDER BY name")
@@ -73,8 +76,9 @@ async def export_config(include_secrets: bool = False) -> dict:
         "format": FORMAT, "app": "wakemylan", "version": __version__, "exported_at": time.time(),
         "includes_secrets": include_secrets,
         "settings": settings,
-        "devices": [{"mac": d["mac"], **{k: d[k] for k in DEVICE_FIELDS}, "parent_mac": d["parent_mac"]}
-                    for d in devices if any(d[k] for k in DEVICE_FIELDS) or d["parent_mac"]],
+        "devices": [{"mac": d["mac"], **{k: d[k] for k in DEVICE_FIELDS}, "parent_mac": d["parent_mac"],
+                     **({"macs": alt_macs[d["id"]]} if d["id"] in alt_macs else {})}
+                    for d in devices if any(d[k] for k in DEVICE_FIELDS) or d["parent_mac"] or d["id"] in alt_macs],
         "groups": [{"name": g["name"], "color": g["color"], "description": g["description"],
                     "members": sorted(mac_of[m["device_id"]] for m in members if m["group_id"] == g["id"])}
                    for g in groups],
@@ -136,6 +140,13 @@ def _validate(data: dict) -> dict:
                 normalize_mac(str(d["mac"]))
             except Exception:
                 raise ImportError_(f"Appareil : adresse MAC invalide ({d['mac']!r})")
+        if not isinstance(d.get("macs") or [], list):
+            raise ImportError_(f"Appareil {d.get('mac')} : MAC secondaires invalides")
+        for m in d.get("macs") or []:
+            try:
+                normalize_mac(str(m))
+            except Exception:
+                raise ImportError_(f"Appareil {d.get('mac')} : adresse MAC secondaire invalide ({m!r})")
     for g in lst("groups"):
         if not isinstance(g.get("members") or [], list):
             raise ImportError_(f"Groupe « {g.get('name')} » : membres invalides")
@@ -228,7 +239,9 @@ async def _import(data: dict, checked: dict) -> dict:
         stats["paramètres"] = {"mis à jour": len(settings)}
 
     # appareils (par MAC). Un appareil absent est créé hors ligne : il sera complété par la découverte.
-    dev_id = {d["mac"]: d["id"] for d in await db.all("SELECT id, mac FROM devices")}
+    # une MAC secondaire (appareils fusionnés) désigne l'appareil qui la porte
+    dev_id = {d["mac"]: d["id"] for d in await db.all("SELECT id, mac FROM devices UNION ALL "
+                                                      "SELECT device_id, mac FROM device_macs")}
     for d in data.get("devices") or []:
         mac = (d.get("mac") or "").lower()
         if not mac:
@@ -245,6 +258,14 @@ async def _import(data: dict, checked: dict) -> dict:
             dev_id[mac] = await db.insert("devices", {"mac": mac, **values, "online": 0, "first_seen": time.time(),
                                                       "source": "import"})
             count("appareils", True)
+    # MAC secondaires : ajoutées si elles ne désignent pas déjà un appareil (qu'on ne fusionne pas d'office)
+    for d in data.get("devices") or []:
+        mac = normalize_mac(str(d.get("mac") or "")) if d.get("mac") else ""
+        for alt in d.get("macs") or []:
+            alt = normalize_mac(str(alt))
+            if mac in dev_id and alt not in dev_id:
+                await db.run("INSERT INTO device_macs(mac, device_id) VALUES(?, ?)", (alt, dev_id[mac]))
+                dev_id[alt] = dev_id[mac]
     for d in data.get("devices") or []:
         mac, parent = (d.get("mac") or "").lower(), (d.get("parent_mac") or "").lower()
         mac = normalize_mac(mac) if mac else mac

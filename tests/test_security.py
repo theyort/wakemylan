@@ -135,6 +135,22 @@ def main_tests():
     lect, _ = login("essai", "mot-de-passe-2")
     check("lecteur : refusé", lect.post("/devices/ack", json={"ids": [9003]}).status_code == 403 and known() == [9001, 9002])
 
+    print("Fusion d'appareils (plusieurs MAC)")
+    exists = lambda i: bool(sql("SELECT 1 FROM devices WHERE id=?", i))   # noqa: E731
+    r = lim.post("/devices/9001/merge", json={"other": 9002})
+    check("opérateur limité : fusion avec un appareil hors de ses machines refusée", r.status_code == 404 and exists(9002), r.text)
+    check("lecteur : fusion refusée", lect.post("/devices/9002/merge", json={"other": 9003}).status_code == 403 and exists(9003))
+    check("fusion avec lui-même refusée", admin.post("/devices/9002/merge", json={"other": 9002}).status_code == 400)
+    r = admin.post("/devices/9002/merge", json={"other": 9003})
+    check("administrateur : fusion acceptée", r.status_code == 200 and not exists(9003)
+          and r.json().get("macs_alt") == "00:00:5e:00:53:03", r.text)
+    check("MAC secondaire invalide : refusée", admin.delete("/devices/9002/macs/pas-une-mac").status_code == 404)
+    check("lecteur : détachement refusé", lect.delete("/devices/9002/macs/00:00:5e:00:53:03").status_code == 403)
+    r = admin.post("/devices/9002/primary-mac", json={"mac": "00:00:5e:00:53:03"})
+    check("MAC principale échangée", r.status_code == 200 and r.json()["mac"] == "00:00:5e:00:53:03", r.text)
+    check("MAC secondaire détachée", admin.delete("/devices/9002/macs/00:00:5e:00:53:02").status_code == 200
+          and not sql("SELECT 1 FROM device_macs"))
+
     print("Clonage des moniteurs")
     cfg_of = lambda i: json.loads(sql("SELECT config FROM monitors WHERE id=?", i)[0][0])   # noqa: E731
     def clone(c, cfg=None, **kw):

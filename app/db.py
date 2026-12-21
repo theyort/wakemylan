@@ -117,6 +117,15 @@ CREATE TABLE IF NOT EXISTS machine_group_members(
     PRIMARY KEY(group_id, device_id)
 );
 CREATE INDEX IF NOT EXISTS ix_mgm_dev ON machine_group_members(device_id);
+-- adresses MAC secondaires d'un appareil (bond Wi-Fi + câble, carte remplacée…), fusionnées à la main ;
+-- devices.mac reste l'adresse principale (celle du Wake-on-LAN)
+CREATE TABLE IF NOT EXISTS device_macs(
+    mac TEXT PRIMARY KEY,
+    device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    first_seen REAL,
+    last_seen REAL
+);
+CREATE INDEX IF NOT EXISTS ix_devmac_dev ON device_macs(device_id);
 CREATE TABLE IF NOT EXISTS device_ips(
     device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
     ip TEXT NOT NULL,
@@ -253,7 +262,7 @@ log = logging.getLogger(__name__)
 # schéma (nouvelle colonne, nouvelle table, reprise de données) : une version plus ancienne du programme
 # refuse alors d'ouvrir la base, au lieu de l'utiliser à moitié (retour arrière après une mise à jour,
 # copie d'une base plus récente).
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2                     # 2 : adresses MAC secondaires (device_macs)
 
 
 class NewerDatabase(Exception):

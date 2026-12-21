@@ -251,11 +251,20 @@
  "Adresse MAC aléatoire (confidentialité)": [
   "devices.js"
  ],
+ "Adresse MAC détachée": [
+  "store.js"
+ ],
+ "Adresse MAC introuvable pour cet appareil": [
+  "api.py"
+ ],
  "Adresse MAC invalide (ex. 00:00:5e:00:53:01)": [
   "api.py"
  ],
  "Adresse MAC invalide : {0}": [
   "netutil.py"
+ ],
+ "Adresse MAC principale changée": [
+  "store.js"
  ],
  "Adresse MAC à réveiller": [
   "monitors.js"
@@ -281,7 +290,13 @@
  "Adresse publique de l'interface (facultatif)": [
   "settings.js"
  ],
+ "Adresse utilisée pour le Wake-on-LAN": [
+  "devices.js"
+ ],
  "Adresses IP": [
+  "devices.js"
+ ],
+ "Adresses MAC": [
   "devices.js"
  ],
  "Affichage": [
@@ -383,11 +398,20 @@
  "Appareil enregistré": [
   "devices.js"
  ],
+ "Appareil fusionné (adresse MAC ajoutée)": [
+  "store.js"
+ ],
  "Appareil introuvable": [
   "api.py"
  ],
  "Appareil parent introuvable": [
   "api.py"
+ ],
+ "Appareil {0} : MAC secondaires invalides": [
+  "backup.py"
+ ],
+ "Appareil {0} : adresse MAC secondaire invalide ({1})": [
+  "backup.py"
  ],
  "Appareils": [
   "devices.js"
@@ -398,6 +422,9 @@
  "Appareils en ligne": [
   "dashboard.js",
   "mqtt.py"
+ ],
+ "Appareils fusionnés": [
+  "devices.js"
  ],
  "Appareils non reconnus": [
   "mqtt.py"
@@ -596,6 +623,9 @@
  ],
  "Autre couleur…": [
   "groups.js"
+ ],
+ "Autres adresses MAC : {0}": [
+  "devices.js"
  ],
  "Avec Docker, activez aussi la ligne « /mnt » du fichier docker-compose.yml.": [
   "settings.js"
@@ -803,6 +833,9 @@
  "Chart.js": [
   "about.js"
  ],
+ "Choisir l'appareil": [
+  "devices.js"
+ ],
  "Choisir un appareil": [
   "monitors.js"
  ],
@@ -817,6 +850,9 @@
  ],
  "Choisissez la clé USB à utiliser": [
   "offsite.py"
+ ],
+ "Choisissez un autre appareil": [
+  "api.py"
  ],
  "Choisissez un autre appareil pour la permutation": [
   "api.py"
@@ -1371,6 +1407,9 @@
  "Désactivés": [
   "notifications.js"
  ],
+ "Détacher {0} ? Vue de nouveau sur le réseau, elle redeviendra un appareil à part.": [
+  "devices.js"
+ ],
  "ERROR": [
   "logs.js",
   "logs.py"
@@ -1656,6 +1695,18 @@
  ],
  "Fréquence": [
   "monitors.js"
+ ],
+ "Fusionner": [
+  "devices.js"
+ ],
+ "Fusionner avec un autre appareil…": [
+  "devices.js"
+ ],
+ "Fusionner ici": [
+  "devices.js"
+ ],
+ "Fusionner « {0} » ({1}) dans cet appareil ? Sa fiche sera supprimée ; son adresse MAC, son historique, ses moniteurs et ses groupes seront repris ici.": [
+  "devices.js"
  ],
  "GET": [
   "api.py",
@@ -2081,6 +2132,9 @@
   "api.py"
  ],
  "L'appareil qui fait tourner WakeMyLAN": [
+  "devices.js"
+ ],
+ "L'autre appareil disparaît : son adresse MAC devient une adresse secondaire de celui-ci, et son historique, ses adresses IP, ses moniteurs et ses groupes sont repris ici.": [
   "devices.js"
  ],
  "L'autre appareil prend sa place et récupère les appareils qui y sont branchés": [
@@ -2629,6 +2683,9 @@
  ],
  "Méthode HTTP non prise en charge": [
   "checks.py"
+ ],
+ "Même machine ?": [
+  "devices.js"
  ],
  "NAS": [
   "diagram.js"
@@ -4197,6 +4254,9 @@
  "Utilisateur{0}": [
   "monitors.js"
  ],
+ "Utiliser cette adresse pour le Wake-on-LAN": [
+  "devices.js"
+ ],
  "Utiliser le code de l'application": [
   "auth.js"
  ],
@@ -4659,6 +4719,9 @@
   "settings.js",
   "statuspages.js"
  ],
+ "détacher": [
+  "devices.js"
+ ],
  "détacher (non placé)": [
   "map.js"
  ],
@@ -4684,6 +4747,9 @@
  ],
  "en erreur": [
   "settings.js"
+ ],
+ "en faire la principale": [
+  "devices.js"
  ],
  "en lieu sûr : ils permettent de vous connecter si vous perdez votre téléphone. Chacun ne fonctionne qu'une fois. Ils ne seront plus affichés.": [
   "mfa.js"
@@ -5507,6 +5573,9 @@
  ],
  "« homeassistant » sauf réglage particulier de Home Assistant.": [
   "settings.js"
+ ],
+ "« {0} » ({1}) a utilisé la même adresse IP avec le même nom d'hôte : sans doute la même machine vue par une autre interface (Wi-Fi et câble, bond).": [
+  "devices.js"
  ],
  "À propos": [
   "about.js",

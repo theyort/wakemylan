@@ -281,6 +281,9 @@ export const EVENT_INFO = {
   offline: { icon: '▼', label: 'Hors ligne' },
   ip_change: { icon: '⇄', label: 'Changement d\'adresse IP' },
   ip_added: { icon: '+', label: 'Nouvelle adresse IP (en plus de la principale)' },
+  merged: { icon: '⇉', label: 'Appareil fusionné (adresse MAC ajoutée)' },
+  mac_primary: { icon: '⇄', label: 'Adresse MAC principale changée' },
+  mac_removed: { icon: '−', label: 'Adresse MAC détachée' },
 };
 
 export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',

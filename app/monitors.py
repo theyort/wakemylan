@@ -12,7 +12,7 @@ from . import maintenance, notify
 from .checks import SERVICE_TYPES, check_dns, check_http, check_tcp, clean_config
 from . import omada, probes
 from .db import db
-from .discovery import discovery
+from .discovery import device_macs, discovery
 from .events import hub
 from .influx import influx
 from .wol import wake
@@ -133,13 +133,19 @@ async def run_check(m) -> tuple[bool, float | None, str]:
 
 async def _run_check(m) -> tuple[bool, float | None, str]:
     if m["type"] == "omada":                     # par l'adresse MAC : rien n'est envoyé à l'appareil
-        mac = m["target"]
+        macs = [m["target"]] if m["target"] else []
         if m["device_id"]:
-            d = await db.one("SELECT mac FROM devices WHERE id=?", (m["device_id"],))
-            mac = d["mac"] if d else None
-        if not mac:
+            macs = await device_macs(m["device_id"])
+        if not macs:
             return False, None, "Aucune adresse MAC"
-        return await omada.check(mac)
+        # appareil à plusieurs MAC (bond Wi-Fi + câble) : présent si le contrôleur voit l'une d'elles
+        first = None
+        for mac in macs:
+            r = await omada.check(mac)
+            if r[0]:
+                return r
+            first = first or r
+        return first
     target = await resolve_target(m)
     if not target:
         return False, None, "Aucune cible (appareil sans adresse IP)"
@@ -158,8 +164,8 @@ async def _run_check(m) -> tuple[bool, float | None, str]:
         r = await discovery.engine.probe(target, timeout=timeout)
         if r and m["device_id"]:
             # l'IP a pu être réattribuée par le DHCP à une autre machine : seule la bonne MAC compte
-            d = await db.one("SELECT mac FROM devices WHERE id=?", (m["device_id"],))
-            if d and d["mac"] and r[0].lower() != d["mac"].lower():
+            macs = {x.lower() for x in await device_macs(m["device_id"])}
+            if macs and r[0].lower() not in macs:
                 return False, None, f"{target} répond, mais avec une autre machine ({r[0]})"
         if r:
             return True, round(r[1], 2), f"Présent sur le réseau ({r[0]})"

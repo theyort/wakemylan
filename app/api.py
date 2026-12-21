@@ -26,14 +26,14 @@ from .auth import (COOKIE, check_password, client_ip, create_session, hash_passw
                    setup_required, token_hash, user_from_token)
 from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
-from .discovery import DEVICE_COLS, device_row, discovery, omada_import_enabled, purge_random_macs, random_purge_candidates
+from .discovery import DEVICE_COLS, add_device_event, device_macs, device_row, discovery, omada_import_enabled, purge_random_macs, random_purge_candidates
 from .events import hub
 from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
 from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
-from .netutil import list_interfaces, mask_url, normalize_mac
+from .netutil import is_random_mac, list_interfaces, mask_url, normalize_mac
 from . import omada as omada_mod
 from .omada import omada
 from .wol import wake
@@ -336,7 +336,8 @@ async def device_links(scope: Scope = Depends(get_scope)):
         clients = await omada.clients()
     except omada_mod.OmadaError as e:
         return {"enabled": True, "error": str(e), "links": [], "aps": []}
-    ids = {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all("SELECT id, mac FROM devices")}
+    ids = {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all(
+        "SELECT id, mac FROM devices UNION ALL SELECT device_id, mac FROM device_macs")}
     links, aps = [], {}
     for mac, c in clients.items():
         did = ids.get(mac)
@@ -364,10 +365,142 @@ async def device(did: int, scope: Scope = Depends(get_scope)):
                                "ORDER BY ts DESC LIMIT 200", (did,))
     d["monitors"] = await db.all("SELECT id, name, type, status, enabled, wol_enabled FROM monitors "
                                  "WHERE device_id=?", (did,))
-    d["wol_log"] = await db.all("SELECT * FROM wol_log WHERE mac=? ORDER BY ts DESC LIMIT 50", (d["mac"],))
+    macs = [m.lower() for m in await device_macs(did)]
+    d["wol_log"] = await db.all(f"SELECT * FROM wol_log WHERE lower(mac) IN ({in_marks(macs)}) ORDER BY ts DESC LIMIT 50",
+                                tuple(macs))
     d["ips"] = await db.all("SELECT ip, first_seen, last_seen FROM device_ips WHERE device_id=? "
                             "ORDER BY ip = ? DESC, last_seen DESC", (did, d["ip"]))
+    d["macs"] = await db.all("SELECT mac, first_seen, last_seen FROM device_macs WHERE device_id=? "
+                             "ORDER BY last_seen DESC", (did,))
+    d["merge_hints"] = await _merge_hints(d, scope)
     return d
+
+
+def _host(name) -> str:
+    return (name or "").split(".")[0].strip().lower()
+
+
+async def _merge_hints(d: dict, scope: Scope) -> list[dict]:
+    """Appareils probablement identiques à celui-ci : même adresse IP vue ET même nom d'hôte (bond Wi-Fi +
+    câble, Pi passé du Wi-Fi au câble). L'IP seule ne suffit pas : le DHCP la redonne à d'autres machines."""
+    host = _host(d.get("hostname"))
+    if not host:
+        return []
+    rows = await db.all(
+        "SELECT DISTINCT o.id, o.mac, o.ip, o.name, o.hostname, o.online, o.last_seen FROM device_ips a "
+        "JOIN device_ips b ON b.ip = a.ip AND b.device_id <> a.device_id JOIN devices o ON o.id = b.device_id "
+        "WHERE a.device_id=?", (d["id"],))
+    return [r for r in rows if _host(r["hostname"]) == host and scope.device(r["id"])]
+
+
+class MergeIn(BaseModel):
+    other: int
+
+
+@api.post("/devices/{did}/merge")
+async def merge_device(did: int, body: MergeIn, user=Depends(require_operator), scope: Scope = Depends(get_scope)):
+    """Fusionne l'appareil « other » dans celui-ci : sa MAC devient une MAC secondaire, son historique, ses
+    adresses IP, ses moniteurs et ses groupes sont repris, puis sa fiche est supprimée."""
+    if body.other == did:
+        raise HTTPException(400, "Choisissez un autre appareil")
+    a = await _scoped_device(did, scope)
+    b = await _scoped_device(body.other, scope)
+    moved = await _merge(a, b)
+    access.invalidate()
+    audit.info("Appareils fusionnés par « %s » : %s ajoutée à %s", user["username"], b["mac"], a["mac"])
+    for mid in moved:
+        await hub.publish("monitor", await _monitor_full(mid))
+    return await _with_groups(await device_row(did))
+
+
+@_atomic
+async def _merge(a: dict, b: dict) -> list[int]:
+    did, oid, now = a["id"], b["id"], time.time()
+    await db.run("UPDATE device_macs SET device_id=? WHERE device_id=?", (did, oid))
+    await db.run("INSERT OR REPLACE INTO device_macs(mac, device_id, first_seen, last_seen) VALUES(?,?,?,?)",
+                 (b["mac"], did, b["first_seen"], b["last_seen"]))
+    await db.run("INSERT INTO device_ips(device_id, ip, first_seen, last_seen) "
+                 "SELECT ?, ip, first_seen, last_seen FROM device_ips WHERE device_id=? "
+                 "ON CONFLICT(device_id, ip) DO UPDATE SET first_seen = min(first_seen, excluded.first_seen), "
+                 "last_seen = max(last_seen, excluded.last_seen)", (did, oid))
+    await db.run("UPDATE device_events SET device_id=? WHERE device_id=?", (did, oid))
+    moved = [r["id"] for r in await db.all("SELECT id FROM monitors WHERE device_id=?", (oid,))]
+    await db.run("UPDATE monitors SET device_id=? WHERE device_id=?", (did, oid))
+    await db.run("INSERT OR IGNORE INTO machine_group_members(group_id, device_id) "
+                 "SELECT group_id, ? FROM machine_group_members WHERE device_id=?", (did, oid))
+    await db.run("UPDATE devices SET parent_id=? WHERE parent_id=? AND id<>?", (did, oid, did))
+    newer = (b["last_seen"] or 0) > (a["last_seen"] or 0)
+    parent = a["parent_id"] if a["parent_id"] not in (None, oid) else (b["parent_id"] if b["parent_id"] != did else None)
+    notes = a["notes"] or b["notes"]
+    if a["notes"] and b["notes"] and a["notes"].strip() != b["notes"].strip():
+        notes = a["notes"].rstrip() + "\n" + b["notes"]
+    await db.update("devices", did, {
+        "name": a["name"] or b["name"], "notes": notes, "icon": a["icon"] or b["icon"], "port": a["port"] or b["port"],
+        "hostname": a["hostname"] or b["hostname"], "vendor": a["vendor"] or b["vendor"], "parent_id": parent,
+        "known": int(a["known"] or b["known"]), "favorite": int(a["favorite"] or b["favorite"]),
+        "is_self": int(a["is_self"] or b["is_self"]), "online": int(a["online"] or b["online"]),
+        "first_seen": min(x for x in (a["first_seen"], b["first_seen"], now) if x),
+        "last_seen": max(a["last_seen"] or 0, b["last_seen"] or 0) or None,
+        "ip": (b["ip"] if newer and b["ip"] else a["ip"] or b["ip"]),
+        "omada_seen": max(a["omada_seen"] or 0, b["omada_seen"] or 0) or None,
+    })
+    await db.run("DELETE FROM devices WHERE id=?", (oid,))
+    await add_device_event(did, "merged", f'{b["mac"]} ({b["name"] or b["hostname"] or b["ip"] or "?"})')
+    await hub.publish("device_deleted", {"id": oid})
+    await hub.publish("device", await _with_groups(await device_row(did)))
+    return moved
+
+
+def _mac_or_none(mac: str) -> str | None:
+    try:
+        return normalize_mac(mac)
+    except ValueError:
+        return None
+
+
+class MacIn(BaseModel):
+    mac: str = Field(min_length=11, max_length=17)
+
+
+@api.post("/devices/{did}/primary-mac")
+async def set_primary_mac(did: int, body: MacIn, user=Depends(require_operator), scope: Scope = Depends(get_scope)):
+    """Échange la MAC principale (celle du Wake-on-LAN) avec une MAC secondaire de l'appareil."""
+    d = await _scoped_device(did, scope)
+    mac = _mac_or_none(body.mac)
+    if not mac or not await db.one("SELECT 1 FROM device_macs WHERE mac=? AND device_id=?", (mac, did)):
+        raise HTTPException(404, "Adresse MAC introuvable pour cet appareil")
+    await _swap_primary(d, mac)
+    audit.info("MAC principale de %s changée par « %s » : %s", d["mac"], user["username"], mac)
+    return await _with_groups(await device_row(did))
+
+
+@_atomic
+async def _swap_primary(d: dict, mac: str):
+    old = d["mac"]
+    await db.run("DELETE FROM device_macs WHERE mac=?", (mac,))
+    await db.update("devices", d["id"], {"mac": mac, "random_mac": int(is_random_mac(mac))})
+    await db.run("INSERT INTO device_macs(mac, device_id, first_seen, last_seen) VALUES(?,?,?,?)",
+                 (old, d["id"], d["first_seen"], d["last_seen"]))
+    # le watchdog WoL des moniteurs de l'appareil suit la nouvelle MAC principale
+    await db.run("UPDATE monitors SET wol_mac=? WHERE device_id=? AND lower(wol_mac)=lower(?)", (mac, d["id"], old))
+    await add_device_event(d["id"], "mac_primary", f"{old} → {mac}")
+    await hub.publish("device", await _with_groups(await device_row(d["id"])))
+
+
+@api.delete("/devices/{did}/macs/{mac}")
+async def detach_mac(did: int, mac: str, user=Depends(require_operator), scope: Scope = Depends(get_scope)):
+    """Retire une MAC secondaire : vue de nouveau sur le réseau, elle redeviendra un appareil à part."""
+    await _scoped_device(did, scope)
+    mac = _mac_or_none(mac) or ""
+    _, n = await db.execute("DELETE FROM device_macs WHERE mac=? AND device_id=?", (mac, did))
+    if not n:
+        raise HTTPException(404, "Adresse MAC introuvable pour cet appareil")
+    access.invalidate()
+    await add_device_event(did, "mac_removed", mac)
+    audit.info("MAC %s retirée de l'appareil %s par « %s »", mac, did, user["username"])
+    row = await _with_groups(await device_row(did))
+    await hub.publish("device", row)
+    return row
 
 
 DEVICE_TYPES_ICONS = ("router", "switch", "ap", "server", "nas", "pc", "laptop", "phone", "tablet", "tv", "media",
@@ -965,7 +1098,9 @@ async def wol_log(limit: int = Query(200, ge=1, le=1000), scope: Scope = Depends
     w, p = _where(scope, "w.mac", scope.macs)
     return await db.all(
         "SELECT w.*, m.name AS monitor_name, COALESCE(d.name, d.hostname, d.ip) AS device_label, d.id AS device_id "
-        "FROM wol_log w LEFT JOIN monitors m ON m.id = w.monitor_id LEFT JOIN devices d ON d.mac = w.mac "
+        "FROM wol_log w LEFT JOIN monitors m ON m.id = w.monitor_id "
+        "LEFT JOIN devices d ON d.id = COALESCE((SELECT id FROM devices WHERE mac = w.mac), "
+        "(SELECT device_id FROM device_macs WHERE mac = w.mac)) "
         f"WHERE {w} ORDER BY w.ts DESC LIMIT ?", (*p, min(limit, 1000)))
 
 
