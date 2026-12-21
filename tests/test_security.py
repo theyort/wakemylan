@@ -191,7 +191,75 @@ def main_tests():
           and "/api/push/••••?msg=temoin" in out and "/status/••••" in out)
     logs = json.dumps(admin.get("/logs").json(), ensure_ascii=False)
     check("journal de l'interface : liens secrets masqués", token not in logs and "/api/push/••••" in logs)
+    hardening_tests(admin, op, lim, mid)
     return secret, recovery
+
+
+def hardening_tests(admin, op, lim, mid):
+    print("Création du compte initial")
+    t0 = time.time()
+    r = client().post("/auth/setup", json={"username": "intrus", "password": "mot-de-passe-9"})
+    check("installation faite : refus immédiat, sans calcul du mot de passe", r.status_code == 403 and time.time() - t0 < 0.25,
+          (r.status_code, time.time() - t0))
+
+    print("Réveil manuel")
+    for bad in ("nom.example", "8.8.8.8", "127.0.0.1", "1.2.3.4.5"):
+        r = admin.post("/wol", json={"mac": "00:00:5e:00:53:01", "broadcast": bad})
+        check(f"adresse de diffusion « {bad} » refusée", r.status_code == 422, r.text)
+
+    print("Secrets des intégrations")
+    admin.put("/settings", json={"influx_url": "http://127.0.0.1:9", "influx_token": "JETON-INFLUX",
+                                 "mqtt_host": "127.0.0.1", "mqtt_password": "MDP-MQTT"})
+    r = admin.post("/settings/influx/test", json={"influx_url": "http://autre.example:8086"})
+    check("InfluxDB : autre serveur sans ressaisir le jeton refusé", r.status_code == 400 and "jeton" in r.text, r.text)
+    r = admin.put("/settings", json={"mqtt_host": "autre.example"})
+    check("MQTT : autre serveur sans ressaisir le mot de passe refusé", r.status_code == 400, r.text)
+    check("MQTT : autre port sans ressaisir le mot de passe refusé",
+          admin.post("/settings/mqtt/test", json={"mqtt_port": 8883}).status_code == 400)
+    check("même serveur : accepté", admin.put("/settings", json={"mqtt_host": "127.0.0.1"}).status_code == 200)
+
+    print("Secrets dans les adresses")
+    url = "https://compte:MDP-URL@example.invalid/etat?token=JETON-URL&vue=1"
+    hid = admin.post("/monitors", json={"name": "Web privé", "type": "http", "target": url, "interval": 3600}).json()["id"]
+    lect, _ = login("essai", "mot-de-passe-2")
+    seen = {m["id"]: m for m in lect.get("/monitors").json()}
+    check("lecteur : mot de passe et jeton de l'adresse masqués",
+          hid in seen and "MDP-URL" not in json.dumps(seen[hid]) and "JETON-URL" not in json.dumps(seen[hid])
+          and "vue=1" in seen[hid]["target"], seen.get(hid))
+    check("opérateur : adresse complète", {m["id"]: m for m in op.get("/monitors").json()}[hid]["target"] == url)
+    nid = admin.post("/notifiers", json={"name": "ntfy test", "type": "ntfy", "enabled": True,
+                                         "config": {"server": "https://ntfy.example.invalid", "topic": "sujet-secret", "token": "JETON-NTFY"}})
+    check("canal ntfy créé", nid.status_code == 200, nid.text)
+    exp = admin.get("/backup/export").json()
+    dump = json.dumps(exp, ensure_ascii=False)
+    check("export sans secrets : adresse masquée, sujet ntfy et jeton absents",
+          not any(x in dump for x in ("MDP-URL", "JETON-URL", "sujet-secret", "JETON-NTFY", "JETON-INFLUX", "MDP-MQTT")))
+    r = admin.post("/backup/import", json=exp)
+    check("réimport de cet export : accepté", r.status_code == 200, r.text)
+    check("réimport : adresse et sujet en place conservés",
+          sql("SELECT target FROM monitors WHERE id=?", hid)[0][0] == url
+          and json.loads(sql("SELECT config FROM notifiers WHERE name='ntfy test'")[0][0])["topic"] == "sujet-secret")
+    for n in exp["notifiers"]:
+        if n["name"] == "ntfy test":
+            n["config"]["server"] = "https://attaquant.example"
+    exp["settings"]["influx_url"] = "http://attaquant.example:8086"
+    admin.post("/backup/import", json=exp)
+    cfg = json.loads(sql("SELECT config FROM notifiers WHERE name='ntfy test'")[0][0])
+    check("import vers un autre serveur ntfy : jeton en place non réutilisé", cfg["token"] == "" and cfg["server"].startswith("https://attaquant"), cfg)
+    check("import vers un autre InfluxDB : jeton en place effacé",
+          sql("SELECT value FROM settings WHERE key='influx_token'") in ([], [("",)], [(None,)], [('""',)]),
+          sql("SELECT value FROM settings WHERE key='influx_token'"))
+
+    print("Périmètre des comptes limités")
+    own = admin.post("/monitors", json={"name": "Machine du groupe", "type": "ping", "device_id": 9001, "interval": 3600}).json()["id"]
+    admin.post("/maintenances", json={"title": "Les deux", "kind": "daily", "start_time": "01:00", "end_time": "02:00",
+                                      "monitors": [mid, own]})
+    mt = [m for m in lim.get("/maintenances").json() if m["title"] == "Les deux"]
+    check("maintenance : seulement ses moniteurs listés", mt and mt[0]["monitors"] == [own], mt)
+
+    print("En-têtes")
+    csp = client().get("/auth/state").headers.get("content-security-policy", "")
+    check("WebSocket limité au serveur de la page", f"ws://127.0.0.1:{PORT}" in csp and "ws: " not in csp and "wss:;" not in csp, csp)
 
 
 def mfa_tests(secret, recovery):

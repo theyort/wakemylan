@@ -39,16 +39,20 @@ class Scope:
 
 ALL = Scope(all=True)
 _cache: dict[int, Scope] = {}
+_generation = 0
 
 
 def invalidate():
     """À appeler après toute modification de groupes, d'utilisateurs ou de moniteurs."""
+    global _generation
+    _generation += 1
     _cache.clear()
 
 
 async def scope_for(user_id: int) -> Scope:
     if user_id in _cache:
         return _cache[user_id]
+    gen = _generation
     u = await db.one("SELECT role, all_devices FROM users WHERE id=?", (user_id,))
     if not u:
         sc = Scope(all=False)
@@ -64,7 +68,10 @@ async def scope_for(user_id: int) -> Scope:
         mons = await db.all(f"SELECT id FROM monitors WHERE device_id IN ({in_marks(ids)})", tuple(ids))
         sc = Scope(all=False, devices=ids, monitors={m["id"] for m in mons},
                    macs={d["mac"].lower() for d in devs}, groups=groups)
-    _cache[user_id] = sc
+    # droits modifiés pendant le calcul (requêtes en attente) : résultat utilisé une fois, mais pas gardé —
+    # sinon un périmètre retiré resterait en cache jusqu'à la modification suivante
+    if gen == _generation:
+        _cache[user_id] = sc
     return sc
 
 

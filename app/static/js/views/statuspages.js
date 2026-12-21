@@ -79,6 +79,7 @@ export default {
     chartToggled(m) { if (m.show_chart && m.h < 2) m.h = 2; },
     // ---- souris : déplacer un bloc (poignée) ou le redimensionner (coin bas-droit)
     track(e, move, done) {
+      this.endPointer?.();                          // geste précédent pas terminé (2 doigts) : écouteurs retirés
       e.preventDefault();
       const up = () => { this.endPointer(); done(); };
       this.endPointer = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up);

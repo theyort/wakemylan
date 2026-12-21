@@ -2,6 +2,7 @@
 // zoom / déplacement, nœuds repositionnables à la souris (positions enregistrées), export SVG / PNG.
 import { api, store, can, deviceLabel, ipKey, toast } from '../store.js';
 import { tx } from '../i18n.js';
+import { downloadBlob } from '../ui.js';
 
 const NODE_W = 196, NODE_H = 58, GAP_X = 26, GAP_Y = 92, LEAF_COLS = 6, LEAF_GAP_Y = 22;
 
@@ -271,11 +272,7 @@ export default {
       for (const v of vars) xml = xml.split(`var(${v})`).join(css.getPropertyValue(v).trim());
       return xml;
     },
-    download(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: name });
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    },
+    download: downloadBlob,
     saveSvg() { this.download(new Blob([this.exportSvg()], { type: 'image/svg+xml' }), 'wakemylan-schema-reseau.svg'); },
     savePng() {
       const img = new Image(), scale = 2;

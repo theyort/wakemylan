@@ -112,7 +112,7 @@ export const GroupsList = {
           <tbody>
             <tr v-for="g in groups" :key="g.id" class="clickable" @click="$router.push({ path: '/devices', query: { group: g.id } })">
               <td><div class="name-cell"><span class="gdot" :style="{ background: groupColor(g) }"></span>
-                <div style="min-width:0"><div class="t">{{ g.name }}</div><div v-if="g.description" class="s">{{ g.description }}</div></div></div></td>
+                <div style="min-width:0"><div class="t"><router-link :to="{ path: '/devices', query: { group: g.id } }" class="row-link" @click.stop>{{ g.name }}</router-link></div><div v-if="g.description" class="s">{{ g.description }}</div></div></div></td>
               <td>{{ g.devs.length }}</td>
               <td style="white-space:nowrap"><span class="sec-meter" style="display:inline-flex;vertical-align:middle;margin-right:8px"><i class="m-up" :style="{ width: pctOn(g) + '%' }"></i></span>
                 <span class="muted small">{{ g.online }} / {{ g.devs.length }}</span></td>

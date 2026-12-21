@@ -239,6 +239,17 @@ def main():
         check("aucun paquet vers l'appareil (pas de ping, pas d'ARP)",
               not sql("SELECT 1 FROM heartbeats WHERE msg LIKE '%ping%' OR msg LIKE '%ARP%'"))
 
+        # modification sans effet sur la vérification (renommage) : état gardé, pas de nouvelle alerte
+        cur = a.get(f"/monitors/{m3}").json()
+        body = {k: cur[k] for k in ("type", "target", "interval", "retries", "timeout", "device_id")}
+        r = a.put(f"/monitors/{m3}", json={**body, "name": "Cam renommée"})
+        check("renommage d'un moniteur hors ligne : état conservé",
+              r.status_code == 200 and sql("SELECT status FROM monitors WHERE id=?", m3)[0][0] == 0, r.text)
+        r = a.put(f"/monitors/{m3}", json={**body, "name": "Cam renommée", "target": CAM2})
+        check("cible modifiée : état remis à zéro", r.status_code == 200 and r.json()["status"] in (-1, 1), r.text)
+        a.put(f"/monitors/{m3}", json={**body, "name": "Cam"})
+        wait_status(m3, 0)
+
         print("Reprise sur erreur")
         Fake.expire_next = True
         time.sleep(16)
@@ -247,13 +258,30 @@ def main():
         check("jeton expiré : renouvelé sans échec", st[0] == 1 and tok >= 2, (st, tok))
         Fake.v2 = False
         a.put("/settings", json={"omada_site": "Garage"})       # réglage modifié : tout est relu
-        time.sleep(12)
-        check("contrôleur 5.x : bascule sur l'API v1", wait_status(m1, 1)[0] == 1
-              and any(c.startswith("GET /openapi/v1/CID/sites/S2/clients") for c in Fake.calls))
+        v1 = lambda: any(c.startswith("GET /openapi/v1/CID/sites/S2/clients") for c in Fake.calls)
+        for _ in range(120):                    # contrôleur indisponible entre-temps : l'état est seulement gardé
+            if v1() and "indisponible" not in (sql("SELECT last_msg FROM monitors WHERE id=?", m1)[0][0] or ""):
+                break
+            time.sleep(0.25)
+        st = sql("SELECT status, last_msg FROM monitors WHERE id=?", m1)[0]
+        check("contrôleur 5.x : bascule sur l'API v1", st[0] == 1 and "indisponible" not in st[1] and v1(), (st, Fake.calls[-4:]))
         check("v1 : client absent hors ligne", wait_status(m3, 0)[0] == 0)
         a.put("/settings", json={"omada_url": "http://127.0.0.1:9", "omada_client_secret": Fake.secret})
-        st = wait_status(m1, 0, 30)
-        check("contrôleur injoignable : message clair", st[0] == 0 and "API Omada" in st[1], st)
+        beats = sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m1)[0][0]
+        st = None
+        for _ in range(120):
+            st = sql("SELECT status, last_msg FROM monitors WHERE id=?", m1)[0]
+            if "indisponible" in (st[1] or ""):
+                break
+            time.sleep(0.25)
+        # on ne sait plus rien des appareils : ni panne, ni alerte, ni réveil, ni mesure enregistrée
+        check("contrôleur injoignable : état gardé, message clair", st[0] == 1 and "API Omada indisponible" in st[1], st)
+        check("contrôleur injoignable : moniteur hors ligne le reste", wait_status(m4, 0)[0] == 0)
+        time.sleep(12)
+        check("contrôleur injoignable : aucune mesure enregistrée (disponibilité non faussée)",
+              sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m1)[0][0] == beats)
+        check("contrôleur injoignable : aucune alerte",
+              not sql("SELECT 1 FROM heartbeats WHERE monitor_id=? AND status=0", m1))
         out = (DATA / "sortie.txt").read_text()
         check("secret absent de la sortie du service", Fake.secret not in out)
     finally:

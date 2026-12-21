@@ -27,7 +27,7 @@ const SORTS = [
 ];
 const PREFS_KEY = 'wolw-devices';
 const LAST = String.fromCharCode(0xffff);   // trié après tout le reste
-const subnetOf = ip => (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.split('.').slice(0, 3).join('.') + '.0/24' : null);
+export const subnetOf = ip => (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.split('.').slice(0, 3).join('.') + '.0/24' : null);
 const VIEWS = [['table', '☰ Tableau', 'Affichage en tableau'], ['cards', '▦ Cartes', 'Affichage en cartes']];
 
 export const DevicesList = {
@@ -135,11 +135,14 @@ export const DevicesList = {
     filter() { this.syncQuery(); },
     source() { this.syncQuery(); },
     group() { this.syncQuery(); },
+
     prefs: { deep: true, handler(p) { savePrefs(PREFS_KEY, p); } },
   },
   mounted() {
     this.loadLinks();
     this.linksTimer = setInterval(() => this.loadLinks(), 60000);
+    // page conservée quand seul le filtre change (recherche et sélection gardées) : lien externe appliqué ici
+    this.$watch(() => this.$route.query, q => { this.filter = q.filter || 'all'; this.group = q.group || ''; this.source = q.source || ''; });
   },
   unmounted() { clearInterval(this.linksTimer); },
   methods: {
@@ -322,7 +325,7 @@ export const DevicesList = {
           </sec-head>
           <div v-if="!s.key || isOpen(s)" class="ugrid">
             <article v-for="d in s.items" :key="d.id" class="ucard" :class="{ off: !d.online, fresh: !d.known, picked: sel[d.id] }"
-                     tabindex="0" @click="open(d)" @keydown.enter="open(d)">
+                     tabindex="0" @click="open(d)" @keydown.enter.self="open(d)">
               <div class="uc-top">
                 <state-icon :path="ICONS[typeOf(d)] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
                 <div class="uc-name">
@@ -388,7 +391,7 @@ export const DevicesList = {
               <td><div class="name-cell">
                 <state-icon sm :path="ICONS[typeOf(d)] || ICONS.other" :cls="d.online ? 'up' : 'down'" :title="d.online ? 'En ligne' : 'Hors ligne'"></state-icon>
                 <div style="min-width:0">
-                  <div class="t">{{ deviceLabel(d) }}
+                  <div class="t"><router-link :to="'/devices/' + d.id" class="row-link" @click.stop>{{ deviceLabel(d) }}</router-link>
                     <span v-if="!d.known" class="badge info">nouveau</span>
                     <span v-if="d.is_self" class="badge">ce Pi</span>
                     <span v-for="gid in d.groups" :key="gid" class="gtag" :style="{ '--g': groupColor(store.groups[gid]) }">{{ store.groups[gid]?.name }}</span></div>
@@ -438,6 +441,9 @@ export const DeviceDetail = {
   data: () => ({ d: null, form: {}, saving: false, error: '' }),
   computed: {
     live() { return store.devices[this.id] || {}; },
+    // supprimé pendant que la fiche est ouverte (autre navigateur, purge) : on le dit au lieu d'afficher
+    // des données périmées
+    gone() { return !!this.d && Object.keys(store.devices).length > 0 && !store.devices[this.id]; },
     gatewayId() { const gw = store.scan?.interface?.gateway; return Object.values(store.devices).find(x => x.ip === gw)?.id; },
     parentChoices() {
       const exclude = descendants(Number(this.id));
@@ -490,6 +496,8 @@ export const DeviceDetail = {
   },
   template: `
   <div v-if="d">
+    <div v-if="gone" class="error-box" style="margin-bottom:14px">Cet appareil vient d'être supprimé.
+      <router-link to="/devices" style="color:inherit;font-weight:600">Retour à la liste</router-link></div>
     <div class="page-head">
       <router-link to="/devices" class="btn ghost icon">←</router-link>
       <span class="dot" :class="d.online ? 'up' : 'down'"></span>

@@ -12,6 +12,12 @@ services:
     container_name: wakemylan
     network_mode: host
     restart: unless-stopped
+    # journaux du conteneur limités (3 × 10 Mo) : sans limite, ils grossissent indéfiniment sur la carte SD
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     cap_drop: [ALL]
     cap_add: [NET_RAW]
     # pas de « no-new-privileges » : il empêcherait Python de recevoir NET_RAW (capacité de fichier) ;

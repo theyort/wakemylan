@@ -1,13 +1,17 @@
 // Journal en temps réel : requêtes HTTP, journaux applicatifs et audit (administrateurs).
 import { api, store, dateTime, dtf, LOG_MAX } from '../store.js';
+import { t } from '../i18n.js';
+import { UI_COMPONENTS, downloadBlob } from '../ui.js';
 // heure à la seconde (identique à toLocaleTimeString(…, { hour12: false }))
 const TIME = { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false };
 
 const SOURCES = [['http', 'HTTP'], ['app', 'Application'], ['audit', 'Audit']];
 const LEVELS = [['INFO', 'Info'], ['WARNING', 'Avertissement'], ['ERROR', 'Erreur']];
 const CODES = ['2xx', '3xx', '4xx', '5xx'];
+const NO_SHORTCUT = ['input', 'textarea', 'select', 'button', 'a', '[role=button]', '[contenteditable]'].join(',');
 
 export default {
+  components: UI_COMPONENTS,
   data: () => ({
     sources: { http: true, app: true, audit: true },
     levels: { INFO: true, WARNING: true, ERROR: true },
@@ -44,9 +48,35 @@ export default {
       return out.slice(-1500);                   // affichage borné : le reste reste téléchargeable
     },
     counts() {
-      const c = { http: 0, app: 0, audit: 0, ERROR: 0, WARNING: 0 };
-      for (const e of store.logs) { c[e.source]++; if (e.level === 'ERROR' || e.level === 'CRITICAL') c.ERROR++; else if (e.level === 'WARNING') c.WARNING++; }
+      const c = { http: 0, app: 0, audit: 0, ERROR: 0, WARNING: 0, httpErr: 0, recent: 0 };
+      const since = Date.now() / 1000 - 300;
+      for (const e of store.logs) {
+        c[e.source]++;
+        if (e.level === 'ERROR' || e.level === 'CRITICAL') c.ERROR++; else if (e.level === 'WARNING') c.WARNING++;
+        if (e.http?.status >= 400) c.httpErr++;
+        if (e.ts >= since) c.recent++;
+      }
       return c;
+    },
+    // tuile correspondant aux filtres en cours (aucune si la combinaison est personnalisée)
+    activeTile() {
+      const on = g => Object.keys(this[g]).filter(k => this[g][k]);
+      const src = on('sources'), lvl = on('levels');
+      if (src.length === 3 && lvl.length === 3) return 'all';
+      if (src.length === 1 && lvl.length === 3) return src[0];
+      if (src.length === 3 && lvl.length === 1 && lvl[0] !== 'INFO') return lvl[0];
+      return '';
+    },
+    tiles() {
+      const c = this.counts, a = store.logs.length;
+      return [
+        { k: 'all', label: 'Lignes en mémoire', n: a, cls: '', sub: t('{0} sur 5 min', c.recent) },
+        { k: 'http', label: 'Requêtes HTTP', n: c.http, cls: 'info', sub: c.httpErr ? t('{0} en erreur (4xx, 5xx)', c.httpErr) : '' },
+        { k: 'app', label: 'Application', n: c.app, cls: 'up' },
+        { k: 'audit', label: 'Audit', n: c.audit, cls: '' },
+        { k: 'WARNING', label: 'Avertissements', n: c.WARNING, cls: c.WARNING ? 'pending' : '' },
+        { k: 'ERROR', label: 'Erreurs', n: c.ERROR, cls: c.ERROR ? 'down' : '' },
+      ];
     },
   },
   watch: {
@@ -70,15 +100,20 @@ export default {
       for (const k of Object.keys(this[group])) this[group][k] = k === key;
     },
     all(group) { for (const k of Object.keys(this[group])) this[group][k] = true; },
+    pick(k) {                                     // tuile : une source ou un niveau seul ; second clic = tout afficher
+      const reset = this.activeTile === k || k === 'all';
+      this.all('sources'); this.all('levels');
+      if (reset) return;
+      if (k in this.sources) this.only('sources', k); else this.only('levels', k);
+    },
     clearView() { store.logs = []; this.frozen = this.paused ? [] : null; },
     download() {
       const lines = this.rows.map(e => `${new Date(e.ts * 1000).toISOString()} ${e.level.padEnd(7)} ${e.source.padEnd(5)} ${e.logger}: ${e.msg}`);
-      const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: `wakemylan-journal-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt` });
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      downloadBlob(lines.join('\n') + '\n', `wakemylan-journal-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`);
     },
     onKey(ev) {
-      if (ev.target.closest('input, textarea, select') || ev.ctrlKey || ev.metaKey || ev.altKey) {
+      // champ de saisie, ou bouton / lien qui a le focus (Espace et Entrée doivent l'activer) : pas de raccourci
+      if (ev.target.closest(NO_SHORTCUT) || ev.ctrlKey || ev.metaKey || ev.altKey) {
         if (ev.key === 'Escape' && ev.target === this.$refs.search) { this.q = ''; ev.target.blur(); }
         return;
       }
@@ -108,6 +143,7 @@ export default {
       </div>
     </div>
 
+    <kpi-bar :tiles="tiles" :active="activeTile" @pick="pick"></kpi-bar>
     <div class="card">
       <div class="toolbar log-filters">
         <input ref="search" type="search" v-model="q" placeholder="Filtrer (texte, IP, utilisateur…)  —  touche /">

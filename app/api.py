@@ -2,6 +2,7 @@
 import asyncio
 import functools
 import json
+import ipaddress
 from urllib.parse import urlsplit
 import re
 import secrets
@@ -32,7 +33,7 @@ from .mqtt import TOPIC_RE, mqtt
 from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
-from .netutil import list_interfaces, normalize_mac
+from .netutil import list_interfaces, mask_url, normalize_mac
 from . import omada as omada_mod
 from .omada import omada
 from .wol import wake
@@ -80,9 +81,15 @@ async def auth_state(request: Request):
 
 @public.post("/auth/setup")
 async def auth_setup(body: Credentials, request: Request, response: Response):
+    # installation déjà faite : refus immédiat, sans calculer le hachage (coûteux : une rafale de requêtes
+    # occuperait les fils réservés aux mots de passe et retarderait les vraies connexions)
+    if not await setup_required():
+        raise HTTPException(403, "Le compte administrateur existe déjà")
     if len(body.password) < 8:
         raise HTTPException(400, "Le mot de passe doit faire au moins 8 caractères")
+    counted = login_guard.attempt(client_ip(request))
     pw_hash = await hash_password(body.password)
+    login_guard.undo(counted)
     async with _setup_lock:                          # deux créations simultanées : une seule passe
         if not await setup_required():
             raise HTTPException(403, "Le compte administrateur existe déjà")
@@ -145,16 +152,20 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
         mfa.drop_challenge(body.challenge)
         raise HTTPException(401, "Reconnectez-vous")
     step = mfa.verify_totp(u["totp_secret"], body.code, u["totp_last_step"])
-    if step is not None:
-        await db.run("UPDATE users SET totp_last_step=? WHERE id=?", (step, u["id"]))
-    else:
+    if step is not None and not await _consume_totp_step(u["id"], step):
+        step = None                                  # même code envoyé deux fois en même temps : un seul passe
+    if step is None:
         remaining = mfa.use_recovery_code(u["recovery_codes"], body.code)
+        # écriture conditionnelle : un code de secours utilisé par deux requêtes simultanées n'ouvre qu'une session
+        if remaining is not None and not (await db.execute(
+                "UPDATE users SET recovery_codes=? WHERE id=? AND recovery_codes=?",
+                (remaining, u["id"], u["recovery_codes"])))[1]:
+            remaining = None
         if remaining is None:
             audit.warning("Code MFA incorrect (utilisateur %s) depuis %s", u["id"], ip)
             left = mfa.CHALLENGE_ATTEMPTS - ch["attempts"]
             raise HTTPException(401, f"Code incorrect ({left} essai(s) restant(s))" if left > 0
                                 else "Code incorrect : reconnectez-vous")
-        await db.run("UPDATE users SET recovery_codes=? WHERE id=?", (remaining, u["id"]))
         audit.warning("Code de secours MFA utilisé (utilisateur %s) depuis %s", u["id"], client_ip(request))
     mfa.drop_challenge(body.challenge)
     login_guard.success(ip, u["username"])
@@ -162,6 +173,14 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
     token, age = await create_session(u["id"])
     _set_cookie(response, request, token, age)
     return {"ok": True}
+
+
+async def _consume_totp_step(user_id: int, step: int) -> bool:
+    """Marque le pas TOTP comme utilisé, si personne ne l'a fait entre-temps (anti-rejeu sans fenêtre de
+    concurrence : la vérification et l'écriture sont une seule requête)."""
+    _, changed = await db.execute("UPDATE users SET totp_last_step=? WHERE id=? AND "
+                                  "(totp_last_step IS NULL OR totp_last_step < ?)", (step, user_id, step))
+    return bool(changed)
 
 
 @public.post("/auth/logout")
@@ -624,19 +643,36 @@ async def _save_monitor_notifiers(mid: int, ids: list[int]):
         await db.run("INSERT INTO monitor_notifiers(monitor_id, notifier_id) VALUES(?, ?)", (mid, nid))
 
 
-async def _monitor_full(mid: int):
+async def _monitor_stats(mid: int | None = None) -> dict[int, dict]:
+    """Disponibilité 24 h (mesures) et 7 / 30 jours (totaux journaliers, bien moins coûteux que de relire
+    un mois de mesures), pour un moniteur ou pour tous en une seule passe."""
+    now, one = time.time(), "" if mid is None else " AND monitor_id=?"
+    p = () if mid is None else (mid,)
+    out: dict[int, dict] = {}
+    for r in await db.all(
+            "SELECT monitor_id, AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u, "
+            f"AVG(latency) AS l FROM heartbeats WHERE ts > ?{one} GROUP BY monitor_id", (now - 86400, *p)):
+        out.setdefault(r["monitor_id"], {}).update(uptime_24h=r["u"], avg_latency_24h=r["l"])
+    for label, days in (("uptime_7d", 7), ("uptime_30d", 30)):
+        since = time.strftime("%Y-%m-%d", time.localtime(now - days * 86400))
+        for r in await db.all(
+                "SELECT monitor_id, CASE WHEN SUM(up + down) > 0 THEN 1.0 * SUM(up) / SUM(up + down) END AS u "
+                f"FROM monitor_daily WHERE day > ?{one} GROUP BY monitor_id", (since, *p)):
+            out.setdefault(r["monitor_id"], {})[label] = r["u"]
+    return out
+
+
+_NO_STATS = {"uptime_24h": None, "avg_latency_24h": None, "uptime_7d": None, "uptime_30d": None}
+
+
+async def _monitor_full(mid: int, stats: dict | None = None):
     m = await db.one("SELECT m.*, d.ip AS device_ip, COALESCE(d.name, d.hostname) AS device_name "
                      "FROM monitors m LEFT JOIN devices d ON d.id = m.device_id WHERE m.id=?", (mid,))
     if not m:
         return None
-    now = time.time()
-    up = "AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u"
-    r = await db.one(f"SELECT {up}, AVG(latency) AS l FROM heartbeats WHERE monitor_id=? AND ts > ?",
-                     (mid, now - 86400))
-    m["uptime_24h"], m["avg_latency_24h"] = r["u"], r["l"]
-    for label, secs in (("uptime_7d", 7 * 86400), ("uptime_30d", 30 * 86400)):     # temps de réponse inutile ici
-        r = await db.one(f"SELECT {up} FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - secs))
-        m[label] = r["u"]
+    if stats is None:
+        stats = await _monitor_stats(mid)
+    m.update({**_NO_STATS, **stats.get(mid, {})})
     beats = await db.all("SELECT ts, status, latency, msg FROM heartbeats WHERE monitor_id=? "
                          "ORDER BY ts DESC LIMIT 60", (mid,))
     m["beats"] = beats[::-1]
@@ -689,13 +725,16 @@ async def _scoped_monitor(mid: int, scope: Scope):
 async def monitors(scope: Scope = Depends(get_scope), user=Depends(require_user)):
     w, p = _where(scope, "id", scope.monitors)
     ids = await db.all(f"SELECT id FROM monitors WHERE {w} ORDER BY name COLLATE NOCASE", p)
-    return [_hide_token(await _monitor_full(r["id"]), user) for r in ids]
+    stats = await _monitor_stats()                   # une passe pour tous (au lieu de 3 requêtes par moniteur)
+    return [_hide_token(await _monitor_full(r["id"], stats), user) for r in ids]
 
 
 def _hide_token(m: dict, user) -> dict:
-    """Le jeton d'un webhook permet d'envoyer de faux battements : réservé aux opérateurs."""
+    """Le jeton d'un webhook permet d'envoyer de faux battements : réservé aux opérateurs. De même pour
+    un mot de passe ou un jeton écrit dans l'adresse d'une sonde HTTP (https://compte:secret@…, ?token=…)."""
     if m and ROLES.get(user["role"], 0) < ROLES["operator"]:
         m.pop("push_token", None)
+        m["target"] = mask_url(m.get("target"))
     return m
 
 
@@ -761,10 +800,16 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     await _scoped_monitor(mid, scope)
     _check_monitor_scope(body, scope)
     await _check_group_links(mid, body)
-    old_parent = (await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,)))["parent_id"]
+    old = await db.one("SELECT parent_id, type, target, device_id, config, enabled FROM monitors WHERE id=?", (mid,))
+    old_parent = old["parent_id"]
     await _keep_secrets(mid, body, user)
     data = _monitor_data(body)
-    data["status"] = -1
+    # état remis à zéro seulement si la vérification elle-même change : un renommage ou un nouvel
+    # intervalle ne doit ni renvoyer d'alerte, ni relancer une salve de réveils, ni perdre le « rétabli »
+    reset = (not old["enabled"] or old["type"] != data["type"] or old["target"] != data["target"]
+             or old["device_id"] != data["device_id"] or json.loads(old["config"] or "{}") != json.loads(data["config"]))
+    if reset:
+        data["status"] = -1
     if body.type == "push":
         if not (await db.one("SELECT push_token FROM monitors WHERE id=?", (mid,)))["push_token"]:
             data["push_token"] = secrets.token_urlsafe(24)
@@ -779,7 +824,7 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     runner.poke(body.parent_id)
     access.invalidate()
     if body.enabled:
-        runner.reload(mid)
+        runner.reload(mid, keep_state=not reset)
     else:
         runner.remove(mid)
     m = await _monitor_full(mid)
@@ -885,12 +930,27 @@ async def wake_monitor(mid: int, user=Depends(require_user), scope: Scope = Depe
 # =========================================================================
 class WakeIn(BaseModel):
     mac: str
-    broadcast: str | None = None
+    broadcast: str | None = Field(None, max_length=15)
 
     @field_validator("mac")
     @classmethod
     def _mac(cls, v):
         return normalize_mac(v)
+
+    @field_validator("broadcast")
+    @classmethod
+    def _broadcast(cls, v):
+        # adresse IPv4 seulement (un nom d'hôte demanderait une résolution DNS), et du réseau local : le
+        # paquet magique n'a rien à faire sur Internet
+        if not v:
+            return None
+        try:
+            ip = ipaddress.IPv4Address(v.strip())
+        except ValueError:
+            raise ValueError("Adresse de diffusion invalide (adresse IPv4 attendue, ex. 192.168.1.255)")
+        if not (ip.is_private or ip == ipaddress.IPv4Address("255.255.255.255")) or ip.is_loopback:
+            raise ValueError("Adresse de diffusion hors du réseau local")
+        return str(ip)
 
 
 @api.post("/wol", dependencies=[Depends(require_operator)])
@@ -924,6 +984,22 @@ async def get_settings():
     return {"values": _public_settings(), "defaults": DEFAULT_SETTINGS, "interfaces": list_interfaces(),
             "secrets_set": {k: bool(db.setting(k)) for k in SECRET_SETTINGS}, "influx": influx.status(),
             "mqtt": mqtt.status(), "syslog": log_center.syslog.status()}
+
+
+def _origin(url) -> str:
+    """Schéma et hôte d'une URL (http://hote:port) : un secret ne suit pas un changement de serveur."""
+    u = urlsplit(str(url or "").strip())
+    return f"{u.scheme.lower()}://{u.netloc.lower()}"
+
+
+def _check_secret_anchor(clean: dict, secrets_: tuple, anchors: tuple, norm, message: str):
+    """Un secret enregistré n'est jamais envoyé à un autre serveur que celui pour lequel il a été saisi
+    (session d'administration détournée, fichier de configuration modifié) : si l'adresse change sans que
+    le secret soit ressaisi, refus."""
+    if not any(db.setting(k) for k in secrets_) or any(k in clean for k in secrets_):
+        return
+    if any(k in clean and norm(clean[k]) != norm(db.setting(k)) for k in anchors):
+        raise HTTPException(400, message)
 
 
 def _clean_settings(values: dict) -> dict:
@@ -973,6 +1049,10 @@ def _clean_settings(values: dict) -> dict:
     url = clean.get("influx_url", "")
     if url and not url.startswith(("http://", "https://")):
         raise HTTPException(400, "L'URL InfluxDB doit commencer par http:// ou https://")
+    _check_secret_anchor(clean, ("influx_token", "influx_password"), ("influx_url",), _origin,
+                         "L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe")
+    _check_secret_anchor(clean, ("mqtt_password",), ("mqtt_host", "mqtt_port"), str,
+                         "Le serveur MQTT a changé : saisissez de nouveau son mot de passe")
     if clean.get("influx_interval", 60) < 10:
         raise HTTPException(400, "L'intervalle d'export InfluxDB doit être d'au moins 10 s")
     if clean.get("influx_prefix") is not None and not re.fullmatch(r"[A-Za-z0-9_]{1,32}", clean["influx_prefix"]):
@@ -1474,8 +1554,11 @@ async def _maintenance_full(row: dict) -> dict:
     row["weekdays"] = sorted(maintenance.parse_days(row["weekdays"]))
     mt = {**row, "days": set(row["weekdays"])}
     row["summary"] = maintenance.describe(row)
-    row["active_now"] = bool(row["active"]) and maintenance.window_active(mt, datetime.now())
-    nxt = maintenance.next_window(mt) if row["active"] else None
+    row["active_now"] = bool(row["active"]) and maintenance.is_active(mt, datetime.now())
+    try:
+        nxt = maintenance.next_window(mt) if row["active"] else None
+    except (ValueError, TypeError):                  # plage illisible : affichée, mais sans prochaine fenêtre
+        nxt = None
     row["next_start"], row["next_end"] = nxt if nxt else (None, None)
     row["over"] = maintenance.is_over(row)
     return row
@@ -1526,6 +1609,8 @@ async def maintenances(scope: Scope = Depends(get_scope)):
     for row in await db.all("SELECT * FROM maintenances ORDER BY active DESC, COALESCE(start_ts, 0) DESC, title"):
         full = await _maintenance_full(row)
         if scope.all or full["all_monitors"] or set(full["monitors"]) & scope.monitors:
+            if not scope.all:                        # compte limité : ses moniteurs seulement, pas les autres
+                full["monitors"] = [i for i in full["monitors"] if i in scope.monitors]
             out.append(full)
     return out
 

@@ -155,7 +155,12 @@
   "monitors.js"
  ],
  "API Omada : {0}": [
-  "api.py",
+  "api.py"
+ ],
+ "API Omada indisponible : pas de réponse du contrôleur": [
+  "monitors.py"
+ ],
+ "API Omada indisponible : {0}": [
   "omada.py"
  ],
  "ARP": [
@@ -167,9 +172,6 @@
  ],
  "AUTH": [
   "probes.py"
- ],
- "AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u": [
-  "api.py"
  ],
  "Abandonner les modifications non enregistrées ?": [
   "monitors.js"
@@ -217,6 +219,9 @@
  "Administrateur": [
   "store.js"
  ],
+ "Administrateurs": [
+  "users.js"
+ ],
  "Adresse": [
   "monitors.js"
  ],
@@ -256,6 +261,12 @@
  ],
  "Adresse de broadcast (facultatif)": [
   "wol.js"
+ ],
+ "Adresse de diffusion hors du réseau local": [
+  "api.py"
+ ],
+ "Adresse de diffusion invalide (adresse IPv4 attendue, ex. 192.168.1.255)": [
+  "api.py"
  ],
  "Adresse de webhook Discord invalide (https://discord.com/api/webhooks/…)": [
   "notify.py"
@@ -445,6 +456,9 @@
  "Aucun canal de notification.": [
   "notifications.js"
  ],
+ "Aucun canal ne correspond.": [
+  "notifications.js"
+ ],
  "Aucun enregistrement {0} pour {1}": [
   "checks.py"
  ],
@@ -479,6 +493,9 @@
  ],
  "Aucun service sur cette page.": [
   "status.js"
+ ],
+ "Aucun utilisateur ne correspond.": [
+  "users.js"
  ],
  "Aucun événement pour l'instant.": [
   "dashboard.js"
@@ -579,12 +596,18 @@
  "Avec des machines hors ligne": [
   "groups.js"
  ],
+ "Avec horaires": [
+  "notifications.js"
+ ],
  "Avec un service en panne": [
   "statuspages.js"
  ],
  "Avertissement": [
   "logs.js",
   "settings.js"
+ ],
+ "Avertissements": [
+  "logs.js"
  ],
  "BSD-3-Clause": [
   "about.js"
@@ -677,6 +700,9 @@
  "Canal de notification introuvable": [
   "api.py"
  ],
+ "Canaux": [
+  "notifications.js"
+ ],
  "Carte du réseau": [
   "map.js"
  ],
@@ -698,6 +724,9 @@
  "Ce groupe de moniteurs ne fait pas partie de votre périmètre": [
   "api.py"
  ],
+ "Ce moniteur vient d'être supprimé.": [
+  "monitors.js"
+ ],
  "Certains jours": [
   "maintenances.js"
  ],
@@ -711,6 +740,9 @@
   "settings.js"
  ],
  "Cet appareil n'est pas surveillé.": [
+  "devices.js"
+ ],
+ "Cet appareil vient d'être supprimé.": [
   "devices.js"
  ],
  "Cet identifiant existe déjà": [
@@ -937,6 +969,9 @@
  ],
  "Connecté, requête exécutée (serveur {0})": [
   "probes.py"
+ ],
+ "Connectés": [
+  "users.js"
  ],
  "Connexion MQTT impossible : {0}": [
   "api.py"
@@ -1318,6 +1353,9 @@
  "Désactivées": [
   "statuspages.js"
  ],
+ "Désactivés": [
+  "notifications.js"
+ ],
  "ERROR": [
   "logs.js",
   "logs.py"
@@ -1372,6 +1410,9 @@
  ],
  "En défaut si moins de … facultatifs répondent": [
   "monitors.js"
+ ],
+ "En erreur": [
+  "notifications.js"
  ],
  "En ligne": [
   "components.js",
@@ -1496,6 +1537,9 @@
  "Erreur {0}": [
   "settings.js",
   "store.js"
+ ],
+ "Erreurs": [
+  "logs.js"
  ],
  "Escape": [
   "livemap.js",
@@ -1847,6 +1891,9 @@
  "Importer « {0} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.": [
   "settings.js"
  ],
+ "Importé avec une configuration invalide : {0}": [
+  "backup.py"
+ ],
  "Importé sans son jeton : ressaisissez-le puis réactivez le canal": [
   "backup.py"
  ],
@@ -1983,6 +2030,9 @@
  ],
  "L'adresse MAC de l'appareil est recherchée parmi les clients du contrôleur.": [
   "monitors.js"
+ ],
+ "L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe": [
+  "api.py"
  ],
  "L'adresse du contrôleur Omada doit commencer par https:// ou http://": [
   "api.py"
@@ -2153,6 +2203,9 @@
  "Le serveur DNS ne répond pas ({0})": [
   "checks.py"
  ],
+ "Le serveur MQTT a changé : saisissez de nouveau son mot de passe": [
+  "api.py"
+ ],
  "Le serveur NTP n'est pas synchronisé (strate 0)": [
   "probes.py"
  ],
@@ -2176,6 +2229,9 @@
  ],
  "Lecteur": [
   "store.js"
+ ],
+ "Lecteurs": [
+  "users.js"
  ],
  "Les alertes (panne, retour en ligne, réveil, nouvel appareil) partent vers des applications de notification (ntfy, Pushover, Gotify), des messageries (Telegram, Discord, WhatsApp, Signal) ou un webhook. Home Assistant reçoit les appareils et les moniteurs par MQTT (auto-découverte), InfluxDB l'historique, et un serveur Syslog le journal. Ces intégrations se règlent dans les paramètres.": [
   "help.js"
@@ -2247,6 +2303,9 @@
  ],
  "Lien à appeler (GET ou POST)": [
   "monitors.js"
+ ],
+ "Lignes en mémoire": [
+  "logs.js"
  ],
  "Limiter à une plage horaire": [
   "monitors.js"
@@ -2350,10 +2409,7 @@
  "Maintenance {0}": [
   "components.js"
  ],
- "Maintenance « {0} » : date invalide": [
-  "backup.py"
- ],
- "Maintenance « {0} » : type inconnu": [
+ "Maintenance « {0} » invalide : {1}": [
   "backup.py"
  ],
  "Maintenances": [
@@ -2396,6 +2452,9 @@
  ],
  "Membres en maintenance ou en pause : ignorés. Un membre « partiel » compte comme en ligne.": [
   "monitors.js"
+ ],
+ "Menu": [
+  "app.js"
  ],
  "Mer": [
   "maintenances.js",
@@ -2523,8 +2582,10 @@
   "monitors.js"
  ],
  "Moteur ARP inactif": [
-  "monitors.py",
   "netutil.py"
+ ],
+ "Moteur ARP inactif : état de l'appareil inconnu": [
+  "monitors.py"
  ],
  "Moyenne (24 h)": [
   "monitors.js"
@@ -2732,8 +2793,14 @@
  "Opérateur": [
   "store.js"
  ],
+ "Opérateurs": [
+  "users.js"
+ ],
  "Opérationnel": [
   "status.js"
+ ],
+ "Opérationnels": [
+  "notifications.js"
  ],
  "Ordinateur": [
   "diagram.js"
@@ -3208,7 +3275,9 @@
   "maintenances.js",
   "map.js",
   "monitors.js",
+  "notifications.js",
   "statuspages.js",
+  "users.js",
   "wol.js"
  ],
  "Recommencez la configuration (aucun secret en attente)": [
@@ -3279,11 +3348,18 @@
  "Requête trop volumineuse": [
   "main.py"
  ],
+ "Requêtes HTTP": [
+  "logs.js"
+ ],
  "Retirer de la page": [
   "statuspages.js"
  ],
  "Retirer des favoris": [
   "devices.js"
+ ],
+ "Retour à la liste": [
+  "devices.js",
+  "monitors.js"
  ],
  "Revenir à la disposition automatique ? Les positions choisies à la souris seront oubliées.": [
   "diagram.js"
@@ -3470,6 +3546,9 @@
  "Sam": [
   "maintenances.js",
   "schedule-editor.js"
+ ],
+ "Sans MFA": [
+  "users.js"
  ],
  "Sans adresse IPv4": [
   "devices.js"
@@ -4448,7 +4527,7 @@
  "de {0} à {1}": [
   "maintenance.py"
  ],
- "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
+ "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'{ws}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
   "main.py"
  ],
  "dernier battement": [
@@ -4656,6 +4735,9 @@
  "groupe {0} ({1})": [
   "api.py"
  ],
+ "heure invalide : {0}": [
+  "maintenance.py"
+ ],
  "hors ligne": [
   "store.js"
  ],
@@ -4700,9 +4782,6 @@
  ],
  "inactive": [
   "extra"
- ],
- "input, textarea, select": [
-  "logs.js"
  ],
  "jamais": [
   "extra"
@@ -4924,9 +5003,6 @@
  "service arrêté, en supprimant aussi": [
   "settings.js"
  ],
- "session(s) ouverte(s)": [
-  "users.js"
- ],
  "signal faible": [
   "omada.py"
  ],
@@ -5077,6 +5153,9 @@
  "watchdog (tentative {0}/{1})": [
   "monitors.py"
  ],
+ "{0} % protégés par la MFA": [
+  "users.js"
+ ],
  "{0} (MAC aléatoire)": [
   "extra"
  ],
@@ -5165,6 +5244,9 @@
  "{0} en attente": [
   "settings.js"
  ],
+ "{0} en erreur (4xx, 5xx)": [
+  "logs.js"
+ ],
  "{0} en ligne": [
   "livemap.js"
  ],
@@ -5210,11 +5292,23 @@
  "{0} moniteur(s) · {1}": [
   "statuspages.js"
  ],
+ "{0} moniteurs de nouveau en ligne": [
+  "store.js"
+ ],
+ "{0} moniteurs dégradés": [
+  "store.js"
+ ],
+ "{0} moniteurs hors ligne": [
+  "store.js"
+ ],
  "{0} ms": [
   "extra"
  ],
  "{0} n'existe pas ({1})": [
   "checks.py"
+ ],
+ "{0} nouveaux appareils": [
+  "store.js"
  ],
  "{0} obligatoire(s)": [
   "store.js"
@@ -5253,11 +5347,20 @@
  "{0} section(s) · {1} moniteur(s)": [
   "monitors.js"
  ],
+ "{0} session(s) ouverte(s)": [
+  "users.js"
+ ],
  "{0} supprimé": [
   "monitors.js"
  ],
  "{0} sur 24 h": [
   "wol.js"
+ ],
+ "{0} sur 5 min": [
+  "logs.js"
+ ],
+ "{0} utilisé(s) sur 24 h": [
+  "notifications.js"
  ],
  "{0} · {1} paquets reçus": [
   "settings.js"

@@ -1,5 +1,6 @@
 // Configuration de l'authentification à deux facteurs (TOTP) : assistant réutilisable.
 import { api, store, toast } from '../store.js';
+import { downloadBlob } from '../ui.js';
 
 export const MfaWizard = {
   emits: ['done', 'cancel'],
@@ -26,9 +27,7 @@ export const MfaWizard = {
         `Chaque code ne fonctionne qu'une seule fois.\n\n${this.codes.join('\n')}\n`;
     },
     download() {
-      const url = URL.createObjectURL(new Blob([this.codesText()], { type: 'text/plain' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: 'wakemylan-codes-de-secours.txt' });
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      downloadBlob(this.codesText(), 'wakemylan-codes-de-secours.txt');
     },
     async copy() {
       try { await navigator.clipboard.writeText(this.codesText()); toast('Codes copiés', 'up'); }

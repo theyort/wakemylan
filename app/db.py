@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS wol_log(
     woke_at REAL
 );
 CREATE INDEX IF NOT EXISTS ix_wol_ts ON wol_log(ts);
+CREATE INDEX IF NOT EXISTS ix_wol_mon ON wol_log(monitor_id, result);
 CREATE TABLE IF NOT EXISTS machine_groups(
     id INTEGER PRIMARY KEY,
     name TEXT UNIQUE NOT NULL COLLATE NOCASE,
@@ -247,6 +248,33 @@ _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,63}")
 log = logging.getLogger(__name__)
 
 
+
+# Version du schéma, enregistrée dans la base (PRAGMA user_version). À augmenter à chaque changement de
+# schéma (nouvelle colonne, nouvelle table, reprise de données) : une version plus ancienne du programme
+# refuse alors d'ouvrir la base, au lieu de l'utiliser à moitié (retour arrière après une mise à jour,
+# copie d'une base plus récente).
+SCHEMA_VERSION = 1
+
+
+class NewerDatabase(Exception):
+    """Base créée ou migrée par une version plus récente de WakeMyLAN."""
+    def __init__(self, found: int):
+        super().__init__(found)
+        self.found = found
+
+
+def schema_version_of(path) -> int:
+    """Version de schéma d'un fichier de base (0 : base d'avant la numérotation, ou absente)."""
+    import sqlite3
+    try:
+        c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            return c.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return 0
+
 class Database:
     def __init__(self):
         self.conn: aiosqlite.Connection | None = None
@@ -273,6 +301,12 @@ class Database:
         await self.conn.executescript(SCHEMA)
         # migrations et reprises de données en une seule transaction : un arrêt en cours de route
         # (coupure de courant…) ne laisse pas une colonne ajoutée sans sa reprise
+        async with self.conn.execute("PRAGMA user_version") as cur:
+            found = (await cur.fetchone())[0]
+        if found > SCHEMA_VERSION:
+            await self.conn.close()
+            self.conn = None
+            raise NewerDatabase(found)
         await self.conn.execute("BEGIN IMMEDIATE")
         for table, col, ddl, backfill in MIGRATIONS:
             async with self.conn.execute(f"PRAGMA table_info({table})") as cur:
@@ -308,6 +342,7 @@ class Database:
             if cfg.get("tls") and "verify_tls" not in cfg:
                 cfg["verify_tls"] = mtype == "mongodb" and bool(cfg.get("username"))
                 await self.conn.execute("UPDATE monitors SET config=? WHERE id=?", (json.dumps(cfg), mid))
+        await self.conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         await self.conn.commit()
         await self._load_settings()
 

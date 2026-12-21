@@ -22,6 +22,7 @@ from .db import db
 log = logging.getLogger(__name__)
 
 KEYS = ("omada_url", "omada_client_id", "omada_client_secret", "omada_site", "omada_verify_tls")
+REQUEST_TIMEOUT = 15                # délai d’une requête au contrôleur (secondes)
 CACHE_SECONDS = 15                  # liste des clients partagée par tous les moniteurs Omada
 PAGE_SIZE = 1000
 MAX_PAGES = 20
@@ -60,11 +61,12 @@ class OmadaClient:
         self._api = None                 # "v2" | "v1"
         self._clients: dict[str, dict] | None = None
         self._clients_at = 0.0
+        self._failed_at = 0.0           # dernière erreur : partagée par tous les moniteurs pendant CACHE_SECONDS
         self.last_error: str | None = None
 
     def reset(self):
         self._key = self._omadac_id = self._token = self._site_id = self._api = None
-        self._clients, self._clients_at, self.last_error = None, 0.0, None
+        self._clients, self._clients_at, self.last_error, self._failed_at = None, 0.0, None, 0.0
 
     async def clients(self) -> dict[str, dict]:
         """Clients connus du contrôleur, par adresse MAC (12 chiffres hexadécimaux, en minuscules)."""
@@ -76,14 +78,18 @@ class OmadaClient:
                 self._key = key
             if self._clients is not None and time.monotonic() - self._clients_at < CACHE_SECONDS:
                 return self._clients
+            # contrôleur en panne : une seule tentative par période, pas une par moniteur (chacune pouvant
+            # attendre le délai réseau complet)
+            if self.last_error and time.monotonic() - self._failed_at < CACHE_SECONDS:
+                raise OmadaError(self.last_error)
             try:
                 self._clients = await self._fetch(cfg)
             except OmadaError as e:
-                self.last_error = str(e)
+                self.last_error, self._failed_at = str(e), time.monotonic()
                 self._token = self._site_id = self._clients = None      # tout est redemandé au prochain cycle
                 raise
             except httpx.HTTPError as e:
-                self.last_error = f"contrôleur injoignable ({e.__class__.__name__})"
+                self.last_error, self._failed_at = f"contrôleur injoignable ({e.__class__.__name__})", time.monotonic()
                 self._clients = None
                 raise OmadaError(self.last_error) from None
             self._clients_at, self.last_error = time.monotonic(), None
@@ -93,7 +99,7 @@ class OmadaClient:
         if not cfg["omada_url"] or not cfg["omada_client_id"] or not cfg["omada_client_secret"]:
             raise OmadaError("contrôleur Omada non configuré (Paramètres)")
         async with httpx.AsyncClient(base_url=cfg["omada_url"], verify=bool(cfg["omada_verify_tls"]),
-                                     timeout=15, follow_redirects=False) as http:
+                                     timeout=REQUEST_TIMEOUT, follow_redirects=False) as http:
             self._http = http
             try:
                 return await self._fetch_with(cfg)
@@ -225,11 +231,13 @@ def describe(c: dict | None) -> tuple[bool, str]:
     return True, " · ".join(parts)
 
 
-async def check(mac: str) -> tuple[bool, float | None, str]:
+async def check(mac: str) -> tuple[bool | None, float | None, str]:
+    """(True | False | None, latence, message) ; None = contrôleur indisponible : on ne sait rien de
+    l'appareil, ce n'est pas une panne (sinon chaque redémarrage du contrôleur déclenche des alertes et du WoL)."""
     try:
         clients = await omada.clients()
     except OmadaError as e:
-        return False, None, f"API Omada : {e}"
+        return None, None, f"API Omada indisponible : {e}"
     ok, msg = describe(clients.get(norm_mac(mac)))
     return ok, None, msg
 

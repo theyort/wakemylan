@@ -5,14 +5,14 @@
 import { api, store, can, deviceLabel, ago, groupColor, statusOf, toast } from '../store.js';
 import { tx } from '../i18n.js';
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { SOURCES, sourceOf } from './devices.js';
+import { loadPrefs, savePrefs } from '../ui.js';
+import { SOURCES, sourceOf, subnetOf } from './devices.js';
 
 const HUB_TYPES = new Set(['router', 'switch', 'ap']);
 const ZONE_COLORS = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#dc2626'];
 const PREFS_KEY = 'wolw-livemap';
 const RIPPLE_MS = 2600;
 
-const subnetOf = ip => (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.split('.').slice(0, 3).join('.') + '.0/24' : null);
 
 // enveloppe convexe (chaîne monotone d’Andrew)
 function hull(pts) {
@@ -25,14 +25,11 @@ function hull(pts) {
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
 
-function loadPrefs() {
-  try { return { zones: 'subnet', offline: true, anim: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-  catch (e) { return { zones: 'subnet', offline: true, anim: true }; }
-}
+const loadLivePrefs = () => loadPrefs(PREFS_KEY, { zones: 'subnet', offline: true, anim: true });
 
 export default {
   data: () => ({
-    view: { x: -600, y: -400, w: 1200, h: 800 }, pos: {}, prefs: loadPrefs(), links: { enabled: false, links: [], aps: [] },
+    view: { x: -600, y: -400, w: 1200, h: 800 }, pos: {}, prefs: loadLivePrefs(), links: { enabled: false, links: [], aps: [] },
     selId: null, hoverId: null, q: '', found: [], ripples: [], drag: null, pan: null, fullscreen: false, now: Date.now(),
   }),
   computed: {
@@ -157,7 +154,7 @@ export default {
     edgeKey() { this.relayout(); },
     pinKey() { this.relayout(); },
     'prefs.zones'() { this.relayout(); },
-    prefs: { deep: true, handler(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } } },
+    prefs: { deep: true, handler(p) { savePrefs(PREFS_KEY, p); } },
     'store.scan.omada_sync'() { this.loadLinks(); },
     'store.wolPulse'(w) {
       const n = w && this.nodes.find(x => x.d && x.d.mac === w.mac);
@@ -172,17 +169,21 @@ export default {
   async mounted() {
     this.unwatchOnline = this.$watch(() => Object.values(store.devices).map(d => d.id + ':' + d.online).join(','), () => this.onlineChanges());
     for (const d of Object.values(store.devices)) this.prevOnline[d.id] = d.online;
-    await this.loadLinks();
-    this.computeTargets();
-    this.syncNodes(true);                              // disposition calculée avant le premier affichage
-    this.$nextTick(() => this.fit(false));
+    // minuteries et écouteurs posés AVANT l'attente du contrôleur Omada (lente) : quitter la carte pendant le
+    // chargement les retire bien ; sinon ils seraient créés après le démontage et ne s'arrêteraient jamais
     this.timer = setInterval(() => { this.now = Date.now(); }, 30000);
     this.linksTimer = setInterval(() => this.loadLinks(), 60000);
     addEventListener('keydown', this.onKey);
     document.addEventListener('fullscreenchange', this.onFs);
+    await this.loadLinks();
+    if (this.dead) return;
+    this.computeTargets();
+    this.syncNodes(true);                              // disposition calculée avant le premier affichage
+    this.$nextTick(() => this.fit(false));
   },
   beforeUnmount() {
-    cancelAnimationFrame(this.sim.raf);
+    this.dead = true;
+    cancelAnimationFrame(this.sim.raf); cancelAnimationFrame(this.viewRaf);
     clearInterval(this.timer); clearInterval(this.linksTimer);
     this.unwatchOnline?.();
     removeEventListener('keydown', this.onKey);

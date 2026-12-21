@@ -1593,3 +1593,42 @@ Thème	Theme	Design	Tema	Tema
 ☾ Sombre	☾ Dark	☾ Dunkel	☾ Scuro	☾ Oscuro
 Afficher les favoris	Show favourites	Favoriten anzeigen	Mostra i preferiti	Mostrar los favoritos
 Accès rapide aux appareils marqués d'une étoile dans la page Réseau, avec leur état et un bouton de réveil.	Quick access to devices starred on the Network page, with their status and a wake-up button.	Schnellzugriff auf die auf der Netzwerkseite mit einem Stern markierten Geräte, mit Status und Weck-Schaltfläche.	Accesso rapido ai dispositivi contrassegnati con una stella nella pagina Rete, con il loro stato e un pulsante di risveglio.	Acceso rápido a los dispositivos marcados con una estrella en la página Red, con su estado y un botón para despertarlos.
+Administrateurs	Administrators	Administratoren	Amministratori	Administradores
+Aucun canal ne correspond.	No channel matches.	Kein Kanal entspricht.	Nessun canale corrisponde.	Ningún canal coincide.
+Aucun utilisateur ne correspond.	No user matches.	Kein Benutzer entspricht.	Nessun utente corrisponde.	Ningún usuario coincide.
+Avec horaires	With schedule	Mit Zeitplan	Con orari	Con horario
+Avertissements	Warnings	Warnungen	Avvisi	Advertencias
+Canaux	Channels	Kanäle	Canali	Canales
+Connectés	Signed in	Angemeldet	Connessi	Conectados
+Désactivés	Disabled	Deaktiviert	Disattivati	Desactivados
+En erreur	Failing	Fehlerhaft	In errore	Con error
+Erreurs	Errors	Fehler	Errori	Errores
+Lecteurs	Viewers	Betrachter	Lettori	Lectores
+Lignes en mémoire	Lines in memory	Zeilen im Speicher	Righe in memoria	Líneas en memoria
+Opérateurs	Operators	Operatoren	Operatori	Operadores
+Opérationnels	Working	Funktionsfähig	Operativi	Operativos
+Requêtes HTTP	HTTP requests	HTTP-Anfragen	Richieste HTTP	Solicitudes HTTP
+Sans MFA	Without MFA	Ohne MFA	Senza MFA	Sin MFA
+{0} % protégés par la MFA	{0} % protected by MFA	{0} % durch MFA geschützt	{0} % protetti dalla MFA	{0} % protegidos con MFA
+{0} en erreur (4xx, 5xx)	{0} failed (4xx, 5xx)	{0} fehlerhaft (4xx, 5xx)	{0} in errore (4xx, 5xx)	{0} con error (4xx, 5xx)
+{0} session(s) ouverte(s)	{0} open session(s)	{0} offene Sitzung(en)	{0} sessione/i aperta/e	{0} sesión(es) abierta(s)
+{0} sur 5 min	{0} in 5 min	{0} in 5 Min.	{0} in 5 min	{0} en 5 min
+{0} utilisé(s) sur 24 h	{0} used in 24 h	{0} in 24 Std. genutzt	{0} usato/i in 24 h	{0} usado(s) en 24 h
+API Omada indisponible : pas de réponse du contrôleur	Omada API unavailable: no response from the controller	Omada-API nicht verfügbar: keine Antwort vom Controller	API Omada non disponibile: nessuna risposta dal controller	API Omada no disponible: sin respuesta del controlador
+API Omada indisponible : {0}	Omada API unavailable: {0}	Omada-API nicht verfügbar: {0}	API Omada non disponibile: {0}	API Omada no disponible: {0}
+Maintenance « {0} » invalide : {1}	Maintenance “{0}” is invalid: {1}	Wartung „{0}“ ungültig: {1}	Manutenzione «{0}» non valida: {1}	Mantenimiento «{0}» no válido: {1}
+Moteur ARP inactif : état de l'appareil inconnu	ARP engine inactive: device status unknown	ARP-Modul inaktiv: Gerätestatus unbekannt	Motore ARP inattivo: stato del dispositivo sconosciuto	Motor ARP inactivo: estado del dispositivo desconocido
+heure invalide : {0}	invalid time: {0}	ungültige Uhrzeit: {0}	orario non valido: {0}	hora no válida: {0}
+Adresse de diffusion hors du réseau local	Broadcast address outside the local network	Broadcast-Adresse außerhalb des lokalen Netzwerks	Indirizzo di broadcast fuori dalla rete locale	Dirección de difusión fuera de la red local
+Adresse de diffusion invalide (adresse IPv4 attendue, ex. 192.168.1.255)	Invalid broadcast address (IPv4 address expected, e.g. 192.168.1.255)	Ungültige Broadcast-Adresse (IPv4-Adresse erwartet, z. B. 192.168.1.255)	Indirizzo di broadcast non valido (atteso un indirizzo IPv4, es. 192.168.1.255)	Dirección de difusión no válida (se espera una dirección IPv4, p. ej. 192.168.1.255)
+Importé avec une configuration invalide : {0}	Imported with an invalid configuration: {0}	Mit ungültiger Konfiguration importiert: {0}	Importato con una configurazione non valida: {0}	Importado con una configuración no válida: {0}
+L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe	The InfluxDB address has changed: enter its token or password again	Die InfluxDB-Adresse hat sich geändert: Token oder Passwort erneut eingeben	L'indirizzo di InfluxDB è cambiato: inserisci di nuovo il token o la password	La dirección de InfluxDB ha cambiado: vuelve a introducir su token o contraseña
+Le serveur MQTT a changé : saisissez de nouveau son mot de passe	The MQTT server has changed: enter its password again	Der MQTT-Server hat sich geändert: Passwort erneut eingeben	Il server MQTT è cambiato: inserisci di nuovo la password	El servidor MQTT ha cambiado: vuelve a introducir su contraseña
+Ce moniteur vient d'être supprimé.	This monitor has just been deleted.	Dieser Monitor wurde soeben gelöscht.	Questo monitor è appena stato eliminato.	Este monitor acaba de ser eliminado.
+Cet appareil vient d'être supprimé.	This device has just been deleted.	Dieses Gerät wurde soeben gelöscht.	Questo dispositivo è appena stato eliminato.	Este dispositivo acaba de ser eliminado.
+Menu	Menu	Menü	Menu	Menú
+Retour à la liste	Back to the list	Zurück zur Liste	Torna all'elenco	Volver a la lista
+{0} moniteurs de nouveau en ligne	{0} monitors back online	{0} Monitore wieder online	{0} monitor di nuovo online	{0} monitores de nuevo en línea
+{0} moniteurs dégradés	{0} degraded monitors	{0} beeinträchtigte Monitore	{0} monitor degradati	{0} monitores degradados
+{0} moniteurs hors ligne	{0} monitors offline	{0} Monitore offline	{0} monitor offline	{0} monitores fuera de línea
+{0} nouveaux appareils	{0} new devices	{0} neue Geräte	{0} nuovi dispositivi	{0} dispositivos nuevos

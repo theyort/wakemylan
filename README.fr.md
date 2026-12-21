@@ -211,6 +211,8 @@ Conseils de déploiement et signalement d'une faille (en privé, pas dans une *i
 - Interface : Vue 3 sans étape de compilation — `app/static/`.
 - Traductions : `tools/i18n/translations.tsv`, puis
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
+- Tests (instances isolées, aucune donnée réelle) : `sh tests/run_all.sh .venv/bin/python` — logique des
+  moniteurs, sécurité, Omada. Ils sont aussi lancés sur GitHub avant chaque publication de l'image.
 - Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ### Dépendances

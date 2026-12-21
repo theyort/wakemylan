@@ -1,10 +1,35 @@
 import { api, store, ROLES, ago, toast, groupColor } from '../store.js';
+import { t } from '../i18n.js';
+import { UI_COMPONENTS } from '../ui.js';
+
+const ROLE_CLS = { admin: 'info', operator: 'up', viewer: '' };
 
 const EMPTY = () => ({ username: '', password: '', password2: '', role: 'operator', all_devices: true, group_ids: [] });
 
 export default {
-  data: () => ({ users: [], editing: null, f: EMPTY(), error: '', saving: false, ROLES }),
+  components: UI_COMPONENTS,
+  data: () => ({ users: [], editing: null, f: EMPTY(), error: '', saving: false, ROLES, ROLE_CLS, q: '', filter: 'all' }),
   computed: {
+    rows() {
+      const q = this.q.trim().toLowerCase();
+      return this.users.filter(u => (this.filter === 'all' || (this.filter === 'nomfa' ? !u.totp_enabled
+          : this.filter === 'online' ? u.sessions > 0 : u.role === this.filter))
+        && (!q || [u.username, ROLES[u.role]?.label, this.scopeLabel(u)].some(v => v && v.toLowerCase().includes(q))));
+    },
+    tiles() {
+      const a = this.users.length, n = r => this.users.filter(u => u.role === r).length;
+      const mfa = this.users.filter(u => u.totp_enabled).length, on = this.users.filter(u => u.sessions > 0).length;
+      const sess = this.users.reduce((s, u) => s + (u.sessions || 0), 0);
+      return [
+        { k: 'all', label: 'Utilisateurs', n: a, cls: '' },
+        { k: 'admin', label: 'Administrateurs', n: n('admin'), cls: 'info' },
+        { k: 'operator', label: 'Opérateurs', n: n('operator'), cls: 'up' },
+        { k: 'viewer', label: 'Lecteurs', n: n('viewer'), cls: 'muted' },
+        { k: 'online', label: 'Connectés', n: on, cls: on ? 'up' : '', sub: sess ? t('{0} session(s) ouverte(s)', sess) : '' },
+        { k: 'nomfa', label: 'Sans MFA', n: a - mfa, cls: a - mfa ? 'pending' : '', bar: a ? Math.round(100 * mfa / a) : 0,
+          sub: t('{0} % protégés par la MFA', a ? Math.round(100 * mfa / a) : 0) },
+      ];
+    },
     groups() { return Object.values(store.groups).sort((a, b) => a.name.localeCompare(b.name)); },
     isNew() { return this.editing === 'new'; },
     isSelf() { return this.editing && this.editing !== 'new' && this.editing === store.user?.id; },
@@ -17,6 +42,7 @@ export default {
       catch (e) { toast(e.message, 'down'); }
     },
     ago, groupColor,
+    setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
     async load() { this.users = await api('/users'); },
     scopeLabel(u) {
       if (u.role === 'admin' || u.all_devices) return 'Toutes les machines';
@@ -64,19 +90,23 @@ export default {
     },
   },
   template: `
-  <div style="max-width:1000px">
+  <div>
     <div class="page-head"><h1>Utilisateurs</h1>
       <div class="actions"><button class="btn primary" @click="edit(null)">+ Nouvel utilisateur</button></div></div>
 
-    <div class="card" style="margin-bottom:16px">
-      <div class="table-wrap">
+    <kpi-bar v-if="users.length" :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
+    <div class="card list-card" style="margin-bottom:16px">
+      <div class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
+      <div v-if="!rows.length" class="empty">Aucun utilisateur ne correspond.</div>
+      <div v-else class="table-wrap">
         <table>
           <thead><tr><th>Identifiant</th><th>Rôle</th><th>Machines accessibles</th><th>MFA</th><th>Créé</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="u in users" :key="u.id" class="clickable" :class="{ selected: editing === u.id }" @click="edit(u)">
-              <td><b>{{ u.username }}</b> <span v-if="u.id === store.user?.id" class="badge">vous</span>
-                <div class="muted small">{{ u.sessions ? u.sessions + ' session(s) ouverte(s)' : 'aucune session ouverte' }}</div></td>
-              <td><span class="badge" :class="{ admin: 'info', operator: 'up', viewer: '' }[u.role]">{{ ROLES[u.role]?.label }}</span></td>
+            <tr v-for="u in rows" :key="u.id" class="clickable" :class="{ selected: editing === u.id }" @click="edit(u)">
+              <td><div class="user-cell"><span class="u-av" :class="ROLE_CLS[u.role]">{{ u.username.slice(0, 1).toUpperCase() }}<i v-if="u.sessions" class="u-on"></i></span>
+                <div><b>{{ u.username }}</b> <span v-if="u.id === store.user?.id" class="badge">vous</span>
+                <div class="muted small">{{ u.sessions ? t('{0} session(s) ouverte(s)', u.sessions) : 'aucune session ouverte' }}</div></div></div></td>
+              <td><span class="badge" :class="ROLE_CLS[u.role]">{{ ROLES[u.role]?.label }}</span></td>
               <td>
                 <template v-if="u.role === 'admin' || u.all_devices"><span class="muted">Toutes les machines</span></template>
                 <span v-else-if="!u.group_ids.length" style="color:var(--down)">Aucune machine</span>
@@ -141,5 +171,5 @@ export default {
       </div>
     </form>
   </div>`,
-  setup() { return { store }; },
+  setup() { return { store, t }; },
 };

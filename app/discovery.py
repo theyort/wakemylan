@@ -74,6 +74,9 @@ def _default_route_iface() -> str | None:
         return None
 
 
+TOUCH_SECONDS = 30                      # intervalle minimal entre deux écritures de « vu à l'instant »
+
+
 class Discovery:
     def __init__(self):
         self.engine = ArpEngine(self._on_sighting)
@@ -222,8 +225,14 @@ class Discovery:
     async def _upsert(self, mac, ip, ts, is_self=False, source="arp", extra=None):
         """Appareil vu (scan ARP, écoute passive, contrôleur Omada…). extra : colonnes à enregistrer en plus
         (nom d'hôte et fabricant donnés par Omada, à la création seulement ; heure de la vue Omada)."""
-        dev = await db.one("SELECT id, ip, online FROM devices WHERE mac=?", (mac,))
+        dev = await db.one("SELECT id, ip, online, last_seen FROM devices WHERE mac=?", (mac,))
         extra = extra or {}
+        # appareil en ligne, revu à la même adresse il y a moins de TOUCH_SECONDS : rien à écrire (l'écoute
+        # passive l'entend plusieurs fois par minute ; chaque écriture use la carte SD du Pi). La précision
+        # de last_seen reste bien inférieure au délai « hors ligne » (60 s au minimum).
+        if (dev and dev["online"] and ip == dev["ip"] and "omada_seen" not in extra
+                and 0 <= ts - (dev["last_seen"] or 0) < TOUCH_SECONDS):
+            return
         if dev is None:
             did = await db.insert("devices", {
                 "mac": mac, "ip": ip, "vendor": oui.lookup(mac) or extra.get("vendor"),

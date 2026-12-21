@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import random
 import time
 from datetime import datetime
 
@@ -120,9 +121,13 @@ async def run_check(m) -> tuple[bool, float | None, str]:
     if m["type"] == "group":
         return group_result(*await evaluate_group(m))
     limit = float(m["timeout"]) * 2 + 5
+    if m["type"] == "omada":                     # une seule requête au contrôleur, partagée : son propre délai
+        limit = max(limit, omada.REQUEST_TIMEOUT + 10)
     try:
         return await asyncio.wait_for(_run_check(m), limit)
     except asyncio.TimeoutError:
+        if m["type"] == "omada":
+            return None, None, "API Omada indisponible : pas de réponse du contrôleur"
         return False, None, f"Délai dépassé ({int(limit)} s)"
 
 
@@ -149,7 +154,7 @@ async def _run_check(m) -> tuple[bool, float | None, str]:
         return False, None, f"Pas de réponse au ping ({target})"
     if m["type"] == "arp":
         if not discovery.engine.running:
-            return False, None, "Moteur ARP inactif"
+            return None, None, "Moteur ARP inactif : état de l'appareil inconnu"
         r = await discovery.engine.probe(target, timeout=timeout)
         if r and m["device_id"]:
             # l'IP a pu être réattribuée par le DHCP à une autre machine : seule la bonne MAC compte
@@ -218,8 +223,10 @@ class MonitorRunner:
         ev.clear()
 
     async def start(self):
-        for m in await db.all("SELECT id FROM monitors WHERE enabled=1"):
-            self.reload(m["id"])
+        # premières vérifications étalées : sinon tous les moniteurs (même intervalle) restent alignés et
+        # vérifient à la même seconde, à chaque minute (pic de charge, temps de réponse faussés)
+        for m in await db.all("SELECT id, interval FROM monitors WHERE enabled=1"):
+            self.reload(m["id"], delay=0.5 + random.uniform(0, min(max(10, int(m["interval"])), 30)))
 
     async def stop(self):
         for t in self.tasks.values():
@@ -227,28 +234,33 @@ class MonitorRunner:
         await asyncio.gather(*self.tasks.values(), return_exceptions=True)
         self.tasks.clear()
 
-    def reload(self, mid: int):
-        """(Re)lance la boucle d'un moniteur après création / modification."""
+    def reload(self, mid: int, keep_state: bool = False, delay: float = 0.5):
+        """(Re)lance la boucle d'un moniteur après création / modification. keep_state : modification qui
+        ne touche pas à la vérification (nom, intervalle, notifications…) — compteurs d'échecs et de
+        tentatives WoL conservés, pas de nouvelle alerte ni de nouvelle salve de réveils."""
         t = self.tasks.pop(mid, None)
         if t:
             t.cancel()
-        self.state.pop(mid, None)
-        self.tasks[mid] = asyncio.create_task(self._loop(mid), name=f"monitor-{mid}")
+        if not keep_state:
+            self.state.pop(mid, None)
+        self.tasks[mid] = asyncio.create_task(self._loop(mid, delay), name=f"monitor-{mid}")
 
     def remove(self, mid: int):
         t = self.tasks.pop(mid, None)
         if t:
             t.cancel()
         self.state.pop(mid, None)
+        self.locks.pop(mid, None)
+        self.wake_events.pop(mid, None)
 
     def runtime(self, mid: int) -> dict:
         st = self.state.get(mid, {})
         return {"fails": st.get("fails", 0), "wol_attempts": st.get("wol_attempts", 0)}
 
-    async def _loop(self, mid: int):
+    async def _loop(self, mid: int, delay: float = 0.5):
         """Boucle d'un moniteur. Une erreur imprévue (base occupée, bogue…) ne doit jamais l'arrêter :
         elle est journalisée et la surveillance reprend après une courte pause."""
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(delay)
         while True:
             try:
                 if not await self._iteration(mid):
@@ -334,20 +346,33 @@ class MonitorRunner:
     async def _process_locked(self, m, ok, latency, msg, received):
         mid = m["id"]
         now = time.time()
-        st = await self._state(m)
         prev = m["status"]
+        if prev == MAINTENANCE:
+            # fin de maintenance : on compare à l'état d'avant (sinon le retour en ligne d'une machine
+            # tombée avant la maintenance n'est jamais annoncé, et une machine toujours hors ligne
+            # déclenche une nouvelle alerte)
+            r = await db.one("SELECT status FROM heartbeats WHERE monitor_id=? AND status IN (0, 1, 2, 4) "
+                             "ORDER BY ts DESC LIMIT 1", (mid,))
+            prev = r["status"] if r else UNKNOWN
+        if ok is None:
+            await self._unknown(m, prev, msg, now)
+            return
+        st = await self._state({**m, "status": prev})
+        if prev == DOWN and not ok and not st["fails"]:
+            st["fails"] = int(m["retries"])      # déjà hors ligne avant la maintenance : le reste, sans nouvelle alerte
         if ok == "partial":                      # groupe : service partiellement rendu
             status = PARTIAL
             st.update(fails=0, wol_attempts=0, exhausted=False)
         elif ok:
             status = UP
-            if st["fails"] or prev == DOWN:
-                pending = await db.all("SELECT id FROM wol_log WHERE monitor_id=? AND result IS NULL", (mid,))
-                for p in pending:
-                    await db.run("UPDATE wol_log SET result=1, woke_at=? WHERE id=?", (now, p["id"]))
-                    await hub.publish("wol_result", {"id": p["id"], "result": 1, "woke_at": now})
-                if pending:
-                    msg += " — réveillé par WoL"
+            # réveils en attente : réussis (y compris un réveil manuel d'une machine déjà allumée, qui sinon
+            # serait compté « sans effet » à la panne suivante)
+            pending = await db.all("SELECT id FROM wol_log WHERE monitor_id=? AND result IS NULL", (mid,))
+            for p in pending:
+                await db.run("UPDATE wol_log SET result=1, woke_at=? WHERE id=?", (now, p["id"]))
+                await hub.publish("wol_result", {"id": p["id"], "result": 1, "woke_at": now})
+            if pending and (st["fails"] or prev == DOWN):
+                msg += " — réveillé par WoL"
             st.update(fails=0, wol_attempts=0, exhausted=False)
         else:
             # groupe : réévalué à chaque changement d'un membre ; un nouvel échec ne compte qu'une fois
@@ -376,6 +401,17 @@ class MonitorRunner:
             dev = await db.one("SELECT COALESCE(name, hostname, ip) AS label FROM devices WHERE id=?",
                                (m["device_id"],)) if m["device_id"] else None
             influx.monitor(m, status, latency, now, dev["label"] if dev else None)
+
+    async def _unknown(self, m, prev, msg, now):
+        """La source d'information est indisponible (contrôleur Omada injoignable, moteur ARP arrêté) :
+        on ne sait rien de l'appareil. Aucun échec compté, aucune alerte, aucun réveil, pas de mesure
+        enregistrée (la disponibilité n'est pas faussée) : l'état précédent est conservé, avec le message."""
+        mid = m["id"]
+        status = prev if prev in (UP, DOWN, PENDING, PARTIAL) else UNKNOWN
+        if m["last_msg"] != msg:
+            log.warning("Moniteur « %s » : %s", m["name"], msg)
+        await db.update("monitors", mid, {"status": status, "last_check": now, "last_msg": msg})
+        await hub.publish("monitor_state", {"id": mid, "status": status, "msg": msg})
 
     async def _push_watch(self, m):
         """Webhook : rien à interroger, on attend les battements. Sans battement pendant `interval`

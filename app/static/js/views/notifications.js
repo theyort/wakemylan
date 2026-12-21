@@ -1,5 +1,7 @@
 import { api, can, ago, toast } from '../store.js';
+import { t } from '../i18n.js';
 import ScheduleEditor, { scheduleLabel } from '../components/schedule-editor.js';
+import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
 // services classés par catégorie (même ordre dans le choix du service et dans la liste des canaux)
 const CATEGORIES = [
@@ -7,6 +9,10 @@ const CATEGORIES = [
   ['chat', 'Messageries', ['telegram', 'discord', 'whatsapp', 'signal']],
   ['integration', 'Intégrations', ['webhook']],
 ];
+const CAT_ICON = { push: UI_ICONS.bell, chat: UI_ICONS.chat, integration: UI_ICONS.link };
+const catOf = type => (CATEGORIES.find(c => c[2].includes(type)) || CATEGORIES[2])[0];
+// état d'un canal : désactivé, en erreur (dernier envoi échoué) ou opérationnel
+const stateKey = n => (!n.enabled ? 'off' : n.last_error ? 'error' : 'ok');
 const LABELS = { ntfy: 'ntfy', pushover: 'Pushover', gotify: 'Gotify', telegram: 'Telegram', discord: 'Discord',
                  whatsapp: 'WhatsApp', signal: 'Signal', webhook: 'Webhook' };
 const DEFAULTS = {
@@ -24,18 +30,35 @@ const blank = (type = 'ntfy') => ({
   on_monitor: true, on_wol: true, on_new_device: false, schedule: null, secrets_set: {},
 });
 export default {
-  components: { ScheduleEditor },
-  data: () => ({ list: [], f: null, error: '', busy: false, testing: false, CATEGORIES, LABELS }),
+  components: { ...UI_COMPONENTS, ScheduleEditor },
+  data: () => ({ list: [], f: null, error: '', busy: false, testing: false, CATEGORIES, LABELS, q: '', filter: 'all' }),
   created() { this.load(); },
   computed: {
     // canaux regroupés par catégorie de service (catégories vides masquées)
     groups() {
-      return CATEGORIES.map(([key, label, types]) => ({ key, label, items: this.list.filter(n => types.includes(n.type)) }))
+      const q = this.q.trim().toLowerCase();
+      const keep = n => (this.filter === 'all' || (this.filter === 'sched' ? !!n.schedule : stateKey(n) === this.filter))
+        && (!q || [n.name, LABELS[n.type], n.type, n.last_error].some(v => v && v.toLowerCase().includes(q)));
+      return CATEGORIES.map(([key, label, types]) => ({ key, label, items: this.list.filter(n => types.includes(n.type) && keep(n)) }))
         .filter(g => g.items.length);
+    },
+    tiles() {
+      const n = k => this.list.filter(x => stateKey(x) === k).length, a = this.list.length;
+      const sent = this.list.filter(x => x.last_sent && Date.now() / 1000 - x.last_sent < 86400).length;
+      return [
+        { k: 'all', label: 'Canaux', n: a, cls: '', sub: sent ? t('{0} utilisé(s) sur 24 h', sent) : '' },
+        { k: 'ok', label: 'Opérationnels', n: n('ok'), cls: 'up', bar: a ? Math.round(100 * n('ok') / a) : 0 },
+        { k: 'error', label: 'En erreur', n: n('error'), cls: n('error') ? 'down' : '' },
+        { k: 'sched', label: 'Avec horaires', n: this.list.filter(x => x.schedule).length, cls: 'info' },
+        { k: 'off', label: 'Désactivés', n: n('off'), cls: 'muted' },
+      ];
     },
   },
   methods: {
-    ago, can, scheduleLabel,
+    ago, can, scheduleLabel, stateKey,
+    setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
+    icon(n) { return CAT_ICON[catOf(n.type)]; },
+    stCls(n) { return { ok: 'up', error: 'down', off: '' }[stateKey(n)]; },
     // service choisi par l'utilisateur (et non à l'ouverture d'un autre canal) : configuration par défaut
     setType(t) {
       if (this.f.type === t) return;
@@ -87,15 +110,18 @@ export default {
     <div class="page-head"><h1>Notifications</h1>
       <div class="actions" v-if="can('admin')"><button class="btn primary" @click="edit(null)">+ Nouveau canal</button></div></div>
 
+    <kpi-bar v-if="list.length" :tiles="tiles" :active="filter" @pick="setFilter"></kpi-bar>
     <div class="grid" :class="f ? ['two-col', 'notif-split'] : []">
-      <div class="card">
+      <div class="card list-card">
+        <div v-if="list.length" class="toolbar"><input type="search" v-model="q" placeholder="Rechercher…"></div>
+        <div v-if="list.length && !groups.length" class="empty">Aucun canal ne correspond.</div>
         <div v-if="!list.length" class="empty">Aucun canal de notification.<br>
           Ajoutez une application de notification (ntfy, Pushover, Gotify), une messagerie (Telegram, Discord,
           WhatsApp, Signal) ou un webhook pour être prévenu des pannes.</div>
         <div v-for="g in groups" :key="g.key" class="mon-list">
           <div class="notif-cat">{{ g.label }}</div>
-          <div v-for="n in g.items" :key="n.id" class="mon-row" style="grid-template-columns:auto minmax(0,1fr) auto">
-            <span class="dot" :class="!n.enabled ? '' : n.last_error ? 'down' : 'up'"></span>
+          <div v-for="n in g.items" :key="n.id" class="mon-row nrow" :class="{ off: !n.enabled, selected: f && f.id === n.id }">
+            <state-icon sm :path="icon(n)" :cls="stCls(n)"></state-icon>
             <div class="info">
               <div class="t">{{ n.name }} <span class="badge" v-text="LABELS[n.type] || n.type"></span>
                 <span v-if="!n.enabled" class="badge">désactivé</span></div>
@@ -105,7 +131,7 @@ export default {
                 <template v-if="n.last_sent"> · dernier envoi {{ ago(n.last_sent) }}</template></div>
               <div v-if="n.last_error" class="s" style="color:var(--down)">{{ n.last_error }}</div>
             </div>
-            <div v-if="can('admin')" style="display:flex;gap:6px">
+            <div v-if="can('admin')" class="row-acts">
               <button class="btn sm" @click="edit(n)">✎ Modifier</button>
               <button class="btn sm danger" @click="remove(n)">Supprimer</button>
             </div>

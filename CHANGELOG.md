@@ -4,6 +4,54 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.27.0 — 21 décembre 2026
+Audit complet du code (fiabilité, sécurité, interface, exploitation) et corrections.
+
+**Surveillance**
+- Contrôleur Omada injoignable (redémarrage, mise à jour) ou moteur ARP arrêté : les moniteurs gardent leur dernier
+  état avec le message « API Omada indisponible », sans alerte, sans réveil WoL et sans fausser la disponibilité.
+  Une seule requête au contrôleur toutes les 15 s pendant la panne, au lieu d'une par moniteur.
+- Enregistrer un moniteur (renommage, intervalle, notifications) ne remet plus son état à zéro : plus d'alerte en
+  double ni de nouvelle salve de réveils. Seul un changement de la vérification (type, cible, sonde) le fait.
+- Fin de maintenance : l'alerte « de nouveau en ligne » est envoyée pour une machine tombée avant la maintenance ;
+  une machine toujours hors ligne ne déclenche pas de seconde alerte.
+- Une notification réessayée après une coupure n'est plus envoyée si l'état du moniteur a changé entre-temps
+  (plus de « hors ligne » reçu après le « rétabli »).
+- Maintenance illisible : refusée à l'import, ignorée (et signalée) si elle est déjà en base, au lieu d'arrêter la
+  surveillance.
+- Réveil manuel d'une machine déjà allumée : compté comme réussi, et non plus « sans effet » à la panne suivante.
+- Liste des moniteurs bien plus rapide à charger (disponibilité 7 et 30 jours tirée des totaux journaliers) ; les
+  pages Moniteurs et Réseau gardent recherche, tri et sélection quand on change de filtre ou de moniteur.
+- Moins d'écritures sur la carte SD (appareil revu à la même adresse : une écriture toutes les 30 s au plus) ;
+  premières vérifications étalées au démarrage.
+
+**Sécurité**
+- Création du compte initial : refus immédiat une fois l'installation faite, essais limités.
+- Réveil manuel : l'adresse de diffusion doit être une adresse IPv4 du réseau local.
+- Jeton InfluxDB et mot de passe MQTT à ressaisir si le serveur change ; à l'import d'une configuration, un secret
+  en place n'est jamais réutilisé vers un autre serveur (paramètres, canaux de notification, sondes).
+- Mot de passe ou jeton écrit dans l'adresse d'une sonde HTTP : masqué pour les lecteurs et dans l'export « sans
+  secrets », comme le sujet ntfy et l'adresse d'un webhook (repris tels quels au réimport sur la même installation).
+- Codes MFA et codes de secours : un même code envoyé deux fois en même temps n'ouvre qu'une session.
+- Droits d'un compte limité toujours à jour, même modifiés pendant un calcul ; maintenances limitées à ses moniteurs.
+- WebSocket limité au serveur de la page (CSP) ; HSTS en HTTPS.
+
+**Interface**
+- Notifications, Utilisateurs et Journal harmonisés : compteurs cliquables, recherche, pictogrammes d'état,
+  avatars des comptes (rôle, session ouverte).
+- Notifications à l'écran limitées à 5 et regroupées (« 30 nouveaux appareils »).
+- Déconnexion : toutes les données du compte précédent sont effacées de la page.
+- Préférences d'affichage corrompues ignorées au lieu de bloquer une page ; carte vivante sans minuterie oubliée.
+- Fiche d'un appareil ou d'un moniteur supprimé pendant sa consultation : signalée.
+- Accessibilité : menu mobile, liens au clavier dans les tableaux, raccourcis du Journal, notifications annoncées.
+- Mobile : la barre du haut ne s'étire plus sur les pages courtes.
+
+**Exploitation**
+- Tests de l'application lancés sur GitHub avant chaque publication de l'image (`tests/run_all.sh`), contrôle de
+  la version, droits du workflow réduits.
+- Journaux Docker limités à 3 × 10 Mo.
+- Version du schéma enregistrée dans la base : une version plus ancienne du programme refuse de l'ouvrir.
+
 ## 0.26.0 — 21 décembre 2026
 - **Barre d'état sur toutes les pages** : appareils et moniteurs en ligne, pannes (pastille rouge clignotante),
   moniteurs dégradés, en maintenance, appareils non reconnus. Chaque pastille ouvre la page filtrée ; mise à jour

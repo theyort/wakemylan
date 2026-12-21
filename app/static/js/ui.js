@@ -3,9 +3,29 @@ import { store } from './store.js';
 // Briques communes des pages : bandeau de compteurs, bascule d’affichage, en-tête de section repliable,
 // pictogramme à pastille d’état et préférences d’affichage mémorisées dans le navigateur.
 
+// préférences relues avec le type de chaque valeur par défaut : une valeur corrompue (autre version, édition
+// à la main) est ignorée au lieu de faire planter la page à chaque ouverture
+const sameType = (a, b) => (a === null || b === null ? a === b
+  : Array.isArray(a) ? Array.isArray(b) : typeof a === typeof b && !Array.isArray(b));
 export function loadPrefs(key, def) {
-  try { return { ...def, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch (e) { return { ...def }; }
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { /* illisible : valeurs par défaut */ }
+  const out = { ...def };
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [k, v] of Object.entries(saved)) {
+      if (!(k in def) || sameType(def[k], v)) out[k] = v;
+    }
+  }
+  return out;
 }
+/** Fait télécharger un fichier (Blob, ou texte) par le navigateur. */
+export function downloadBlob(data, name, type = 'text/plain') {
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 export function savePrefs(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* navigation privée : non mémorisé */ }
 }
@@ -35,6 +55,9 @@ export const UI_ICONS = {
   repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h16M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
   wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z',
   page: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  chat: 'M4 5h16v11H9l-5 4z',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
 
 // bandeau de compteurs : tiles = [{ k, label, n, cls, style, bar, segs, sub, suffix, title }] ; segs = jauge en
@@ -46,7 +69,7 @@ export const KpiBar = {
   <div class="kpis">
     <button v-for="t in tiles" :key="t.k" type="button" class="kpi" :class="[t.cls, { active: active === t.k }]"
             :style="t.style"
-            :aria-pressed="active === t.k" :title="t.title" @click="$emit('pick', t.k)">
+            :aria-pressed="active ? String(active === t.k) : null" :title="t.title" @click="$emit('pick', t.k)">
       <span class="kpi-label">{{ t.label }}</span>
       <span class="kpi-value">{{ t.n }}<small v-if="t.suffix">{{ t.suffix }}</small></span>
       <span v-if="t.segs" class="kpi-bar segs"><i v-for="(g, i) in t.segs" :key="i" :class="g.cls" :style="{ width: g.w + '%' }"></i></span>

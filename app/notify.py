@@ -76,6 +76,10 @@ TYPES = {
         "secrets": ("header_value",), "required": (), "anchors": ("url", "header_name"),
     },
 }
+# champs qui valent un secret sans en être un pour la saisie (on les montre dans le formulaire) : absents
+# d'un export « sans secrets », repris de la configuration en place à l'import
+# (connaître le sujet ntfy suffit pour lire les alertes ; l'adresse d'un webhook contient souvent son jeton)
+EXPORT_HIDDEN = {"ntfy": ("topic",), "webhook": ("url",)}
 CATEGORIES = {"push": "Applications de notification", "chat": "Messageries",
               "integration": "Intégrations"}
 
@@ -368,17 +372,36 @@ async def _dispatch(event, title, message, priority, monitor_id, link):
     lang = db.setting("notify_lang") or "fr"
     title, message = i18n.tx(title, lang), i18n.tx(message, lang)
     # canaux en parallèle : un service lent ou en panne ne retarde pas les autres
-    await asyncio.gather(*(_send_retry(n, title, message, priority, event, link) for n in targets),
+    await asyncio.gather(*(_send_retry(n, title, message, priority, event, link, monitor_id) for n in targets),
                          return_exceptions=True)
 
 
 RETRY_DELAYS = (30, 120, 600)          # nouvelles tentatives après une panne réseau (≈ 12 min en tout)
 
 
-async def _send_retry(n, title, message, priority, event, link):
+# état d'un moniteur pour lequel une alerte reste vraie : 0 hors ligne, 1 en ligne, 4 partiel
+_STILL_TRUE = {"monitor_down": (0, 4), "monitor_up": (1, 4)}
+
+
+async def _outdated(event, monitor_id) -> bool:
+    """Un nouvel essai d'une alerte « hors ligne » ne doit pas arriver après le « rétabli » (et
+    inversement) : l'alerte n'est réessayée que si l'état du moniteur la justifie encore."""
+    if event not in _STILL_TRUE or monitor_id is None:
+        return False
+    try:
+        row = await db.one("SELECT status FROM monitors WHERE id=?", (monitor_id,))
+    except Exception:
+        return False
+    return not row or row["status"] not in _STILL_TRUE[event]
+
+
+async def _send_retry(n, title, message, priority, event, link, monitor_id=None):
     """Envoi avec nouvelles tentatives : une coupure Internet de quelques minutes survient souvent en
     même temps que les pannes signalées. Une erreur 4xx (configuration refusée) n'est pas réessayée."""
     for attempt in range(len(RETRY_DELAYS) + 1):
+        if attempt and await _outdated(event, monitor_id):
+            log.info("Notification « %s » abandonnée : l'état du moniteur a changé depuis", n["name"])
+            return
         try:
             await send(n["type"], json.loads(n["config"]), title, message, priority, event, link)
             await db.run("UPDATE notifiers SET last_sent=?, last_error=NULL WHERE id=?", (time.time(), n["id"]))

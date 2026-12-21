@@ -337,3 +337,34 @@ class OuiDb:
 
 
 oui = OuiDb()
+
+
+# --------------------------------------------------------------------------
+# Secrets dans une adresse
+# --------------------------------------------------------------------------
+MASK = "•••"
+_SECRET_PARAM = re.compile(r"(?i)(token|key|pass|pwd|secret|auth|sig|signature|code|session|sid|jwt|bearer|credential)")
+
+
+def mask_url(url: str | None) -> str | None:
+    """Adresse affichable sans ses secrets : mot de passe (https://compte:•••@hote) et valeurs des
+    paramètres sensibles (?token=•••). Une adresse sans secret est rendue telle quelle."""
+    if not url or "://" not in url:
+        return url
+    from urllib.parse import parse_qsl, quote, urlsplit, urlunsplit
+    try:
+        u = urlsplit(url)
+    except ValueError:
+        return url
+    netloc = u.netloc
+    if "@" in netloc:
+        user, host = netloc.rsplit("@", 1)
+        netloc = (user.split(":", 1)[0] + ":" + MASK if ":" in user else MASK) + "@" + host
+    query = u.query
+    if query:
+        pairs = parse_qsl(query, keep_blank_values=True)
+        if any(_SECRET_PARAM.search(k) for k, _ in pairs):
+            query = "&".join(f"{quote(k, safe='')}={MASK if _SECRET_PARAM.search(k) and v else quote(v, safe='')}"
+                             for k, v in pairs)
+    return urlunsplit((u.scheme, netloc, u.path, query, u.fragment)) if (netloc, query) != (u.netloc, u.query) else url
+

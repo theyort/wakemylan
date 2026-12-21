@@ -41,7 +41,7 @@ def is_text(s):
         return False
     if re.fullmatch(r"[\w.\-/:#@]+", s) and not re.search(r"[À-ÿ]", s) and not s[:1].isupper():
         return False                                   # identifiant, classe CSS, chemin…
-    if s.startswith(("/", "http", "#", ".", "--")) or re.fullmatch(r"[a-z_]+\.[a-z_.]+", s):
+    if s.startswith(("/", "http", "#", ".", "--", "[")) or re.fullmatch(r"[a-z_]+\.[a-z_.]+", s):
         return False
     if re.fullmatch(r"[Mm][\d.\-][MLHVCSQTAZmlhvcsqtaz0-9.,\s\-]*", s):
         return False                                   # tracé SVG (pictogrammes)

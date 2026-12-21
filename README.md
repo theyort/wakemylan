@@ -217,7 +217,8 @@ Deployment advice and how to report a vulnerability (privately, not in a public 
 - Interface: Vue 3, no build step — `app/static/`.
 - Translations: `tools/i18n/translations.tsv`, then
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
-- Security tests, on an isolated instance: `.venv/bin/python tests/test_security.py`.
+- Tests (isolated instances, no real data): `sh tests/run_all.sh .venv/bin/python` — monitor logic,
+  security, Omada. They also run on GitHub before every image is published.
 - Version history (in French): [CHANGELOG.md](CHANGELOG.md).
 
 The code comments are in French. Issues are welcome in English or French.

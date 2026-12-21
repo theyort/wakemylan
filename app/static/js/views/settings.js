@@ -1,6 +1,6 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
-import { uiPrefs, getTheme, setTheme } from '../ui.js';
+import { uiPrefs, getTheme, setTheme, downloadBlob } from '../ui.js';
 
 // onglets réservés à l’administrateur ; les autres rôles ne voient que les options d’affichage et leur compte
 const TABS = [
@@ -86,10 +86,7 @@ export default {
         const res = await fetch('/api' + path, { credentials: 'same-origin' });
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const name = (res.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'sauvegarde';
-        const url = URL.createObjectURL(await res.blob());
-        const a = Object.assign(document.createElement('a'), { href: url, download: name });
-        document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        downloadBlob(await res.blob(), name);
       } catch (e) { toast('Téléchargement impossible : ' + e.message, 'down'); }
     },
     async importFile(ev) {

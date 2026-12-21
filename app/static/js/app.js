@@ -26,13 +26,13 @@ const routes = [
   { path: '/login', component: Login, meta: { public: true } },
   { path: '/mfa-setup', component: MfaSetupPage, meta: { bare: true } },
   { path: '/', component: Dashboard },
-  { path: '/devices', component: DevicesList },
+  { path: '/devices', component: DevicesList, meta: { keep: 'devices' } },
   { path: '/devices/:id', component: DeviceDetail, props: true },
-  { path: '/monitors', component: MonitorsList },
+  { path: '/monitors', component: MonitorsList, meta: { keep: 'monitors' } },
   // création et édition : panneau à droite de la liste des moniteurs
-  { path: '/monitors/new', component: MonitorsList, props: { isNew: true }, meta: { role: 'operator' } },
+  { path: '/monitors/new', component: MonitorsList, props: { isNew: true }, meta: { role: 'operator', keep: 'monitors' } },
   { path: '/monitors/:id', component: MonitorDetail, props: true },
-  { path: '/monitors/:id/edit', component: MonitorsList, props: true, meta: { role: 'operator' } },
+  { path: '/monitors/:id/edit', component: MonitorsList, props: true, meta: { role: 'operator', keep: 'monitors' } },
   { path: '/groups', component: GroupsList },
   { path: '/groups/new', component: GroupForm, meta: { role: 'admin' } },
   { path: '/groups/:id/edit', component: GroupForm, props: true, meta: { role: 'admin' } },
@@ -117,7 +117,7 @@ const Shell = {
   template: `
   <router-view v-if="isPublic"></router-view>
   <div v-else class="layout" :class="'strip-' + stripPos">
-    <div class="mobile-bar"><button class="btn ghost icon" @click="menu = !menu">☰</button><b>WakeMyLAN</b>
+    <div class="mobile-bar"><button class="btn ghost icon" @click="menu = !menu" aria-label="Menu" title="Menu" :aria-expanded="menu ? 'true' : 'false'">☰</button><b>WakeMyLAN</b>
       <span class="live" :class="{ on: store.wsOnline }" style="margin-left:auto"></span></div>
     <aside class="sidebar" :class="{ open: menu }">
       <div class="brand"><img class="logo" src="/static/img/logo.png" alt=""> WakeMyLAN</div>
@@ -147,11 +147,12 @@ const Shell = {
         </div>
       </div>
     </aside>
-    <main class="main"><status-strip v-if="stripPos === 'top'"></status-strip><router-view :key="$route.fullPath"></router-view>
+    <main class="main"><status-strip v-if="stripPos === 'top'"></status-strip><router-view :key="$route.meta.keep || $route.fullPath"></router-view>
       <status-strip v-if="stripPos === 'bottom'" class="at-bottom"></status-strip></main>
   </div>
-  <div class="toasts">
-    <div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.kind" @click="go(t.link)">{{ t.text }}</div>
+  <div class="toasts" role="status" aria-live="polite">
+    <component :is="t.link ? 'button' : 'div'" v-for="t in store.toasts" :key="t.id" class="toast" :class="t.kind"
+               :type="t.link ? 'button' : null" @click="go(t.link)">{{ t.text }}</component>
   </div>`,
   setup() { return { store, can, ROLES }; },
 };

@@ -64,9 +64,13 @@ class EventHub:
             return
         msg = json.dumps({"type": kind, "data": data})
         # le jeton d'un moniteur Push permet d'envoyer des battements : jamais transmis à un lecteur
+        # (ni un secret écrit dans l'adresse d'une sonde HTTP)
         msg_viewer = msg
-        if kind == "monitor" and isinstance(data, dict) and data.get("push_token"):
-            msg_viewer = json.dumps({"type": kind, "data": {**data, "push_token": None}})
+        if kind == "monitor" and isinstance(data, dict) and (data.get("push_token") or "@" in str(data.get("target"))
+                                                             or "?" in str(data.get("target"))):
+            from .netutil import mask_url
+            msg_viewer = json.dumps({"type": kind, "data": {**data, "push_token": None,
+                                                            "target": mask_url(data.get("target"))}})
         targets = []
         for ws, uid in list(self.clients.items()):
             if user_id is not None and uid != user_id:

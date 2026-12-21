@@ -131,7 +131,8 @@ function translateTag(tag) {
 }
 
 // valeurs saisies par l'utilisateur (noms, notes…) : jamais traduites
-const USER_DATA = /(\.(name|title|hostname|username|notes|description|mac|ip|target|device_name|device_ip|monitor_name|device_label)\b|deviceLabel\(|shortHost\()/;
+// (et les champs purement techniques du journal : chemins, clients, modules — inutile de les passer aux motifs)
+const USER_DATA = /(\.(name|title|hostname|username|notes|description|mac|ip|target|device_name|device_ip|monitor_name|device_label)\b|\.http\.(path|client|user|method)\b|\be\.logger\b|deviceLabel\(|shortHost\()/;
 
 function translateText(chunk, exprs) {
   // chunk : texte où chaque {{ expr }} est remplacé par {n}

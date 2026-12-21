@@ -1,6 +1,6 @@
 // État global, appels API, WebSocket temps réel et utilitaires d'affichage.
 const { reactive } = Vue;
-import { dtf } from './i18n.js';
+import { dtf, t } from './i18n.js';
 
 // ---------------------------------------------------------------- API
 export async function api(path, { method = 'GET', body } = {}) {
@@ -46,7 +46,11 @@ export const store = reactive({
   logs: [],           // journal (administrateurs) : lignes reçues en temps réel
 });
 
-setInterval(() => { store.now = Date.now() / 1000; }, 5000);
+// heure de référence des « il y a … » (à la minute près) : inutile de tout redessiner plus souvent, ni quand
+// l'onglet est caché (mise à jour immédiate au retour)
+const tick = () => { if (!document.hidden) store.now = Date.now() / 1000; };
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', tick);
 
 export async function loadAll() {
   const [devs, mons, dash, groups] = await Promise.all([api('/devices'), api('/monitors'), api('/dashboard'), api('/groups')]);
@@ -58,7 +62,11 @@ export async function loadAll() {
 }
 
 /** Données temps réel propres au compte connecté, effacées à la fin de la session. */
-export function clearPrivate() { store.logs = []; store.events = []; }
+export function clearPrivate() {
+  // tout ce que voyait le compte précédent (un compte au périmètre restreint peut se connecter ensuite)
+  store.logs = []; store.events = []; store.devices = {}; store.monitors = {}; store.groups = {};
+  store.scan = null; store.wolPulse = null; store.toasts = [];
+}
 
 export async function refreshAuth() {
   const st = await api('/auth/state');
@@ -101,10 +109,25 @@ export function refreshMonitors() {
     .finally(() => { monLoad = null; });
 }
 
-export function toast(text, kind = 'info', link = null) {
+const TOAST_MAX = 5, TOAST_MS = 7000;
+const toastTimers = new Map();
+const dropToast = id => { store.toasts = store.toasts.filter(t => t.id !== id); toastTimers.delete(id); };
+
+/** Notification à l’écran. group : { key, many(n), link } — les notifications d’une même rafale (premier
+ *  scan, panne d'un switch…) sont réunies en une seule (« 37 nouveaux appareils »). Au plus TOAST_MAX
+ *  à la fois : les plus anciennes laissent la place. */
+export function toast(text, kind = 'info', link = null, group = null) {
+  const same = group && store.toasts.find(x => x.group === group.key);
+  if (same) {
+    same.n += 1; same.text = group.many(same.n); same.link = group.link ?? same.link;
+    clearTimeout(toastTimers.get(same.id));
+    toastTimers.set(same.id, setTimeout(() => dropToast(same.id), TOAST_MS));
+    return;
+  }
   const id = Math.random();
-  store.toasts.push({ id, text, kind, link });
-  setTimeout(() => { store.toasts = store.toasts.filter(t => t.id !== id); }, 7000);
+  store.toasts.push({ id, text, kind, link, group: group?.key || null, n: 1 });
+  while (store.toasts.length > TOAST_MAX) { clearTimeout(toastTimers.get(store.toasts[0].id)); dropToast(store.toasts[0].id); }
+  toastTimers.set(id, setTimeout(() => dropToast(id), TOAST_MS));
 }
 
 // ---------------------------------------------------------------- WebSocket
@@ -149,7 +172,8 @@ function handle({ type, data }) {
     case 'device': {
       const isNew = !store.devices[data.id];
       store.devices[data.id] = { ...(store.devices[data.id] || {}), ...data };
-      if (isNew) toast(`Nouvel appareil : ${deviceLabel(data)}`, 'info', `/devices/${data.id}`);
+      if (isNew) toast(`Nouvel appareil : ${deviceLabel(data)}`, 'info', `/devices/${data.id}`,
+        { key: 'new-device', many: n => t('{0} nouveaux appareils', n), link: '/devices?filter=new' });
       break;
     }
     case 'device_deleted': delete store.devices[data.id]; break;
@@ -176,7 +200,11 @@ function handle({ type, data }) {
       m.beats = [...(m.beats || []), { ts: data.ts, status: data.status, latency: data.latency, msg: data.msg }].slice(-60);
       if (data.previous !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(data.previous)))) {
         const txt = { 0: 'hors ligne', 1: 'de nouveau en ligne', 4: 'fonctionne partiellement' }[data.status];
-        toast(`${m.name} : ${txt}`, { 0: 'down', 1: 'up', 4: 'partial' }[data.status], `/monitors/${m.id}`);
+        const kind = { 0: 'down', 1: 'up', 4: 'partial' }[data.status];
+        // rafale de pannes (switch, box) ou de retours : une seule notification par sorte
+        toast(`${m.name} : ${txt}`, kind, `/monitors/${m.id}`, {
+          key: 'mon-' + kind, link: data.status === 1 ? '/monitors' : '/monitors?filter=' + (data.status === 0 ? 'down' : 'warn'),
+          many: n => t({ 0: '{0} moniteurs hors ligne', 1: '{0} moniteurs de nouveau en ligne', 4: '{0} moniteurs dégradés' }[data.status], n) });
       }
       break;
     }

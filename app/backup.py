@@ -17,7 +17,8 @@ from pathlib import Path
 from . import __version__
 from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
 from .db import db
-from .notify import TYPES as NOTIFIER_TYPES, clean_schedule
+from .netutil import MASK, mask_url
+from .notify import EXPORT_HIDDEN, TYPES as NOTIFIER_TYPES, clean_config as clean_notifier_config, clean_schedule
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +51,9 @@ async def export_config(include_secrets: bool = False) -> dict:
 
     settings = {k: v for k, v in db.settings.items() if include_secrets or k not in SECRET_SETTINGS}
 
+    def monitor_target(m):
+        return m["target"] if include_secrets else mask_url(m["target"])
+
     def monitor_cfg(m):
         cfg = json.loads(m["config"] or "{}")
         if not include_secrets:
@@ -61,7 +65,7 @@ async def export_config(include_secrets: bool = False) -> dict:
     def notifier_cfg(n):
         cfg = json.loads(n["config"] or "{}")
         if not include_secrets:
-            for k in NOTIFIER_TYPES[n["type"]]["secrets"]:
+            for k in (*NOTIFIER_TYPES[n["type"]]["secrets"], *EXPORT_HIDDEN.get(n["type"], ())):
                 cfg[k] = ""
         return cfg
 
@@ -77,7 +81,7 @@ async def export_config(include_secrets: bool = False) -> dict:
         "notifiers": [{"name": n["name"], "type": n["type"], "config": notifier_cfg(n),
                        **{k: n[k] for k in NOTIFIER_FLAGS},
                        "schedule": json.loads(n["schedule"]) if n["schedule"] else None} for n in notifiers],
-        "monitors": [{"name": m["name"], **{k: m[k] for k in MONITOR_FIELDS},
+        "monitors": [{"name": m["name"], **{k: m[k] for k in MONITOR_FIELDS}, "target": monitor_target(m),
                       "config": monitor_cfg(m),
                       "device_mac": mac_of.get(m["device_id"]),
                       "group": mon_name.get(m["parent_id"]),
@@ -107,7 +111,8 @@ def _validate(data: dict) -> dict:
     """Vérifie toute la sauvegarde AVANT d'écrire quoi que ce soit. Retourne les moniteurs nettoyés
     (par nom). Lève ImportError_ avec un message clair au premier élément invalide."""
     from pydantic import ValidationError
-    from .api import MonitorIn                 # import local : api importe ce module
+    from .api import MaintenanceIn, MonitorIn  # import local : api importe ce module
+    from .maintenance import parse_days
     from .netutil import normalize_mac
 
     def lst(key):
@@ -150,17 +155,27 @@ def _validate(data: dict) -> dict:
             msg = e.errors()[0]["msg"] if isinstance(e, ValidationError) else str(e)
             raise ImportError_(f"Moniteur « {name} » invalide : {msg}")
         monitors[str(name).lower()] = mi
+    maints = {}
     for mt in lst("maintenances"):
-        for k in ("start_ts", "end_ts"):
-            v = mt.get(k)
-            if v is not None and (not isinstance(v, (int, float)) or not 0 <= v <= _MAX_TS):
-                raise ImportError_(f"Maintenance « {mt.get('title')} » : date invalide")
-        if mt.get("kind") not in (None, "once", "daily", "weekly"):
-            raise ImportError_(f"Maintenance « {mt.get('title')} » : type inconnu")
+        title = mt.get("title")
+        if not title:
+            continue
+        # mêmes règles que la saisie : une plage illisible arrêterait la surveillance des moniteurs visés
+        try:
+            mi = MaintenanceIn(title=str(title), description=mt.get("description"),
+                               active=bool(mt.get("active", True)), kind=mt.get("kind") or "once",
+                               start_ts=mt.get("start_ts"), end_ts=mt.get("end_ts"),
+                               weekdays=sorted(parse_days(mt.get("weekdays"))), start_time=mt.get("start_time"),
+                               end_time=mt.get("end_time"), all_monitors=bool(mt.get("all_monitors")),
+                               monitors=[0])           # moniteurs (par nom) : rattachés à l'import
+        except (ValidationError, TypeError, ValueError) as e:
+            msg = e.errors()[0]["msg"] if isinstance(e, ValidationError) else str(e)
+            raise ImportError_(f"Maintenance « {title} » invalide : {msg}")
+        maints[str(title).lower()] = mi
     for p in lst("status_pages"):
         if not isinstance(p.get("monitors") or [], list):
             raise ImportError_(f"Page de statut « {p.get('title')} » invalide")
-    return monitors
+    return {"monitors": monitors, "maintenances": maints}
 
 
 from .netutil import normalize_mac  # noqa: E402
@@ -181,6 +196,14 @@ async def import_config(data: dict) -> dict:
         raise
 
 
+_SECRET_ANCHORS = (
+    (("backup_smb_password",), ("backup_smb_path", "backup_smb_username")),
+    (("omada_client_secret",), ("omada_url", "omada_client_id")),
+    (("influx_token", "influx_password"), ("influx_url", "influx_username")),
+    (("mqtt_password",), ("mqtt_host", "mqtt_port", "mqtt_username")),
+)
+
+
 async def _import(data: dict, checked: dict) -> dict:
     stats = {}
 
@@ -191,6 +214,15 @@ async def _import(data: dict, checked: dict) -> dict:
     # paramètres (les secrets vides ne remplacent pas ceux en place)
     settings = {k: v for k, v in (data.get("settings") or {}).items()
                 if k in DEFAULT_SETTINGS and not (k in SECRET_SETTINGS and not v)}
+    # un secret en place ne suit pas un changement de serveur apporté par le fichier : il est effacé (à
+    # ressaisir) plutôt qu'envoyé à une adresse qu'on n'a pas choisie
+    for secrets_, anchors in _SECRET_ANCHORS:
+        if any(k in settings for k in secrets_) or not any(db.setting(k) for k in secrets_):
+            continue
+        if any(k in settings and str(settings[k]).strip() != str(db.setting(k) or "").strip() for k in anchors):
+            for k in secrets_:
+                settings[k] = ""
+            log.warning("Import : %s changé, %s à ressaisir", "/".join(anchors), "/".join(secrets_))
     if settings:
         await db.save_settings(settings)
         stats["paramètres"] = {"mis à jour": len(settings)}
@@ -245,21 +277,36 @@ async def _import(data: dict, checked: dict) -> dict:
     for n in data.get("notifiers") or []:
         if n.get("type") not in NOTIFIER_TYPES or not n.get("name"):
             continue
-        cfg = dict(n.get("config") or {})
+        spec = NOTIFIER_TYPES[n["type"]]
+        raw = n.get("config") if isinstance(n.get("config"), dict) else {}
+        cfg = {k: str(raw.get(k) or "").strip() for k in spec["defaults"]}
         old = existing.get((n["name"].lower(), n["type"]))
         if old:
+            # champs retirés d'un export sans secrets (sujet ntfy, adresse du webhook) : ceux en place
             prev = json.loads(old["config"] or "{}")
-            for k in NOTIFIER_TYPES[n["type"]]["secrets"]:
-                cfg[k] = cfg.get(k) or prev.get(k, "")
+            for k in EXPORT_HIDDEN.get(n["type"], ()):
+                cfg[k] = cfg[k] or str(prev.get(k, ""))
+            # secrets en place repris seulement si la destination (serveur, compte, adresse) est la même
+            if all(cfg[k] == str(prev.get(k, "")) for k in spec["anchors"]):
+                for k in spec["secrets"]:
+                    cfg[k] = cfg[k] or prev.get(k, "")
+        error = None
+        try:
+            cfg = clean_notifier_config(n["type"], cfg)          # mêmes règles qu'à la saisie
+        except ValueError as e:
+            error = str(e)
         values = {"config": json.dumps(cfg), **{k: int(bool(n.get(k))) for k in NOTIFIER_FLAGS}}
         try:
             values["schedule"] = clean_schedule(n.get("schedule"))
         except ValueError:
             values["schedule"] = None          # plage illisible : 24 h/24 plutôt que plus aucune alerte
-        missing = [k for k in NOTIFIER_TYPES[n["type"]]["required"] if not cfg.get(k)]
+        missing = [k for k in spec["required"] if not cfg.get(k)]
         if missing:
             values["enabled"] = 0
             values["last_error"] = "Importé sans son jeton : ressaisissez-le puis réactivez le canal"
+        elif error:
+            values["enabled"] = 0
+            values["last_error"] = f"Importé avec une configuration invalide : {error}"
         if old:
             await db.update("notifiers", old["id"], values)
             notif_id[n["name"]] = old["id"]
@@ -274,7 +321,7 @@ async def _import(data: dict, checked: dict) -> dict:
     # moniteurs (par nom)
     mon_id = {m["name"].lower(): m["id"] for m in await db.all("SELECT id, name FROM monitors")}
     for m in data.get("monitors") or []:
-        mi = checked.get(str(m.get("name") or "").lower())
+        mi = checked["monitors"].get(str(m.get("name") or "").lower())
         if not mi:
             continue
         # valeurs vérifiées et nettoyées ; un champ absent garde sa valeur (ou la valeur par défaut)
@@ -283,13 +330,24 @@ async def _import(data: dict, checked: dict) -> dict:
         for k in ("enabled", "wol_enabled"):
             if k in values:
                 values[k] = int(values[k])
+        if MASK in (values.get("target") or "") and m["name"].lower() in mon_id:
+            # export sans secrets : adresse masquée (https://compte:•••@…) ; celle en place est gardée si
+            # c'est bien la même une fois masquée
+            prev = await db.one("SELECT target FROM monitors WHERE id=?", (mon_id[m["name"].lower()],))
+            if prev and mask_url(prev["target"]) == values["target"]:
+                values["target"] = prev["target"]
         cfg = dict(mi.config)
         if m["name"].lower() in mon_id and not cfg.get("password"):
-            # export sans secrets : le mot de passe déjà enregistré pour la sonde est conservé
-            prev = await db.one("SELECT config FROM monitors WHERE id=?", (mon_id[m["name"].lower()],))
-            old_pw = json.loads(prev["config"] or "{}").get("password") if prev else None
-            if old_pw:
-                cfg["password"] = old_pw
+            # export sans secrets : le mot de passe déjà enregistré est conservé, mais seulement si la sonde
+            # vise toujours le même serveur avec le même compte (sinon il partirait vers une autre machine)
+            prev = await db.one("SELECT type, target, device_id, config FROM monitors WHERE id=?",
+                                (mon_id[m["name"].lower()],))
+            pc = json.loads(prev["config"] or "{}") if prev else {}
+            same = (prev and prev["type"] == mi.type and (prev["target"] or None) == (mi.target or None)
+                    and prev["device_id"] == dev_id.get((m.get("device_mac") or "").lower())
+                    and pc.get("port") == cfg.get("port") and pc.get("username") == cfg.get("username"))
+            if same and pc.get("password"):
+                cfg["password"] = pc["password"]
         values["config"] = json.dumps(cfg)
         values["device_id"] = dev_id.get((m.get("device_mac") or "").lower())
         if not values.get("target") and not values["device_id"] and m.get("type") not in ("group", "push"):
@@ -318,9 +376,12 @@ async def _import(data: dict, checked: dict) -> dict:
     # maintenances (par titre)
     mt_id = {m["title"].lower(): m["id"] for m in await db.all("SELECT id, title FROM maintenances")}
     for mt in data.get("maintenances") or []:
-        if not mt.get("title"):
+        mi = checked["maintenances"].get(str(mt.get("title") or "").lower())
+        if not mi:
             continue
-        values = {k: mt[k] for k in MAINT_FIELDS if mt.get(k) is not None}
+        values = {"description": mi.description, "active": int(mi.active), "kind": mi.kind, "start_ts": mi.start_ts,
+                  "end_ts": mi.end_ts, "weekdays": ",".join(str(d) for d in mi.weekdays) or None,
+                  "start_time": mi.start_time, "end_time": mi.end_time, "all_monitors": int(mi.all_monitors)}
         if mt["title"].lower() in mt_id:
             xid = mt_id[mt["title"].lower()]
             await db.update("maintenances", xid, values)

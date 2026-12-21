@@ -102,6 +102,11 @@ export const MonitorsList = {
     filter() { this.syncQuery(); },
     type() { this.syncQuery(); },
   },
+  created() {
+    // la page reste montée d’un moniteur à l’autre (recherche, tri et dépliage conservés) : un lien externe
+    // (barre d’état, tableau de bord) qui change le filtre est appliqué ici
+    this.$watch(() => this.$route.query, q => { this.filter = q.filter || 'all'; this.type = q.type || ''; });
+  },
   mounted() { refreshMonitors().catch(() => {}); },
   // modifications non enregistrées : confirmation avant d'ouvrir un autre moniteur ou de quitter la page
   beforeRouteUpdate() { return this.mayLeave(); },
@@ -289,6 +294,7 @@ export const MonitorDetail = {
     st() { return statusOf(this.m); },
     members() { return Object.values(store.monitors).filter(x => x.parent_id === Number(this.id)).sort((a, b) => a.name.localeCompare(b.name)); },
     // courbe de latence : sondes qui mesurent un temps de réponse (Push HTTP : seulement si ?ping= est utilisé)
+    gone() { return !!this.full && Object.keys(store.monitors).length > 0 && !store.monitors[this.id]; },
     showLatency() { return this.m.type !== 'group' && (this.m.type !== 'push' || this.history.some(b => b.latency != null)); },
   },
   watch: {
@@ -298,7 +304,9 @@ export const MonitorDetail = {
     'm.last_check'(v, old) {
       if (!old || !v || !this.m) return;
       const last = this.m.beats?.at(-1);
-      if (last && last.ts === v) this.history = Vue.markRaw([...this.history, Vue.toRaw(last)]);
+      // fenêtre glissante : une fiche laissée ouverte des jours (écran mural) ne grossit pas indéfiniment
+      const since = v - this.hours * 3600;
+      if (last && last.ts === v) this.history = Vue.markRaw([...this.history.filter(b => b.ts >= since), Vue.toRaw(last)]);
     },
   },
   methods: {
@@ -326,6 +334,8 @@ export const MonitorDetail = {
   },
   template: `
   <div v-if="m">
+    <div v-if="gone" class="error-box" style="margin-bottom:14px">Ce moniteur vient d'être supprimé.
+      <router-link to="/monitors" style="color:inherit;font-weight:600">Retour à la liste</router-link></div>
     <div class="page-head">
       <router-link to="/monitors" class="btn ghost icon">←</router-link>
       <h1>{{ m.name }}</h1>

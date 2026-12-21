@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import re
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -15,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
 from . import __version__, backup
-from .api import api, public
+from .api import _is_https, api, public
 from .auth import COOKIE, user_from_token
 from .config import HOST, PORT, STATIC_DIR, TRUSTED_PROXIES
 from .db import db
@@ -96,9 +97,19 @@ app = FastAPI(title="WakeMyLAN", version=__version__, lifespan=lifespan, docs_ur
 # Aucun script écrit dans les pages ('unsafe-inline' interdit) ni ressource externe. Vue compile les
 # modèles dans le navigateur (pas d'étape de construction, modèles traduits au démarrage) : 'unsafe-eval'
 # reste nécessaire pour cela.
+# connect-src : le WebSocket vers le serveur de la page seulement (et non vers n'importe quel hôte).
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
-       "img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; "
+       "img-src 'self' data:; connect-src 'self'{ws}; object-src 'none'; base-uri 'none'; "
        "frame-ancestors 'none'; form-action 'self'")
+_HOST_RE = re.compile(r"[A-Za-z0-9.\-]+(:[0-9]{1,5})?|\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?")
+
+
+def csp_for(request) -> str:
+    """'self' ne couvre pas ws:// et wss:// dans tous les navigateurs (anciens Safari) : on ajoute
+    explicitement l'hôte de la page, et lui seul."""
+    host = (request.headers.get("host") or "").strip()
+    ws = f" ws://{host} wss://{host}" if _HOST_RE.fullmatch(host) else ""
+    return CSP.format(ws=ws)
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
@@ -159,7 +170,9 @@ async def security(request: Request, call_next):
     h["X-Frame-Options"] = "DENY"
     h["Referrer-Policy"] = "no-referrer"
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    h.setdefault("Content-Security-Policy", CSP)
+    h.setdefault("Content-Security-Policy", csp_for(request))
+    if _is_https(request):                         # le navigateur ne revient plus en HTTP clair sur ce nom
+        h.setdefault("Strict-Transport-Security", "max-age=15552000")
     path = request.url.path
     if path.startswith("/api/"):
         h.setdefault("Cache-Control", "no-store")
@@ -261,8 +274,20 @@ def _check_data_dir():
                  f"Docker : depuis le dossier du docker-compose.yml, lancez  sudo chown -R {uid}:{gid} data")
 
 
+def _check_schema():
+    """Base plus récente que le programme (retour à une version précédente) : refus clair, sans y toucher."""
+    from .config import DB_PATH
+    from .db import SCHEMA_VERSION, schema_version_of
+    found = schema_version_of(DB_PATH) if DB_PATH.exists() else 0
+    if found > SCHEMA_VERSION:
+        sys.exit(f"La base {DB_PATH} vient d'une version plus récente de WakeMyLAN (schéma {found}, "
+                 f"cette version gère le schéma {SCHEMA_VERSION}).\n"
+                 f"Réinstallez la version la plus récente, ou restaurez la copie de la base faite avant la mise à jour.")
+
+
 def run():
     _check_data_dir()
+    _check_schema()
     # en-têtes X-Forwarded-* (https, IP du client) acceptés seulement des proxys de confiance
     uvicorn.run(app, host=HOST, port=PORT, log_level="info", proxy_headers=True,
                 forwarded_allow_ips=TRUSTED_PROXIES)
