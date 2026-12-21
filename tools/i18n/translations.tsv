@@ -1476,3 +1476,38 @@ moyen	medium	mittel	medio	medio
 {0} en Wi-Fi	{0} on Wi-Fi	{0} im WLAN	{0} in Wi-Fi	{0} en Wi-Fi
 Les liens Wi-Fi et leur signal viennent du contrôleur Omada ; les autres de « Branché sur ».	Wi-Fi links and their signal come from the Omada controller; the others from “Connected to”.	WLAN-Verbindungen und ihr Signal stammen vom Omada-Controller, die anderen aus „Verbunden mit“.	I collegamenti Wi-Fi e il loro segnale provengono dal controller Omada; gli altri da «Collegato a».	Los enlaces Wi-Fi y su señal vienen del controlador Omada; los demás de «Conectado a».
 La vue vivante de la carte place les appareils toute seule autour de la box, des switchs et des bornes Wi-Fi, et suit les états en direct (onde verte ou rouge à chaque changement, pulsation rouge pour un appareil surveillé en panne). Les liens Wi-Fi viennent du contrôleur Omada : leur couleur et leur épaisseur suivent le signal. Un appareil glissé à la souris y reste épinglé ; « Libérer » le rend à la disposition automatique.	The map's live view lays out the devices by itself around the router, switches and Wi-Fi access points, and follows their states in real time (a green or red wave on every change, a red pulse for a monitored device that is down). Wi-Fi links come from the Omada controller: their colour and thickness follow the signal. A device dragged with the mouse stays pinned there; “Release” hands it back to the automatic layout.	Die Live-Ansicht der Karte ordnet die Geräte selbst um Router, Switches und WLAN-Access-Points an und zeigt ihren Zustand in Echtzeit (grüne oder rote Welle bei jeder Änderung, rotes Pulsieren für ein überwachtes Gerät, das ausgefallen ist). WLAN-Verbindungen stammen vom Omada-Controller: Farbe und Dicke folgen dem Signal. Ein mit der Maus gezogenes Gerät bleibt dort fixiert; „Freigeben“ gibt es an die automatische Anordnung zurück.	La vista dinamica della mappa dispone da sola i dispositivi attorno al router, agli switch e agli access point Wi-Fi e ne segue lo stato in tempo reale (onda verde o rossa a ogni cambiamento, pulsazione rossa per un dispositivo monitorato guasto). I collegamenti Wi-Fi provengono dal controller Omada: colore e spessore seguono il segnale. Un dispositivo trascinato con il mouse resta fissato lì; «Libera» lo restituisce alla disposizione automatica.	La vista dinámica del mapa coloca sola los dispositivos alrededor del router, los switches y los puntos de acceso Wi-Fi, y sigue sus estados en tiempo real (onda verde o roja en cada cambio, pulsación roja para un dispositivo supervisado caído). Los enlaces Wi-Fi vienen del controlador Omada: su color y grosor siguen la señal. Un dispositivo arrastrado con el ratón queda fijado allí; «Liberar» lo devuelve a la disposición automática.
++{0} en 24 h	+{0} in 24 h	+{0} in 24 Std.	+{0} in 24 h	+{0} en 24 h
+Affichage	Display	Anzeige	Visualizzazione	Vista
+Affichage en cartes	Card view	Kartenansicht	Vista a schede	Vista de tarjetas
+Affichage en tableau	Table view	Tabellenansicht	Vista a tabella	Vista de tabla
+Appareils	Devices	Geräte	Dispositivi	Dispositivos
+Client filaire	Wired client	Kabelgebundener Client	Client cablato	Cliente cableado
+Dernière vue	Last seen	Zuletzt gesehen	Ultima rilevazione	Última vez visto
+En Wi-Fi	On Wi-Fi	Im WLAN	In Wi-Fi	En Wi-Fi
+Fabricant inconnu	Unknown vendor	Unbekannter Hersteller	Produttore sconosciuto	Fabricante desconocido
+Non connecté au contrôleur	Not connected to the controller	Nicht mit dem Controller verbunden	Non connesso al controller	No conectado al controlador
+Ordre croissant	Ascending order	Aufsteigend	Ordine crescente	Orden ascendente
+Ordre décroissant	Descending order	Absteigend	Ordine decrescente	Orden descendente
+Par borne ou switch	By access point or switch	Nach Access Point oder Switch	Per access point o switch	Por punto de acceso o switch
+Par découverte	By discovery	Nach Erkennung	Per rilevamento	Por descubrimiento
+Par fabricant	By vendor	Nach Hersteller	Per produttore	Por fabricante
+Par sous-réseau	By subnet	Nach Subnetz	Per sottorete	Por subred
+Par type	By type	Nach Typ	Per tipo	Por tipo
+Regrouper	Group by	Gruppieren	Raggruppa	Agrupar
+Sans adresse IPv4	No IPv4 address	Ohne IPv4-Adresse	Senza indirizzo IPv4	Sin dirección IPv4
+Sans regroupement	No grouping	Keine Gruppierung	Nessun raggruppamento	Sin agrupar
+Sélectionner les nouveaux	Select new devices	Neue auswählen	Seleziona i nuovi	Seleccionar los nuevos
+Sélectionner les nouveaux ({0})	Select new devices ({0})	Neue auswählen ({0})	Seleziona i nuovi ({0})	Seleccionar los nuevos ({0})
+Tout déplier	Expand all	Alle aufklappen	Espandi tutto	Desplegar todo
+Tout replier	Collapse all	Alle einklappen	Comprimi tutto	Plegar todo
+Tri : {0}	Sort: {0}	Sortierung: {0}	Ordina: {0}	Orden: {0}
+Trier par	Sort by	Sortieren nach	Ordina per	Ordenar por
+Wi-Fi	Wi-Fi	WLAN	Wi-Fi	Wi-Fi
+filaire	wired	kabelgebunden	cablato	cableado
+port {0}	port {0}	Port {0}	porta {0}	puerto {0}
+{0} section(s) · {1} appareil(s)	{0} section(s) · {1} device(s)	{0} Abschnitt(e) · {1} Gerät(e)	{0} sezione/i · {1} dispositivo/i	{0} sección(es) · {1} dispositivo(s)
+▦ Cartes	▦ Cards	▦ Karten	▦ Schede	▦ Tarjetas
+☰ Tableau	☰ Table	☰ Tabelle	☰ Tabella	☰ Tabla
+Borne inconnue	Unknown access point	Unbekannter Access Point	Access point sconosciuto	Punto de acceso desconocido
+Réseau filaire	Wired network	Kabelnetzwerk	Rete cablata	Red cableada
+Le bandeau du haut résume le réseau (appareils, en ligne, hors ligne, non reconnus, favoris, en Wi-Fi) ; un clic sur un chiffre filtre la liste. Les appareils s'affichent en cartes ou en tableau, et peuvent être regroupés par sous-réseau, groupe, borne Wi-Fi ou switch (avec Omada), type, fabricant ou découverte ; un clic sur l'en-tête d'une section la replie. Ces choix sont mémorisés dans le navigateur.	The top banner sums up the network (devices, online, offline, unrecognised, favourites, on Wi-Fi); clicking a number filters the list. Devices are shown as cards or as a table, and can be grouped by subnet, group, Wi-Fi access point or switch (with Omada), type, vendor or discovery method; clicking a section header collapses it. These choices are remembered in the browser.	Das Banner oben fasst das Netzwerk zusammen (Geräte, online, offline, nicht erkannt, Favoriten, im WLAN); ein Klick auf eine Zahl filtert die Liste. Die Geräte werden als Karten oder als Tabelle angezeigt und lassen sich nach Subnetz, Gruppe, WLAN-Access-Point oder Switch (mit Omada), Typ, Hersteller oder Erkennung gruppieren; ein Klick auf einen Abschnittskopf klappt ihn ein. Diese Einstellungen werden im Browser gespeichert.	Il banner in alto riassume la rete (dispositivi, online, offline, non riconosciuti, preferiti, in Wi-Fi); un clic su un numero filtra l'elenco. I dispositivi sono mostrati come schede o come tabella e possono essere raggruppati per sottorete, gruppo, access point Wi-Fi o switch (con Omada), tipo, produttore o rilevamento; un clic sull'intestazione di una sezione la comprime. Queste scelte vengono memorizzate nel browser.	El banner superior resume la red (dispositivos, en línea, fuera de línea, no reconocidos, favoritos, en Wi-Fi); un clic en una cifra filtra la lista. Los dispositivos se muestran como tarjetas o como tabla, y pueden agruparse por subred, grupo, punto de acceso Wi-Fi o switch (con Omada), tipo, fabricante o descubrimiento; un clic en el encabezado de una sección la pliega. Estas opciones se recuerdan en el navegador.

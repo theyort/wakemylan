@@ -28,6 +28,10 @@ export default {
       <p>Chaque adresse MAC vue sur le réseau devient un appareil. Un appareil nouveau est signalé par le badge « nouveau »
         jusqu'à ce qu'il soit marqué comme connu. Les téléphones et tablettes utilisent souvent une adresse MAC aléatoire :
         les anciens appareils de ce type peuvent être purgés depuis la vue Réseau.</p>
+      <p>Le bandeau du haut résume le réseau (appareils, en ligne, hors ligne, non reconnus, favoris, en Wi-Fi) ; un
+        clic sur un chiffre filtre la liste. Les appareils s'affichent en cartes ou en tableau, et peuvent être
+        regroupés par sous-réseau, groupe, borne Wi-Fi ou switch (avec Omada), type, fabricant ou découverte ; un clic
+        sur l'en-tête d'une section la replie. Ces choix sont mémorisés dans le navigateur.</p>
       <p>La colonne « Découvert par » indique comment l'appareil a été trouvé : scan ARP, écoute passive du trafic ARP
         ou contrôleur Omada. Quand un contrôleur Omada est réglé (Paramètres → Réseau), ses clients connectés sont
         ajoutés chaque minute, y compris ceux d'autres réseaux ou VLAN que le scan ARP ne voit pas ; le badge

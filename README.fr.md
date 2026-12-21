@@ -27,6 +27,8 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
   contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet. Les clients du contrôleur
   apparaissent aussi dans la page Réseau, y compris ceux d'autres VLAN, avec pour chaque appareil le procédé qui
   l'a découvert (scan ARP, écoute passive, Omada).
+- **Page Réseau** : bandeau de synthèse aux compteurs cliquables, affichage en cartes ou en tableau,
+  appareils regroupés par sous-réseau, groupe, borne Wi-Fi ou switch, type, fabricant ou découverte.
 - **Groupes (services)** : membres obligatoires ou facultatifs, seuils, états *en ligne / partiel /
   en défaut* — par exemple « Internet » = 5 sites web, en défaut seulement si aucun ne répond.
 - **Watchdog Wake-on-LAN** : réveil après N échecs, délai, tentatives, plage horaire, vérification.

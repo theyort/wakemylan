@@ -4,6 +4,18 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.23.0 — 21 décembre 2026
+- **Page Réseau repensée** :
+  - **Bandeau de compteurs cliquables** : appareils (et nouveaux en 24 h), en ligne (pourcentage et jauge), hors ligne,
+    non reconnus, favoris, et en Wi-Fi avec Omada. Un clic filtre la liste, un second clic retire le filtre.
+  - **Affichage en tableau (par défaut) ou en cartes** : icône du type d'appareil avec pastille d'état, adresses,
+    badges et groupes, borne Wi-Fi et barres de signal ou switch et port (Omada), favori, réveil et sélection des
+    nouveaux. Le tableau montre aussi l'icône et la borne sous le nom.
+  - **Regroupement** par sous-réseau, groupe, borne ou switch (Omada), type, fabricant ou découverte. Chaque
+    section indique ses appareils en ligne et se replie d'un clic ; en regroupement par groupe, bouton « Réveiller »
+    pour ses machines hors ligne.
+  - Le mode d'affichage, le regroupement et les sections repliées sont mémorisés dans le navigateur.
+
 ## 0.22.0 — 21 décembre 2026
 - **Carte du réseau : vue vivante** (dernier onglet, après Topologie, Par groupe et Schéma) : carte animée du réseau
   disposée en éventail autour de la box, sans croisement de liens. Chaque switch ou borne reçoit un secteur à la

@@ -23,6 +23,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   from a **TP-Link Omada** controller (Open API), without sending them a single packet. The controller's clients
   also show up on the Network page, including those on other VLANs, and each device shows how it was
   discovered (ARP scan, passive listening, Omada).
+- **Network page**: summary banner with clickable counters, card or table view, devices grouped by subnet,
+  group, Wi-Fi access point or switch, type, vendor or discovery method.
 - **Groups (services)**: required or optional members, thresholds, *online / partial / down* states. For
   example, "Internet" = 5 websites, down only if none of them responds.
 - **Wake-on-LAN watchdog**: wake a machine after N failures, with cooldown, maximum attempts, time window and

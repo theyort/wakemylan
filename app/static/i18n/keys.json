@@ -90,6 +90,9 @@
  "+33698765432, group.…": [
   "notifications.js"
  ],
+ "+{0} en 24 h": [
+  "devices.js"
+ ],
  ", ajoutez une application en mode": [
   "settings.js"
  ],
@@ -260,6 +263,15 @@
  "Adresses IP": [
   "devices.js"
  ],
+ "Affichage": [
+  "devices.js"
+ ],
+ "Affichage en cartes": [
+  "devices.js"
+ ],
+ "Affichage en tableau": [
+  "devices.js"
+ ],
  "Afficher le dernier temps de réponse": [
   "statuspages.js"
  ],
@@ -340,6 +352,9 @@
  ],
  "Appareil parent introuvable": [
   "api.py"
+ ],
+ "Appareils": [
+  "devices.js"
  ],
  "Appareils connus": [
   "settings.js"
@@ -567,6 +582,9 @@
  "Borne Wi-Fi": [
   "diagram.js"
  ],
+ "Borne inconnue": [
+  "devices.js"
+ ],
  "Box / routeur": [
   "diagram.js"
  ],
@@ -741,6 +759,9 @@
  ],
  "Client Secret": [
   "settings.js"
+ ],
+ "Client filaire": [
+  "devices.js"
  ],
  "Client signalé par le contrôleur Omada (aucun paquet envoyé à l'appareil)": [
   "devices.js"
@@ -1065,6 +1086,9 @@
  "Dernière tentative en échec : {0}": [
   "settings.js"
  ],
+ "Dernière vue": [
+  "devices.js"
+ ],
  "Dernières données affichées ci-dessous.": [
   "status.js"
  ],
@@ -1260,6 +1284,9 @@
  "Emplacement de copie des sauvegardes invalide": [
   "api.py"
  ],
+ "En Wi-Fi": [
+  "devices.js"
+ ],
  "En attente": [
   "components.js",
   "monitors.js",
@@ -1431,6 +1458,9 @@
   "devices.js",
   "livemap.js",
   "mqtt.py"
+ ],
+ "Fabricant inconnu": [
+  "devices.js"
  ],
  "Fabricant{0}": [
   "devices.js"
@@ -1992,6 +2022,9 @@
  "Le Wake-on-LAN réveille une machine éteinte par le réseau. Il doit être activé dans le BIOS / UEFI et sur la carte réseau de la machine.": [
   "help.js"
  ],
+ "Le bandeau du haut résume le réseau (appareils, en ligne, hors ligne, non reconnus, favoris, en Wi-Fi) ; un clic sur un chiffre filtre la liste. Les appareils s'affichent en cartes ou en tableau, et peuvent être regroupés par sous-réseau, groupe, borne Wi-Fi ou switch (avec Omada), type, fabricant ou découverte ; un clic sur l'en-tête d'une section la replie. Ces choix sont mémorisés dans le navigateur.": [
+  "help.js"
+ ],
  "Le canal « {0} » fonctionne.": [
   "api.py"
  ],
@@ -2518,6 +2551,9 @@
  "Nom à résoudre": [
   "monitors.js"
  ],
+ "Non connecté au contrôleur": [
+  "devices.js"
+ ],
  "Non connecté au contrôleur Omada": [
   "omada.py"
  ],
@@ -2647,6 +2683,12 @@
  "Ordinateur": [
   "diagram.js"
  ],
+ "Ordre croissant": [
+  "devices.js"
+ ],
+ "Ordre décroissant": [
+  "devices.js"
+ ],
  "Organisation": [
   "settings.js"
  ],
@@ -2762,9 +2804,25 @@
  "Paquet magique envoyé à {0}": [
   "wol.js"
  ],
+ "Par borne ou switch": [
+  "devices.js"
+ ],
+ "Par découverte": [
+  "devices.js"
+ ],
+ "Par fabricant": [
+  "devices.js"
+ ],
  "Par groupe": [
   "dashboard.js",
+  "devices.js",
   "map.js"
+ ],
+ "Par sous-réseau": [
+  "devices.js"
+ ],
+ "Par type": [
+  "devices.js"
  ],
  "Paramètre « {0} » invalide : {1}": [
   "backup.py"
@@ -3105,6 +3163,9 @@
  "Redis répond (authentification requise)": [
   "probes.py"
  ],
+ "Regrouper": [
+  "devices.js"
+ ],
  "Relancer la résolution des noms": [
   "settings.js"
  ],
@@ -3198,6 +3259,9 @@
   "monitors.js",
   "settings.js"
  ],
+ "Réseau filaire": [
+  "devices.js"
+ ],
  "Résolution DNS": [
   "monitors.js",
   "monitors.py"
@@ -3228,6 +3292,7 @@
   "mqtt.py"
  ],
  "Réveiller ({0})": [
+  "devices.js",
   "groups.js"
  ],
  "Réveiller automatiquement la machine quand elle ne répond plus": [
@@ -3319,6 +3384,9 @@
   "maintenances.js",
   "schedule-editor.js"
  ],
+ "Sans adresse IPv4": [
+  "devices.js"
+ ],
  "Sans effet": [
   "devices.js",
   "monitors.js",
@@ -3336,6 +3404,9 @@
  ],
  "Sans identifiant : vérifie que le serveur répond. Avec : connexion et requête (SELECT 1 par défaut).": [
   "monitors.js"
+ ],
+ "Sans regroupement": [
+  "devices.js"
  ],
  "Sans zones": [
   "livemap.js"
@@ -3579,6 +3650,12 @@
  "Sélectionner (pour déplacer plusieurs appareils ensemble)": [
   "map.js"
  ],
+ "Sélectionner les nouveaux": [
+  "devices.js"
+ ],
+ "Sélectionner les nouveaux ({0})": [
+  "devices.js"
+ ],
  "Sélectionner tous les nouveaux appareils affichés": [
   "devices.js"
  ],
@@ -3671,9 +3748,6 @@
  "Toujours": [
   "schedule-editor.js"
  ],
- "Tous": [
-  "devices.js"
- ],
  "Tous les appareils": [
   "settings.js"
  ],
@@ -3710,12 +3784,18 @@
  "Tout décocher": [
   "groups.js"
  ],
+ "Tout déplier": [
+  "devices.js"
+ ],
  "Tout désélectionner": [
   "devices.js",
   "map.js"
  ],
  "Tout effacer": [
   "schedule-editor.js"
+ ],
+ "Tout replier": [
+  "devices.js"
  ],
  "Tout sélectionner": [
   "map.js"
@@ -3746,6 +3826,12 @@
  ],
  "TreeNode": [
   "map.js"
+ ],
+ "Tri : {0}": [
+  "devices.js"
+ ],
+ "Trier par": [
+  "devices.js"
  ],
  "Trois rôles : l'administrateur a tous les droits ; l'opérateur réveille les machines et gère appareils et moniteurs ; le lecteur consulte seulement. Un opérateur ou un lecteur peut être limité à certains groupes de machines. La vérification en deux étapes (MFA) se configure dans les paramètres de chaque compte.": [
   "help.js"
@@ -4057,6 +4143,9 @@
  "WhatsApp": [
   "notifications.js",
   "notify.py"
+ ],
+ "Wi-Fi": [
+  "devices.js"
  ],
  "Wi-Fi Omada": [
   "store.js"
@@ -4411,6 +4500,9 @@
  "faible": [
   "livemap.js"
  ],
+ "filaire": [
+  "devices.js"
+ ],
  "file:{0}?mode=ro": [
   "backup.py"
  ],
@@ -4619,6 +4711,9 @@
  "planifiée": [
   "maintenances.js",
   "status.js"
+ ],
+ "port {0}": [
+  "devices.js"
  ],
  "pour le surveiller et activer le Wake-on-LAN.": [
   "dashboard.js"
@@ -4997,6 +5092,9 @@
  "{0} résultat(s)": [
   "livemap.js"
  ],
+ "{0} section(s) · {1} appareil(s)": [
+  "devices.js"
+ ],
  "{0} supprimé": [
   "monitors.js"
  ],
@@ -5214,6 +5312,9 @@
  "▤ Groupes": [
   "app.js"
  ],
+ "▦ Cartes": [
+  "devices.js"
+ ],
  "▦ Tableau de bord": [
   "app.js"
  ],
@@ -5229,6 +5330,9 @@
  ],
  "◐ Thème": [
   "app.js"
+ ],
+ "☰ Tableau": [
+  "devices.js"
  ],
  "☺ Utilisateurs": [
   "app.js"
