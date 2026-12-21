@@ -1,21 +1,30 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
-import { uiPrefs, getTheme, setTheme, downloadBlob } from '../ui.js';
+import { UI_COMPONENTS, uiPrefs, getTheme, setTheme, downloadBlob } from '../ui.js';
+import { t } from '../i18n.js';
 
 // onglets réservés à l’administrateur ; les autres rôles ne voient que les options d’affichage et leur compte
 const TABS = [
-  { k: 'general', label: 'Général' },
-  { k: 'network', label: 'Réseau' },
-  { k: 'integrations', label: 'Intégrations' },
-  { k: 'security', label: 'Sécurité' },
-  { k: 'backup', label: 'Sauvegarde' },
-  { k: 'display', label: "Options d'affichage" },
-  { k: 'account', label: 'Mon compte' },
+  { k: 'general', label: 'Général', icon: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4' },
+  { k: 'network', label: 'Réseau', icon: 'M9 3h6v4H9zM12 7v5M5 17v-5h14v5M3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z' },
+  { k: 'integrations', label: 'Intégrations', icon: 'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5' },
+  { k: 'security', label: 'Sécurité', icon: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' },
+  { k: 'backup', label: 'Sauvegarde', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
+  { k: 'display', label: "Options d'affichage", icon: 'M3 4h18v12H3zM8 20h8M12 16v4' },
+  { k: 'account', label: 'Mon compte', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 ];
+// pictogrammes des intégrations (tuiles et en-têtes de carte)
+const INT_ICONS = {
+  mqtt: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
+  influx: 'M4 19h16M7 16V9M12 16V5M17 16v-4',
+  syslog: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+  omada: 'M5 12.5a10 10 0 0 1 14 0M8 15.5a5.5 5.5 0 0 1 8 0M12 19h.01',
+};
 const USER_TABS = ['display', 'account'];
 
 export default {
-  data: () => ({ theme: getTheme(), s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+  components: UI_COMPONENTS,
+  data: () => ({ omada: null, theme: getTheme(), s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
                  backups: [], copy: null, copyTesting: false, copyResult: null, withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
@@ -24,15 +33,16 @@ export default {
     // intervalle créé avant le chargement : beforeUnmount le supprime même si l'on quitte la page avant la fin
     this.timer = setInterval(async () => {
       if (document.hidden) return;                // onglet caché : rien à rafraîchir
-      [this.influx, this.mqtt, this.syslog] = await Promise.all([
+      [this.influx, this.mqtt, this.syslog, this.omada] = await Promise.all([
         api('/settings/influx/status').catch(() => this.influx),
         api('/settings/mqtt/status').catch(() => this.mqtt),
-        api('/settings/syslog/status').catch(() => this.syslog)]);
+        api('/settings/syslog/status').catch(() => this.syslog),
+        api('/settings/omada/status').catch(() => this.omada)]);
       this.loadCopy();
     }, 10000);
     try { await this.load(); } catch (e) { this.error = e.message; }
   },
-  mounted() { window.addEventListener('beforeunload', this.onUnload); },
+  mounted() { window.addEventListener('beforeunload', this.onUnload); this.showTab(); this.$watch(() => this.tab, this.showTab); },
   beforeUnmount() { clearInterval(this.timer); window.removeEventListener('beforeunload', this.onUnload); },
   beforeRouteLeave() {
     if (this.dirty && !confirm('Des paramètres ne sont pas enregistrés. Quitter quand même ?')) return false;
@@ -47,19 +57,65 @@ export default {
     },
     // modifications en cours, tous onglets confondus
     dirty() { return !!this.s && JSON.stringify(this.s) !== this.saved; },
+    // informations système en tuiles (onglet Général)
+    sysTiles() {
+      const sc = this.sys?.scan || {}, i = sc.interface;
+      return [
+        { k: 'version', static: true, text: true, label: 'Version', n: this.sys?.version || '—', cls: 'muted',
+          sub: this.sys ? t('démarré depuis {0}', duration(this.sys.uptime)) : '' },
+        { k: 'iface', static: true, text: true, label: 'Interface surveillée', n: i ? i.name : '—', cls: i ? 'up' : 'down',
+          sub: i ? i.ip + ' · ' + i.network : '' },
+        { k: 'gw', static: true, text: true, label: 'Passerelle', n: i?.gateway || '—', cls: 'muted' },
+        { k: 'arp', static: true, text: true, label: 'Écoute ARP', n: sc.listening ? 'active' : 'inactive', cls: sc.listening ? 'up' : 'down',
+          sub: t('{0} paquets reçus', sc.arp_packets ?? 0) },
+        { k: 'scan', static: true, text: true, label: 'Dernier scan', n: sc.last_scan ? ago(sc.last_scan) : '—',
+          cls: sc.error ? 'down' : 'muted', sub: sc.error || '' },
+      ];
+    },
+    intTiles() {
+      return [['mqtt', 'Home Assistant'], ['influx', 'InfluxDB'], ['syslog', 'Syslog / SIEM'], ['omada', 'Contrôleur Omada']].map(([k, label]) => {
+        const st = this.intState(k);
+        return { k, label, n: st.label, text: true, cls: st.cls || 'muted', sub: st.sub, title: k === 'omada' ? 'Onglet Réseau' : '' };
+      });
+    },
     usbMounted() { return (this.copy?.volumes || []).filter(v => v.mounted); },
     usbWaiting() { return (this.copy?.volumes || []).filter(v => !v.mounted); },
   },
   methods: {
     duration, ago, can,
+    // état d'une intégration : libellé, couleur, détail
+    intState(k) {
+      const s = this.s || {};
+      if (k === 'omada') {
+        if (!s.omada_url) return { label: 'non configuré', cls: '', badge: '' };
+        if (!this.omada?.configured) return { label: 'à enregistrer', cls: 'pending', badge: 'pending' };
+        return this.omada.last_error ? { label: 'en erreur', cls: 'down', badge: 'down', sub: this.omada.last_error }
+                                     : { label: 'configuré', cls: 'up', badge: 'up', sub: s.omada_import ? 'clients importés' : '' };
+      }
+      const st = this[k];
+      if (!s[k + '_enabled']) return { label: 'désactivé', cls: '', badge: '' };
+      if (!st?.enabled) return { label: 'à enregistrer', cls: 'pending', badge: 'pending' };
+      if (k === 'mqtt') return st.connected ? { label: 'connecté', cls: 'up', badge: 'up', sub: t('{0} entités publiées', st.entities) }
+                                            : { label: 'déconnecté', cls: 'down', badge: 'down', sub: st.last_error || '' };
+      if (st.last_error) return { label: 'en erreur', cls: 'down', badge: 'down', sub: st.last_error };
+      if (st.last_ok) return { label: 'fonctionne', cls: 'up', badge: 'up', sub: t('dernier envoi {0}', ago(st.last_ok)) };
+      return { label: 'en attente', cls: 'pending', badge: 'pending' };
+    },
+    pickInt(k) {
+      if (k === 'omada') { this.setTab('network'); return; }
+      this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
     pickTheme(k) { setTheme(k); this.theme = k; },
     setTab(k) { this.tabSel = k; window.scrollTo(0, 0); },
+    // menu horizontal (mobile) : l'onglet actif reste visible
+    showTab() { this.$nextTick(() => this.$el.querySelector?.('.set-nav button.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })); },
     onUnload(e) { if (this.dirty) e.preventDefault(); },
     revert() { this.s = JSON.parse(this.saved); this.error = ''; },
     async load() {
       const r = await api('/settings');
       this.s = r.values; this.saved = JSON.stringify(r.values); this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
       this.sys = await api('/system');
+      this.omada = await api('/settings/omada/status').catch(() => null);
       this.backups = (await api('/backup/list')).backups;
       await this.loadCopy();
     },
@@ -194,29 +250,19 @@ export default {
     },
   },
   template: `
-  <div style="max-width:900px" class="form">
+  <div>
     <div class="page-head"><h1>{{ can('admin') ? 'Paramètres' : 'Mon compte' }}</h1></div>
-
- <nav class="tabs">
-      <button v-for="t in visibleTabs" :key="t.k" type="button" :class="{ active: tab === t.k }" @click="setTab(t.k)">{{ t.label }}</button>
+  <div class="set-layout">
+    <nav class="set-nav" aria-label="Sections">
+      <button v-for="t in visibleTabs" :key="t.k" type="button" :class="{ active: tab === t.k }" :aria-current="tab === t.k ? 'page' : null"
+              @click="setTab(t.k)"><svg viewBox="0 0 24 24" class="sec-ic"><path :d="t.icon"></path></svg>{{ t.label }}</button>
     </nav>
+  <div class="set-main form">
 
     <form v-if="s && tab !== 'account' && tab !== 'display'" class="form" @submit.prevent="save">
       <template v-if="tab === 'general'">
-        <fieldset v-if="sys">
-          <legend>Système</legend>
-          <dl class="kv">
-            <dt>Version</dt><dd>{{ sys.version }}</dd>
-            <dt>Service démarré depuis</dt><dd>{{ duration(sys.uptime) }}</dd>
-            <dt>Interface surveillée</dt><dd>{{ sys.scan.interface ? sys.scan.interface.name + ' · ' + sys.scan.interface.ip + ' · ' + sys.scan.interface.network : '—' }}</dd>
-            <dt>Passerelle</dt><dd>{{ sys.scan.interface?.gateway || '—' }}</dd>
-            <dt>Écoute ARP</dt><dd>{{ sys.scan.listening ? 'active' : 'inactive' }} · {{ sys.scan.arp_packets }} paquets reçus</dd>
-            <dt>Dernier scan</dt><dd>{{ ago(sys.scan.last_scan) }}</dd>
-            <dt v-if="sys.scan.error">Erreur</dt><dd v-if="sys.scan.error" style="color:var(--down)">{{ sys.scan.error }}</dd>
-          </dl>
-        </fieldset>
-        <fieldset>
-          <legend>Notifications</legend>
+        <kpi-bar v-if="sys" :tiles="sysTiles"></kpi-bar>
+        <section class="card set-card"><div class="card-head"><h2>Notifications</h2></div><div class="card-pad form">
           <label class="field"><span>Adresse publique de l'interface (facultatif)</span>
             <input type="text" class="mono" v-model="s.public_url" :placeholder="'http://' + (sys?.scan?.interface?.ip || '192.168.1.10') + ':8088'">
             <span class="hint">Sert à mettre un lien cliquable dans les notifications.</span></label>
@@ -225,19 +271,17 @@ export default {
             <span class="hint">Sert aussi aux noms des entités Home Assistant.</span></label>
           <p class="muted small" style="margin:12px 0 0">Les canaux d'envoi (ntfy, Telegram, Discord…) se règlent dans le menu
             <router-link to="/notifications">Notifications</router-link>.</p>
-        </fieldset>
-        <fieldset>
-          <legend>Conservation des données</legend>
+        </div></section>
+        <section class="card set-card"><div class="card-head"><h2>Conservation des données</h2></div><div class="card-pad form">
           <div class="form-grid">
             <label class="field"><span>Historique des moniteurs (jours)</span><input type="number" v-model.number="s.heartbeat_retention_days" min="1" required></label>
             <label class="field"><span>Événements réseau et WoL (jours)</span><input type="number" v-model.number="s.event_retention_days" min="1" required></label>
           </div>
-        </fieldset>
+        </div></section>
       </template>
 
       <template v-else-if="tab === 'network'">
-        <fieldset>
-          <legend>Découverte du réseau</legend>
+        <section class="card set-card"><div class="card-head"><h2>Découverte du réseau</h2></div><div class="card-pad form">
           <div class="form-grid">
             <label class="field"><span>Interface réseau</span>
               <select v-model="s.interface">
@@ -257,9 +301,10 @@ export default {
               <label class="check"><input type="checkbox" v-model="s.resolve_hostnames"> Résoudre les noms d'hôtes (DNS inverse)</label>
               <button type="button" class="btn sm" @click="resolve">Relancer la résolution des noms</button></div>
           </div>
-        </fieldset>
-        <fieldset>
-          <legend>Contrôleur Omada (présence Wi-Fi)</legend>
+        </div></section>
+        <section class="card set-card"><div class="card-head">
+          <state-icon sm :path="INT_ICONS.omada" :cls="intState('omada').cls"></state-icon><h2>Contrôleur Omada (présence Wi-Fi)</h2>
+          <span class="badge" :class="intState('omada').badge">{{ intState('omada').label }}</span></div><div class="card-pad form">
           <div class="form">
             <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un
               appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur : <b>Paramètres globaux → Plateforme
@@ -286,14 +331,18 @@ export default {
               <span v-if="omadaResult" :style="{ color: omadaResult.ok ? 'var(--up)' : 'var(--down)' }">{{ omadaResult.text }}</span>
             </div>
           </div>
-        </fieldset>
+        </div></section>
       </template>
 
       <template v-else-if="tab === 'integrations'">
-        <fieldset>
-          <legend>Home Assistant (MQTT)</legend>
+        <kpi-bar :tiles="intTiles" @pick="pickInt"></kpi-bar>
+        <section class="card set-card" ref="mqtt"><div class="card-head">
+          <state-icon sm :path="INT_ICONS.mqtt" :cls="intState('mqtt').cls"></state-icon><h2>Home Assistant (MQTT)</h2>
+          <span class="badge" :class="intState('mqtt').badge">{{ intState('mqtt').label }}</span>
+          <label class="switch" :title="s.mqtt_enabled ? 'Désactiver' : 'Activer'"><input type="checkbox" v-model="s.mqtt_enabled" aria-label="Publier vers Home Assistant par MQTT (auto-découverte)"><i></i></label></div>
+        <div class="card-pad form">
           <div class="form">
-            <label class="check"><input type="checkbox" v-model="s.mqtt_enabled"> Publier vers Home Assistant par MQTT (auto-découverte)</label>
+            <p class="muted small" style="margin:0">Publier vers Home Assistant par MQTT (auto-découverte).</p>
             <template v-if="s.mqtt_enabled">
               <div class="form-grid">
                 <label class="field"><span>Broker MQTT</span>
@@ -332,11 +381,14 @@ export default {
                 les entités apparaissent alors automatiquement (appareil « WakeMyLAN »). Elles sont nommées dans la langue des notifications.</p>
             </template>
           </div>
-        </fieldset>
-        <fieldset>
-          <legend>Export InfluxDB</legend>
+        </div></section>
+        <section class="card set-card" ref="influx"><div class="card-head">
+          <state-icon sm :path="INT_ICONS.influx" :cls="intState('influx').cls"></state-icon><h2>Export InfluxDB</h2>
+          <span class="badge" :class="intState('influx').badge">{{ intState('influx').label }}</span>
+          <label class="switch" :title="s.influx_enabled ? 'Désactiver' : 'Activer'"><input type="checkbox" v-model="s.influx_enabled" aria-label="Envoyer les métriques vers InfluxDB"><i></i></label></div>
+        <div class="card-pad form">
           <div class="form">
-            <label class="check"><input type="checkbox" v-model="s.influx_enabled"> Envoyer les métriques vers InfluxDB</label>
+            <p class="muted small" style="margin:0">Envoyer les métriques vers InfluxDB.</p>
             <template v-if="s.influx_enabled">
               <div class="chips">
                 <button type="button" class="chip" :class="{ active: s.influx_version === '2' }" @click="s.influx_version = '2'">InfluxDB 2.x / 3.x</button>
@@ -384,11 +436,14 @@ export default {
               </div>
             </template>
           </div>
-        </fieldset>
-        <fieldset>
-          <legend>Syslog / SIEM</legend>
+        </div></section>
+        <section class="card set-card" ref="syslog"><div class="card-head">
+          <state-icon sm :path="INT_ICONS.syslog" :cls="intState('syslog').cls"></state-icon><h2>Syslog / SIEM</h2>
+          <span class="badge" :class="intState('syslog').badge">{{ intState('syslog').label }}</span>
+          <label class="switch" :title="s.syslog_enabled ? 'Désactiver' : 'Activer'"><input type="checkbox" v-model="s.syslog_enabled" aria-label="Envoyer le journal vers un serveur Syslog ou un SIEM"><i></i></label></div>
+        <div class="card-pad form">
           <div class="form">
-            <label class="check"><input type="checkbox" v-model="s.syslog_enabled"> Envoyer le journal vers un serveur Syslog ou un SIEM</label>
+            <p class="muted small" style="margin:0">Envoyer le journal vers un serveur Syslog ou un SIEM.</p>
             <template v-if="s.syslog_enabled">
               <div class="form-grid">
                 <label class="field"><span>Serveur</span><input type="text" v-model.trim="s.syslog_host" placeholder="ex. 192.168.1.20" required></label>
@@ -421,12 +476,11 @@ export default {
                 paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.</p>
             </template>
           </div>
-        </fieldset>
+        </div></section>
       </template>
 
       <template v-else-if="tab === 'security'">
-        <fieldset>
-          <legend>Vérification en deux étapes (MFA)</legend>
+        <section class="card set-card"><div class="card-head"><h2>Vérification en deux étapes (MFA)</h2></div><div class="card-pad form">
           <div class="field"><span>Obligatoire pour</span>
             <div class="chips">
               <button v-for="(r, k) in ROLES" :key="k" type="button" class="chip" :class="{ active: mfaRoles().includes(k) }"
@@ -436,22 +490,17 @@ export default {
           <p class="muted small" style="margin:12px 0 0">Votre propre vérification en deux étapes se règle dans
             <a href="#" @click.prevent="setTab('account')">Mon compte</a>, les comptes dans
             <router-link to="/users">Utilisateurs</router-link>.</p>
-        </fieldset>
-        <fieldset>
-          <legend>Sessions</legend>
+        </div></section>
+        <section class="card set-card"><div class="card-head"><h2>Sessions</h2></div><div class="card-pad form">
           <div class="form-grid">
             <label class="field"><span>Durée des sessions (jours)</span><input type="number" v-model.number="s.session_days" min="1" required>
               <span class="hint">Au-delà, il faut se reconnecter.</span></label>
           </div>
-        </fieldset>
+        </div></section>
       </template>
 
       <template v-else-if="tab === 'backup'">
-    <fieldset>
-      <legend>Sauvegarde</legend>
-      <div class="form">
-        <div>
-          <h3>Configuration (JSON)</h3>
+    <section class="card set-card"><div class="card-head"><svg viewBox="0 0 24 24" class="sec-ic set-ic"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"></path></svg><h2>Configuration (JSON)</h2></div><div class="card-pad form">
           <p class="muted small" style="margin:4px 0 10px">Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification,
             maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.</p>
           <label class="check"><input type="checkbox" v-model="withSecrets"> Inclure les secrets (jetons, mots de passe, adresses de webhook)</label>
@@ -464,9 +513,8 @@ export default {
           <div v-if="importError" class="error-box" style="margin-top:10px">{{ importError }}</div>
           <div v-if="importResult" class="note" style="margin-top:10px">Import terminé :
             <span v-for="(v, k) in importResult" :key="k"> {{ k }} ({{ Object.entries(v).map(([a, b]) => b + ' ' + a).join(', ') }}) ·</span></div>
-        </div>
-        <div>
-          <h3>Base de données</h3>
+    </div></section>
+    <section class="card set-card"><div class="card-head"><svg viewBox="0 0 24 24" class="sec-ic set-ic"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg><h2>Base de données</h2></div><div class="card-pad form">
           <p class="muted small" style="margin:4px 0 10px">Copie complète (historique et comptes compris), restaurable en remplaçant
             <code>data/wakemylan.db</code> service arrêté, en supprimant aussi <code>wakemylan.db-wal</code> et
             <code>wakemylan.db-shm</code> s'ils existent (sinon la base restaurée serait endommagée).
@@ -479,9 +527,8 @@ export default {
           <div style="margin-top:10px"><button type="button" class="btn" @click="download('/backup/database')">⇩ Télécharger la base maintenant</button></div>
           <div v-if="backups.length" class="muted small" style="margin-top:10px">Copies présentes :
             <span v-for="b in backups" :key="b.name" class="mono"> {{ b.name }} ({{ size(b.size) }}) ·</span></div>
-        </div>
-        <div>
-          <h3>Copie automatique hors de la carte SD</h3>
+    </div></section>
+    <section class="card set-card"><div class="card-head"><svg viewBox="0 0 24 24" class="sec-ic set-ic"><path d="M8 8h12v12H8zM4 16V4h12"></path></svg><h2>Copie automatique hors de la carte SD</h2></div><div class="card-pad form">
           <p class="muted small" style="margin:4px 0 10px">Si la carte tombe en panne, les sauvegardes qu'elle contient sont perdues aussi. Chaque
             sauvegarde quotidienne peut être recopiée ailleurs ; les copies manquées (NAS éteint, clé retirée) sont rattrapées automatiquement.</p>
           <div class="chips" style="margin-bottom:12px">
@@ -535,9 +582,7 @@ export default {
             <div v-if="copy.last_ok">Dernière copie réussie : {{ ago(copy.last_ok) }} · {{ copy.files.length }} sauvegarde(s) sur place</div>
             <div v-else-if="!copy.error">Aucune copie effectuée pour l'instant.</div>
           </div>
-        </div>
-      </div>
-    </fieldset>
+    </div></section>
       </template>
 
       <div v-if="error" class="error-box">{{ error }}</div>
@@ -549,8 +594,7 @@ export default {
     </form>
 
     <template v-if="tab === 'display'">
-      <fieldset>
-        <legend>Barre d'état</legend>
+      <section class="card set-card"><div class="card-head"><h2>Barre d'état</h2></div><div class="card-pad form">
         <p class="muted small" style="margin:0 0 12px">Compteurs globaux (appareils et moniteurs en ligne, pannes, maintenances,
           appareils non reconnus) affichés sur toutes les pages, mis à jour en temps réel.</p>
         <label class="check"><input type="checkbox" v-model="uiPrefs.strip"> Afficher la barre d'état</label>
@@ -559,20 +603,18 @@ export default {
             <button type="button" :class="{ active: uiPrefs.stripPos !== 'bottom' }" :disabled="!uiPrefs.strip" @click="uiPrefs.stripPos = 'top'">↑ En haut de la page</button>
             <button type="button" :class="{ active: uiPrefs.stripPos === 'bottom' }" :disabled="!uiPrefs.strip" @click="uiPrefs.stripPos = 'bottom'">↓ En bas de l'écran</button>
           </div></div>
-      </fieldset>
-      <fieldset>
-        <legend>Tableau de bord</legend>
+      </div></section>
+      <section class="card set-card"><div class="card-head"><h2>Tableau de bord</h2></div><div class="card-pad form">
         <label class="check"><input type="checkbox" v-model="uiPrefs.dashFavorites"> Afficher les favoris</label>
         <p class="hint muted small" style="margin:8px 0 0">Accès rapide aux appareils marqués d'une étoile dans la page Réseau, avec leur état
           et un bouton de réveil.</p>
-      </fieldset>
-      <fieldset>
-        <legend>Thème</legend>
+      </div></section>
+      <section class="card set-card"><div class="card-head"><h2>Thème</h2></div><div class="card-pad form">
         <div class="seg" role="group" aria-label="Thème" style="margin-left:0">
           <button v-for="[k, l] in THEMES" :key="k" type="button" :class="{ active: theme === k }" @click="pickTheme(k)">{{ l }}</button>
         </div>
         <p class="hint muted small" style="margin:10px 0 0">« Automatique » suit le réglage clair / sombre de l'appareil.</p>
-      </fieldset>
+      </div></section>
       <p class="note" style="margin:0">Ces options s'appliquent tout de suite et sont enregistrées dans ce navigateur : chaque
         ordinateur ou téléphone garde les siennes.</p>
     </template>
@@ -580,15 +622,13 @@ export default {
     <template v-if="tab === 'account'">
       <p class="note" style="margin:0">Connecté en tant que <b>{{ store.user?.username }}</b> ·
         rôle <b>{{ ROLES[store.user?.role]?.label }}</b> · {{ store.user?.all_devices ? 'toutes les machines' : 'machines de vos groupes uniquement' }}.</p>
-      <fieldset>
-        <legend>Langue</legend>
+      <section class="card set-card"><div class="card-head"><h2>Langue</h2></div><div class="card-pad form">
         <label class="field" style="max-width:320px"><span>Langue de l'interface</span>
           <select :value="lang" @change="changeLang($event.target.value)">
             <option v-for="(name, code) in LANGS" :key="code" :value="code">{{ name }}</option></select>
           <span class="hint">S'applique à votre compte, sur tous vos appareils.</span></label>
-      </fieldset>
-      <fieldset v-if="mfa">
-        <legend>Vérification en deux étapes (MFA)</legend>
+      </div></section>
+      <section class="card set-card" v-if="mfa"><div class="card-head"><h2>Vérification en deux étapes (MFA)</h2></div><div class="card-pad form">
         <div v-if="mfaWizard"><mfa-wizard @done="mfaDone" @cancel="mfaWizard = false"></mfa-wizard></div>
         <div v-else class="form">
           <p style="margin:0">État :
@@ -620,10 +660,9 @@ export default {
             <div class="form-foot"><button type="button" class="btn" @click="mfaAction = null; newCodes = []">J'ai conservé mes codes</button></div>
           </div>
         </div>
-      </fieldset>
+      </div></section>
       <form class="form" @submit.prevent="changePw">
-        <fieldset>
-          <legend>Mot de passe ({{ store.user?.username }})</legend>
+        <section class="card set-card"><div class="card-head"><h2>Mot de passe ({{ store.user?.username }})</h2></div><div class="card-pad form">
           <div class="form-grid">
             <label class="field"><span>Actuel</span><input type="password" v-model="pw.current" autocomplete="current-password" required></label>
             <label class="field"><span>Nouveau</span><input type="password" v-model="pw.new" autocomplete="new-password" minlength="8" required></label>
@@ -631,10 +670,12 @@ export default {
           </div>
           <div v-if="pwError" class="error-box" style="margin-top:12px">{{ pwError }}</div>
           <div class="form-foot" style="margin-top:12px"><button class="btn">Changer le mot de passe</button></div>
-        </fieldset>
+        </div></section>
       </form>
     </template>
+  </div>
+  </div>
   </div>`,
-  setup() { return { store, ROLES, LANGS, TABS, uiPrefs, lang: currentLang(),
+  setup() { return { store, ROLES, LANGS, TABS, INT_ICONS, uiPrefs, lang: currentLang(),
     THEMES: [['auto', '◐ Automatique'], ['light', '☀ Clair'], ['dark', '☾ Sombre']] }; },
 };

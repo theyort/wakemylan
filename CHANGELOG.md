@@ -4,6 +4,19 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.28.0 — 21 décembre 2026
+Fin de l'harmonisation de l'interface : la page Paramètres adopte le style des autres pages.
+- **Menu latéral avec pictogrammes** à la place des onglets. Il reste visible pendant le défilement ; sur mobile, il
+  devient un bandeau horizontal qui se place sur l'onglet ouvert.
+- **Cartes avec en-tête** à la place des blocs encadrés ; la Sauvegarde est découpée en trois cartes (configuration,
+  base de données, copie hors de la carte SD).
+- **Général** : informations système en tuiles (version, interface surveillée, passerelle, écoute ARP, dernier scan).
+- **Intégrations** :
+  - une tuile d'état par service (Home Assistant, InfluxDB, Syslog, Omada) : désactivé, à enregistrer, connecté,
+    fonctionne, en erreur. Un clic mène à la carte du service ;
+  - en-tête de carte avec pictogramme, badge d'état et interrupteur d'activation.
+- Champs numériques de largeur raisonnable.
+
 ## 0.27.1 — 21 décembre 2026
 - **Fiche appareil** harmonisée avec les autres pages :
   - pictogramme du type et étoile des favoris dans l'en-tête ;

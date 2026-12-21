@@ -1026,7 +1026,8 @@
   "store.js"
  ],
  "Contrôleur Omada": [
-  "devices.js"
+  "devices.js",
+  "settings.js"
  ],
  "Contrôleur Omada (présence Wi-Fi)": [
   "settings.js"
@@ -1494,10 +1495,16 @@
  "Envoyer le journal vers un serveur Syslog ou un SIEM": [
   "settings.js"
  ],
+ "Envoyer le journal vers un serveur Syslog ou un SIEM.": [
+  "settings.js"
+ ],
  "Envoyer le paquet magique": [
   "wol.js"
  ],
  "Envoyer les métriques vers InfluxDB": [
+  "settings.js"
+ ],
+ "Envoyer les métriques vers InfluxDB.": [
   "settings.js"
  ],
  "Envoyer un Wake-on-LAN": [
@@ -1782,7 +1789,8 @@
   "monitors.js"
  ],
  "Home Assistant": [
-  "mqtt.py"
+  "mqtt.py",
+  "settings.js"
  ],
  "Home Assistant (MQTT)": [
   "settings.js"
@@ -1956,6 +1964,9 @@
  ],
  "Indiquez une cible (IP / nom d'hôte) ou un appareil": [
   "api.py"
+ ],
+ "InfluxDB": [
+  "settings.js"
  ],
  "InfluxDB 1.x": [
   "settings.js"
@@ -2807,6 +2818,9 @@
  "Omada : {0} client(s) connecté(s)": [
   "devices.js"
  ],
+ "Onglet Réseau": [
+  "settings.js"
+ ],
  "Options d'affichage": [
   "settings.js"
  ],
@@ -3242,6 +3256,9 @@
  "Publier vers Home Assistant par MQTT (auto-découverte)": [
   "settings.js"
  ],
+ "Publier vers Home Assistant par MQTT (auto-découverte).": [
+  "settings.js"
+ ],
  "Purger les MAC aléatoires": [
   "devices.js"
  ],
@@ -3650,6 +3667,9 @@
  "Se déconnecter": [
   "mfa.js"
  ],
+ "Sections": [
+  "settings.js"
+ ],
  "Semaine de travail": [
   "schedule-editor.js"
  ],
@@ -3693,9 +3713,6 @@
  ],
  "Service": [
   "notifications.js"
- ],
- "Service démarré depuis": [
-  "settings.js"
  ],
  "Session expirée": [
   "app.js",
@@ -3832,9 +3849,6 @@
   "diagram.js"
  ],
  "Syslog / SIEM": [
-  "settings.js"
- ],
- "Système": [
   "settings.js"
  ],
  "Sécurité": [
@@ -4527,6 +4541,12 @@
  "chaque {0}": [
   "extra"
  ],
+ "clients importés": [
+  "settings.js"
+ ],
+ "configuré": [
+  "settings.js"
+ ],
  "connecté": [
   "settings.js"
  ],
@@ -4623,9 +4643,13 @@
  "délai dépassé": [
   "probes.py"
  ],
+ "démarré depuis {0}": [
+  "settings.js"
+ ],
  "désactivé": [
   "monitors.js",
-  "notifications.js"
+  "notifications.js",
+  "settings.js"
  ],
  "désactivée": [
   "maintenances.js",
@@ -4637,6 +4661,9 @@
  ],
  "détacher (non placés)": [
   "map.js"
+ ],
+ "en attente": [
+  "settings.js"
  ],
  "en attente du premier battement": [
   "monitors.js",
@@ -4931,6 +4958,9 @@
  ],
  "muted small": [
   "status.js"
+ ],
+ "non configuré": [
+  "settings.js"
  ],
  "non précisé": [
   "devices.js"
@@ -5317,6 +5347,9 @@
   "devices.js",
   "ui.js"
  ],
+ "{0} entités publiées": [
+  "settings.js"
+ ],
  "{0} entités publiées · {1} commande(s) reçue(s)": [
   "settings.js"
  ],
@@ -5381,6 +5414,9 @@
   "devices.js",
   "groups.js"
  ],
+ "{0} paquets reçus": [
+  "settings.js"
+ ],
  "{0} perdu(s)": [
   "settings.js"
  ],
@@ -5424,9 +5460,6 @@
  ],
  "{0} utilisé(s) sur 24 h": [
   "notifications.js"
- ],
- "{0} · {1} paquets reçus": [
-  "settings.js"
  ],
  "{0} échec(s) consécutif(s) · {1} tentative(s) en cours": [
   "monitors.js"
@@ -5520,6 +5553,9 @@
   "notifications.js"
  ],
  "Événements réseau et WoL (jours)": [
+  "settings.js"
+ ],
+ "à enregistrer": [
   "settings.js"
  ],
  "à l'heure": [

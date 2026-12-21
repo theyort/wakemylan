@@ -1651,3 +1651,17 @@ non surveillé	not monitored	nicht überwacht	non monitorato	no supervisado
 tous en ligne	all online	alle online	tutti online	todos en línea
 connecté {0}	connected {0}	verbunden {0}	connesso {0}	conectado {0}
 Aucun événement enregistré.	No event recorded.	Kein Ereignis aufgezeichnet.	Nessun evento registrato.	Ningún evento registrado.
+Envoyer le journal vers un serveur Syslog ou un SIEM.	Send the log to a Syslog server or a SIEM.	Das Protokoll an einen Syslog-Server oder ein SIEM senden.	Inviare il registro a un server Syslog o a un SIEM.	Enviar el registro a un servidor Syslog o a un SIEM.
+Envoyer les métriques vers InfluxDB.	Send metrics to InfluxDB.	Metriken an InfluxDB senden.	Inviare le metriche a InfluxDB.	Enviar las métricas a InfluxDB.
+InfluxDB	InfluxDB	InfluxDB	InfluxDB	InfluxDB
+Onglet Réseau	Network tab	Registerkarte Netzwerk	Scheda Rete	Pestaña Red
+Publier vers Home Assistant par MQTT (auto-découverte).	Publish to Home Assistant over MQTT (auto-discovery).	Per MQTT an Home Assistant veröffentlichen (Auto-Discovery).	Pubblicare su Home Assistant tramite MQTT (rilevamento automatico).	Publicar en Home Assistant por MQTT (descubrimiento automático).
+Sections	Sections	Bereiche	Sezioni	Secciones
+clients importés	clients imported	Clients importiert	client importati	clientes importados
+configuré	configured	konfiguriert	configurato	configurado
+démarré depuis {0}	running for {0}	läuft seit {0}	avviato da {0}	iniciado hace {0}
+en attente	waiting	wartend	in attesa	en espera
+non configuré	not configured	nicht konfiguriert	non configurato	no configurado
+{0} entités publiées	{0} entities published	{0} Entitäten veröffentlicht	{0} entità pubblicate	{0} entidades publicadas
+{0} paquets reçus	{0} packets received	{0} Pakete empfangen	{0} pacchetti ricevuti	{0} paquetes recibidos
+à enregistrer	not saved yet	noch nicht gespeichert	da salvare	por guardar
