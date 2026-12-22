@@ -140,7 +140,7 @@ export default {
                 <button v-if="n" class="toggle" @click.prevent.stop="toggle(m.id)" :title="prefs.closed[m.id] ? 'Déplier' : 'Replier'">{{ prefs.closed[m.id] ? '+' : '−' }}</button>
                 <span v-else-if="depth" class="muted">↳</span>
                 {{ m.name }} <span v-if="m.wol_enabled" class="badge info" title="Watchdog Wake-on-LAN actif">WoL</span></div>
-              <div class="s"><span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span> {{ statusOf(m).label }} · {{ ms(m.last_latency) }} · {{ m.last_msg || '' }}</div>
+              <div class="s"><span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span> {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template><template v-if="m.last_msg"> · {{ m.last_msg }}</template></div>
             </div>
             <beats :beats="m.beats" :max="30"></beats>
             <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>

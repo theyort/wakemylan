@@ -1051,7 +1051,7 @@ Disponibilité	Availability	Verfügbarkeit	Disponibilità	Disponibilidad
 Délai depuis le battement précédent	Time since the previous heartbeat	Zeit seit dem vorherigen Heartbeat	Tempo dal battito precedente	Tiempo desde el latido anterior
 Délai maximal	Maximum delay	Maximale Verzögerung	Ritardo massimo	Retraso máximo
 En ligne {0}	Online {0}	Online {0}	Online {0}	En línea {0}
-Hors ligne {0} · {1} coupure(s)	Offline {0} · {1} outage(s)	Offline {0} · {1} Ausfall/Ausfälle	Offline {0} · {1} interruzione/i	Desconectado {0} · {1} corte(s)
+{0} {1} · {2} coupure(s)	{0} {1} · {2} outage(s)	{0} {1} · {2} Ausfall/Ausfälle	{0} {1} · {2} interruzione/i	{0} {1} · {2} corte(s)
 Maintenance {0}	Maintenance {0}	Wartung {0}	Manutenzione {0}	Mantenimiento {0}
 Partiel {0}	Partial {0}	Teilweise {0}	Parziale {0}	Parcial {0}
 Pas de données	No data	Keine Daten	Nessun dato	Sin datos
@@ -1738,3 +1738,20 @@ unbound, kea-dhcp4, gw:WAN_DHCP	unbound, kea-dhcp4, gw:WAN_DHCP	unbound, kea-dhc
 {0} (absent du pare-feu)	{0} (not on the firewall)	{0} (nicht auf der Firewall)	{0} (assente dal firewall)	{0} (no está en el cortafuegos)
 État lu sur le pare-feu par son API (Status → Services, System → Gateways) : service arrêté ou passerelle hors ligne. Pare-feu à régler dans Paramètres → Intégrations.	State read from the firewall through its API (Status → Services, System → Gateways): stopped service or offline gateway. Firewall to set up in Settings → Integrations.	Zustand über die API der Firewall gelesen (Status → Services, System → Gateways): gestoppter Dienst oder Gateway offline. Firewall unter Einstellungen → Integrationen einrichten.	Stato letto sul firewall tramite la sua API (Status → Services, System → Gateways): servizio arrestato o gateway offline. Firewall da configurare in Impostazioni → Integrazioni.	Estado leído en el cortafuegos mediante su API (Status → Services, System → Gateways): servicio detenido o puerta de enlace fuera de línea. Cortafuegos a configurar en Ajustes → Integraciones.
 passerelle	gateway	Gateway	gateway	puerta de enlace
+Arrêté	Stopped	Gestoppt	Arrestato	Detenido
+En marche	Running	Läuft	In esecuzione	En ejecución
+Connecté	Connected	Verbunden	Connesso	Conectado
+Connexion	Connection	Verbindung	Connessione	Conexión
+État du service	Service status	Dienststatus	Stato del servizio	Estado del servicio
+Dernier battement	Last heartbeat	Letzter Heartbeat	Ultimo battito	Último latido
+délai maximal : {0}	maximum delay: {0}	maximale Verzögerung: {0}	ritardo massimo: {0}	retraso máximo: {0}
+depuis {0}	for {0}	seit {0}	da {0}	desde hace {0}
+depuis au moins {0}	for at least {0}	seit mindestens {0}	da almeno {0}	desde hace al menos {0}
+plus de {0}	more than {0}	mehr als {0}	più di {0}	más de {0}
+Durée	Duration	Dauer	Durata	Duración
+Changements d’état	Status changes	Statusänderungen	Cambi di stato	Cambios de estado
+Aucun changement d’état sur la période.	No status change over the period.	Keine Statusänderung im Zeitraum.	Nessun cambio di stato nel periodo.	Ningún cambio de estado en el periodo.
+avant la période	before the period	vor dem Zeitraum	prima del periodo	antes del periodo
+Tout afficher ({0})	Show all ({0})	Alle anzeigen ({0})	Mostra tutto ({0})	Mostrar todo ({0})
+Latence de la passerelle	Gateway latency	Gateway-Latenz	Latenza del gateway	Latencia de la puerta de enlace
+Mesurée par le pare-feu, pas depuis WakeMyLAN.	Measured by the firewall, not from WakeMyLAN.	Von der Firewall gemessen, nicht von WakeMyLAN aus.	Misurata dal firewall, non da WakeMyLAN.	Medida por el cortafuegos, no desde WakeMyLAN.

@@ -1,4 +1,5 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, stateWords } from '../store.js';
+import { gapLimit } from '../components.js';
 import { t } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
 
@@ -187,7 +188,7 @@ export const MonitorsList = {
                   <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
                   <span v-if="m.wol_enabled" class="badge info">WoL</span>
                   <span v-if="!m.enabled" class="badge">en pause</span></div>
-                <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }} · {{ ms(m.last_latency) }}</div>
+                <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template></div>
               </div>
               <beats :beats="m.beats" :max="editing ? 8 : 40"></beats>
               <span class="pct" :class="pctCls(m)" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
@@ -297,7 +298,6 @@ export const MonitorDetail = {
     m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
     st() { return statusOf(this.m); },
     members() { return Object.values(store.monitors).filter(x => x.parent_id === Number(this.id)).sort((a, b) => a.name.localeCompare(b.name)); },
-    // courbe de latence : sondes qui mesurent un temps de réponse (Push HTTP : seulement si ?ping= est utilisé)
     gone() { return !!this.full && Object.keys(store.monitors).length > 0 && !store.monitors[this.id]; },
     tiles() {
       const m = this.m, wl = this.full?.wol_log || [];
@@ -308,10 +308,13 @@ export const MonitorDetail = {
         const on = this.members.filter(x => x.enabled && [1, 2, 4].includes(x.status)).length;
         tiles.push({ k: 'members', label: 'Membres', n: this.members.length, cls: on < this.members.length ? 'pending' : 'up',
                      sub: t('{0} en ligne', on), title: 'Voir les membres' });
-      } else {
-        tiles.push({ k: 'lat', static: true, label: 'Réponse actuelle', n: ms(m.last_latency), cls: 'muted',
-                     sub: t('moyenne 24 h : {0}', ms(m.avg_latency_24h)) });
-      }
+      } else if (this.showLatency) {
+        tiles.push({ k: 'lat', static: true, label: isGateway(m) ? 'Latence de la passerelle' : 'Réponse actuelle', n: ms(m.last_latency),
+                     cls: 'muted', sub: t('moyenne 24 h : {0}', ms(m.avg_latency_24h)) });
+      } else if (m.type === 'push') {
+        tiles.push({ k: 'beat', static: true, text: true, label: 'Dernier battement', n: ago(m.last_push), cls: 'muted',
+                     sub: t('délai maximal : {0}', duration(m.interval)), title: m.last_push ? dateTime(m.last_push) : '' });
+      } else tiles.push(this.stateTile);
       tiles.push(up('24', 'Disponibilité 24 h', m.uptime_24h), up('168', 'Disponibilité 7 j', m.uptime_7d),
                  up('720', 'Disponibilité 30 j', m.uptime_30d));
       tiles.push({ k: 'check', static: true, text: true, label: 'Dernière vérification', n: m.last_check ? ago(m.last_check) : '—',
@@ -322,7 +325,25 @@ export const MonitorDetail = {
       }
       return tiles;
     },
-    showLatency() { return this.m.type !== 'group' && (this.m.type !== 'push' || this.history.some(b => b.latency != null)); },
+    // courbe en ms : seulement si le moniteur mesure un temps, sinon l’état et ses changements
+    showLatency() { return hasLatency(this.m) || (this.m.type === 'push' && this.history.some(b => b.latency != null)); },
+    words() { return stateWords(this.m); },
+    // moniteur sans temps de réponse : état actuel et depuis quand
+    stateTile() {
+      const m = this.m, w = this.words, since = this.full?.state_since, last = m.beats?.at(-1)?.ts;
+      const tile = { k: 'state', static: true, text: true, label: w.title, cls: 'muted', n: statusOf(m).label };
+      if (!m.enabled || m.status == null || m.status === -1) return tile;
+      if (m.status === 1) tile.n = w.up;
+      if (m.status === 0) tile.n = w.down;
+      tile.cls = { 0: 'down', 1: 'up', 2: 'pending', 4: 'pending' }[m.status] || 'muted';
+      // source muette (pare-feu ou contrôleur injoignable) : l’état affiché est le dernier connu
+      if (last && store.now - last > gapLimit(m.interval)) return { ...tile, cls: 'pending', sub: t('dernière lecture {0}', ago(last)) };
+      if (since) {
+        tile.sub = t(this.full.state_since_min ? 'depuis au moins {0}' : 'depuis {0}', duration(Math.max(0, store.now - since)));
+        tile.title = dateTime(since);
+      }
+      return tile;
+    },
   },
   watch: {
     id: { immediate: true, handler() { this.load(); } },
@@ -330,14 +351,19 @@ export const MonitorDetail = {
     'm.last_push'(v, old) { if (v && old && this.m.type === 'push') this.loadGaps(); },
     'm.last_check'(v, old) {
       if (!old || !v || !this.m) return;
-      const last = this.m.beats?.at(-1);
+      const last = this.m.beats?.at(-1), prev = this.m.beats?.at(-2);
+      // changement d’état en direct : la durée affichée repart de cette vérification
+      const kind = s => [1, 2, 4].includes(s) ? 1 : s;
+      if (this.full && last && last.ts === v && (!prev || kind(prev.status) !== kind(last.status))) {
+        Object.assign(this.full, { state_since: v, state_since_min: false });
+      }
       // fenêtre glissante : une fiche laissée ouverte des jours (écran mural) ne grossit pas indéfiniment
       const since = v - this.hours * 3600;
       if (last && last.ts === v) this.history = Vue.markRaw([...this.history.filter(b => b.ts >= since), Vue.toRaw(last)]);
     },
   },
   methods: {
-    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule,
+    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule, isGateway,
     pick(k) {
       if (/^\d+$/.test(k)) this.hours = Number(k);
       else this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -386,7 +412,7 @@ export const MonitorDetail = {
       <span>{{ MONITOR_LABELS[m.type] || m.type }}</span>
       <router-link v-if="m.device_id" :to="'/devices/' + m.device_id" style="color:var(--accent)">{{ m.device_name || m.device_ip }} ({{ monitorTarget(m) }})</router-link>
       <a v-else-if="m.type === 'http'" :href="m.target" target="_blank" rel="noopener" class="mono" style="color:var(--accent)">{{ m.target }}</a>
-      <span v-else :class="{ mono: m.type !== 'group' }">{{ monitorTarget(m) }}</span>
+      <span v-else :class="{ mono: m.type !== 'group' }">{{ monitorTarget(m).replace(/^OPNsense · /, '') }}</span>
       <span v-if="m.parent_id && store.monitors[m.parent_id]">groupe
         <router-link :to="'/monitors/' + m.parent_id" style="color:var(--accent)">{{ store.monitors[m.parent_id].name }}</router-link></span>
       <span v-if="!m.enabled" class="badge">en pause</span></p>
@@ -406,7 +432,7 @@ export const MonitorDetail = {
         </div></div>
       <div class="card-pad">
         <h3 class="sub-title">Disponibilité</h3>
-        <state-timeline :beats="history" :hours="hours" :interval="m.interval"></state-timeline>
+        <state-timeline :beats="history" :hours="hours" :interval="m.interval" :words="words"></state-timeline>
         <template v-if="m.type === 'push'">
           <h3 class="sub-title">Régularité des battements</h3>
           <p class="muted small" style="margin:-4px 0 8px">Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la
@@ -414,8 +440,13 @@ export const MonitorDetail = {
           <beat-gaps :data="gaps"></beat-gaps>
         </template>
         <template v-if="showLatency">
-          <h3 class="sub-title">Temps de réponse</h3>
+          <h3 class="sub-title">{{ isGateway(m) ? 'Latence de la passerelle' : 'Temps de réponse' }}</h3>
+          <p v-if="isGateway(m)" class="muted small" style="margin:-4px 0 8px">Mesurée par le pare-feu, pas depuis WakeMyLAN.</p>
           <latency-chart :beats="history" :hours="hours"></latency-chart>
+        </template>
+        <template v-else-if="m.type !== 'push'">
+          <h3 class="sub-title">Changements d’état</h3>
+          <state-log :beats="history" :hours="hours" :interval="m.interval" :words="words"></state-log>
         </template>
       </div>
     </div>

@@ -469,6 +469,9 @@
  "Arrêter la surveillance (historique et réglages conservés)": [
   "monitors.js"
  ],
+ "Arrêté": [
+  "store.js"
+ ],
  "Associé": [
   "omada.py"
  ],
@@ -510,6 +513,9 @@
  ],
  "Aucun canal ne correspond.": [
   "notifications.js"
+ ],
+ "Aucun changement d’état sur la période.": [
+  "components.js"
  ],
  "Aucun enregistrement {0} pour {1}": [
   "checks.py"
@@ -824,6 +830,9 @@
  "Changement d'adresse IP": [
   "store.js"
  ],
+ "Changements d’état": [
+  "monitors.js"
+ ],
  "Changer de téléphone": [
   "settings.js"
  ],
@@ -1025,6 +1034,9 @@
   "settings.js",
   "users.js"
  ],
+ "Connecté": [
+  "store.js"
+ ],
  "Connecté (MongoDB {0})": [
   "probes.py"
  ],
@@ -1048,6 +1060,9 @@
  ],
  "Connectés": [
   "users.js"
+ ],
+ "Connexion": [
+  "store.js"
  ],
  "Connexion MQTT impossible : {0}": [
   "api.py"
@@ -1230,6 +1245,9 @@
   "maintenances.js",
   "monitors.js"
  ],
+ "Dernier battement": [
+  "monitors.js"
+ ],
  "Dernier scan": [
   "settings.js"
  ],
@@ -1329,6 +1347,9 @@
  "Droits insuffisants pour cette action": [
   "access.py"
  ],
+ "Durée": [
+  "components.js"
+ ],
  "Durée d'observation": [
   "statuspages.js"
  ],
@@ -1336,6 +1357,7 @@
   "settings.js"
  ],
  "Début": [
+  "components.js",
   "maintenances.js"
  ],
  "Décalage maximal (ms)": [
@@ -1352,7 +1374,8 @@
   "wol.js"
  ],
  "Déconnecté": [
-  "omada.py"
+  "omada.py",
+  "store.js"
  ],
  "Déconnexion": [
   "app.js"
@@ -1516,8 +1539,8 @@
  "En ligne si au moins … facultatifs répondent": [
   "monitors.js"
  ],
- "En ligne {0}": [
-  "components.js"
+ "En marche": [
+  "store.js"
  ],
  "En panne": [
   "dashboard.js",
@@ -1714,6 +1737,7 @@
   "logs.js"
  ],
  "Fin": [
+  "components.js",
   "maintenances.js"
  ],
  "Fin prévue : {0}": [
@@ -1915,9 +1939,6 @@
  ],
  "Hors ligne si le mot-clé est": [
   "monitors.js"
- ],
- "Hors ligne {0} · {1} coupure(s)": [
-  "components.js"
  ],
  "Hors service": [
   "status.js"
@@ -2276,6 +2297,9 @@
  "Latence (ms)": [
   "components.js"
  ],
+ "Latence de la passerelle": [
+  "monitors.js"
+ ],
  "Le Wake-on-LAN réveille une machine éteinte par le réseau. Il doit être activé dans le BIOS / UEFI et sur la carte réseau de la machine.": [
   "help.js"
  ],
@@ -2617,6 +2641,9 @@
  "Messageries": [
   "notifications.js",
   "notify.py"
+ ],
+ "Mesurée par le pare-feu, pas depuis WakeMyLAN.": [
+  "monitors.js"
  ],
  "Mis à jour le {0}": [
   "status.js"
@@ -4167,6 +4194,9 @@
  "Tous les types": [
   "monitors.js"
  ],
+ "Tout afficher ({0})": [
+  "components.js"
+ ],
  "Tout brancher sur la box": [
   "map.js"
  ],
@@ -4688,6 +4718,9 @@
  "authentifié": [
   "probes.py"
  ],
+ "avant la période": [
+  "components.js"
+ ],
  "avec un accès en lecture au site, puis reportez ici son identifiant et son secret.": [
   "settings.js"
  ],
@@ -4782,6 +4815,9 @@
  "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'{ws}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'": [
   "main.py"
  ],
+ "depuis au moins {0}": [
+  "monitors.js"
+ ],
  "dernier battement": [
   "monitors.js"
  ],
@@ -4793,6 +4829,7 @@
   "settings.js"
  ],
  "dernière lecture {0}": [
+  "monitors.js",
   "settings.js"
  ],
  "dev_{0}_{1}": [
@@ -4829,6 +4866,9 @@
  "délai dépassé": [
   "probes.py"
  ],
+ "délai maximal : {0}": [
+  "monitors.js"
+ ],
  "démarré depuis {0}": [
   "settings.js"
  ],
@@ -4862,6 +4902,7 @@
   "settings.js"
  ],
  "en cours": [
+  "components.js",
   "maintenances.js",
   "status.js"
  ],
@@ -5222,6 +5263,9 @@
  "planifiée": [
   "maintenances.js",
   "status.js"
+ ],
+ "plus de {0}": [
+  "components.js"
  ],
  "port {0}": [
   "devices.js"
@@ -5676,6 +5720,9 @@
  "{0} utilisé(s) sur 24 h": [
   "notifications.js"
  ],
+ "{0} {1} · {2} coupure(s)": [
+  "components.js"
+ ],
  "{0} échec(s) consécutif(s) · {1} tentative(s) en cours": [
   "monitors.js"
  ],
@@ -5745,8 +5792,10 @@
   "livemap.js"
  ],
  "État": [
+  "components.js",
   "devices.js",
-  "mqtt.py"
+  "mqtt.py",
+  "store.js"
  ],
  "État :": [
   "settings.js"
@@ -5762,6 +5811,9 @@
  ],
  "État du réseau": [
   "ui.js"
+ ],
+ "État du service": [
+  "store.js"
  ],
  "État inconnu": [
   "status.js"

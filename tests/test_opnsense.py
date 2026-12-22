@@ -175,6 +175,9 @@ def main():
         m = a.get(f"/monitors/{m_unb}").json()
         check("moniteur sans appareil ni Wake-on-LAN imposé", m["device_id"] is None and m["target"] == "unbound", m)
 
+        check("durée de l'état : jamais arrêté depuis le début de l'historique",
+              m["state_since"] == m["beats"][0]["ts"] and m["state_since_min"] is True, m.get("state_since"))
+
         print("Droits limités")
         Fake.gateways_allowed = False
         a.put("/settings", json={"opnsense_key": Fake.key})          # même réglage : rien ne change
@@ -194,6 +197,15 @@ def main():
         time.sleep(12)
         check("aucune mesure enregistrée (disponibilité non faussée)",
               sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m_unb)[0][0] == beats)
+        # historique ajouté avant les vraies mesures : arrêt, puis reprise coupée par un simple nouvel essai (2)
+        t0 = sql("SELECT MIN(ts) FROM heartbeats WHERE monitor_id=?", m_unb)[0][0]
+        with sqlite3.connect(DATA / "wakemylan.db", timeout=10) as c:
+            c.executemany("INSERT INTO heartbeats(monitor_id, ts, status) VALUES(?,?,?)",
+                          [(m_unb, t0 - ago, st) for ago, st in ((500, 1), (400, 0), (300, 1), (200, 2), (100, 1))])
+        c.close()
+        m = a.get(f"/monitors/{m_unb}").json()
+        check("durée de l'état : depuis la reprise, un nouvel essai ne la remet pas à zéro",
+              abs(m["state_since"] - (t0 - 300)) < 0.01 and m["state_since_min"] is False, (m["state_since"], t0))
         st = a.get("/settings/opnsense/status").json()
         check("état de l'intégration : erreur affichée", st["configured"] and st["last_error"], st)
         out = (DATA / "sortie.txt").read_text()

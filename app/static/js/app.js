@@ -1,6 +1,6 @@
 import { api, store, connectWs, disconnectWs, loadAll, can, ROLES, toast, clearPrivate } from './store.js';
 import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
-import { Beats, StatusBadge, LatencyChart, StateTimeline, BeatGaps } from './components.js';
+import { Beats, StatusBadge, LatencyChart, StateTimeline, StateLog, BeatGaps } from './components.js';
 import { StatusStrip, uiPrefs } from './ui.js';
 import Login from './views/auth.js';
 import { MfaWizard, MfaSetupPage } from './views/mfa.js';
@@ -159,7 +159,7 @@ const Shell = {
 
 // traduit les modèles avant leur compilation par Vue
 for (const r of routes) localizeComponent(r.component);
-[Shell, Beats, MfaWizard, StatusBadge, LatencyChart, StateTimeline, BeatGaps].forEach(localizeComponent);
+[Shell, Beats, MfaWizard, StatusBadge, LatencyChart, StateTimeline, StateLog, BeatGaps].forEach(localizeComponent);
 
 const app = createApp(Shell);
 // action qui échoue (serveur injoignable, droits, validation…) : toujours un message, jamais un échec muet
@@ -176,6 +176,7 @@ app.component('mfa-wizard', MfaWizard);
 app.component('status-badge', StatusBadge);
 app.component('latency-chart', LatencyChart);
 app.component('state-timeline', StateTimeline);
+app.component('state-log', StateLog);
 app.component('beat-gaps', BeatGaps);
 app.use(router);
 app.mount('#app');

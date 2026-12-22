@@ -321,6 +321,26 @@ export function groupRule(m) {
   return parts.join(' · ') || 'aucun membre';
 }
 
+// passerelle OPNsense : latence mesurée par le pare-feu ; les autres cibles OPNsense sont des services
+export const isGateway = m => m.type === 'opnsense' && (m.target || '').startsWith('gw:');
+
+/** Le moniteur mesure-t-il un temps de réponse ? Sinon il ne connaît qu’un état : service du pare-feu,
+ *  présence Wi-Fi, groupe. Push HTTP : seulement si la machine envoie un temps (?ping=). */
+export function hasLatency(m) {
+  if (m.type === 'group' || m.type === 'omada') return false;
+  if (m.type === 'opnsense') return isGateway(m);
+  if (m.type === 'push') return m.last_latency != null || m.avg_latency_24h != null;
+  return true;
+}
+
+/** Mots décrivant l’état selon ce qui est surveillé. */
+const STATE_WORDS = {
+  service: { title: 'État du service', up: 'En marche', down: 'Arrêté' },
+  wifi: { title: 'Connexion', up: 'Connecté', down: 'Déconnecté' },
+  other: { title: 'État', up: 'En ligne', down: 'Hors ligne' },
+};
+export const stateWords = m => STATE_WORDS[m.type === 'opnsense' && !isGateway(m) ? 'service' : m.type === 'omada' ? 'wifi' : 'other'];
+
 // cible lisible d'un moniteur
 export function monitorTarget(m) {
   if (m.type === 'group') return `${(m.members || []).length} membre(s) · ${groupRule(m)}`;

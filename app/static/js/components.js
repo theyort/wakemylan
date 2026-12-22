@@ -77,33 +77,44 @@ export const LatencyChart = {
 // périodes en ligne / hors ligne, quel que soit le type de sonde (y compris Push HTTP et groupes).
 const TL_LABEL = { 1: 'En ligne', 0: 'Hors ligne', 2: 'En attente', 3: 'Maintenance', 4: 'Partiel', [-1]: 'Inconnu' };
 
+// au-delà, un état n'est plus prolongé (moniteur en pause, service arrêté…) : « pas de données ».
+// Longue période : l'historique est agrégé par tranches, la limite suit la taille des tranches.
+export const gapLimit = (interval, hours = 0) => Math.max(interval * 2.5 + 30, hours * 3600 / 1500 * 1.6);
+
+/** Périodes successives de même état entre from et to : [{ status, start, end, msg }] ; status null = pas de données. */
+function stateSegments(list, from, to, limit) {
+  const beats = Vue.toRaw(list).filter(b => b.ts <= to).slice().sort((a, b) => a.ts - b.ts);
+  const out = [];
+  const push = (status, start, end, msg) => {
+    if (end <= start) return;
+    const last = out[out.length - 1];
+    if (last && last.status === status) last.end = end;
+    else out.push({ status, start, end, msg });
+  };
+  if (!beats.length) return [{ status: null, start: from, end: to }];
+  if (beats[0].ts > from) push(null, from, beats[0].ts);
+  beats.forEach((b, i) => {
+    const start = Math.max(b.ts, from), next = i + 1 < beats.length ? beats[i + 1].ts : to;
+    const end = Math.min(next, b.ts + limit);
+    push(b.status ?? -1, start, end, b.msg);
+    if (end < next) push(null, end, next);
+  });
+  return out;
+}
+
+// libellé d'un état, avec les mots propres au moniteur (« En marche » / « Arrêté » pour un service…)
+const stateLabel = (status, words) => status == null ? 'Pas de données'
+  : (status === 1 && words?.up) || (status === 0 && words?.down) || TL_LABEL[status] || 'Inconnu';
+
 export const StateTimeline = {
   props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
-           interval: { type: Number, default: 60 } },
+           interval: { type: Number, default: 60 }, words: { type: Object, default: () => ({ up: 'En ligne', down: 'Hors ligne' }) } },
   computed: {
-    // au-delà, un état n'est plus prolongé (moniteur en pause, service arrêté…) : « pas de données ».
-    // Longue période : l'historique est agrégé par tranches, la limite suit la taille des tranches.
-    gapLimit() { return Math.max(this.interval * 2.5 + 30, this.hours * 3600 / 1500 * 1.6); },
     win() { const to = store.now; return { from: to - this.hours * 3600, to }; },
     segs() {
-      const { from, to } = this.win, total = to - from;
-      const beats = Vue.toRaw(this.beats).filter(b => b.ts <= to).slice().sort((a, b) => a.ts - b.ts);
-      const out = [];
-      const push = (status, start, end) => {
-        if (end <= start) return;
-        const last = out[out.length - 1];
-        if (last && last.status === status) last.end = end;
-        else out.push({ status, start, end });
-      };
-      if (!beats.length) return [{ status: null, start: from, end: to, pct: 100 }];
-      if (beats[0].ts > from) push(null, from, beats[0].ts);
-      beats.forEach((b, i) => {
-        const start = Math.max(b.ts, from), next = i + 1 < beats.length ? beats[i + 1].ts : to;
-        const end = Math.min(next, b.ts + this.gapLimit);
-        push(b.status ?? -1, start, end);
-        if (end < next) push(null, end, next);
-      });
-      return out.map(s => ({ ...s, pct: (s.end - s.start) / total * 100 }));
+      const { from, to } = this.win;
+      return stateSegments(this.beats, from, to, gapLimit(this.interval, this.hours))
+        .map(s => ({ ...s, pct: (s.end - s.start) / (to - from) * 100 }));
     },
     summary() {
       const t = { 1: 0, 0: 0, 4: 0, 3: 0, known: 0 };
@@ -126,7 +137,7 @@ export const StateTimeline = {
   methods: {
     cls: s => s.status == null ? '' : (STATUS[s.status]?.cls || ''),
     tip(s) {
-      const what = s.status == null ? tx('Pas de données') : tx(TL_LABEL[s.status] || 'Inconnu');
+      const what = tx(stateLabel(s.status, this.words));
       return `${what} — ${dateTime(s.start)} → ${s.end >= this.win.to - 1 ? tx('maintenant') : dateTime(s.end)} (${duration(s.end - s.start)})`;
     },
     share(v) { return this.summary.known ? (v / this.summary.known * 100).toFixed(v === this.summary.known ? 0 : 1) + ' %' : '—'; },
@@ -137,12 +148,59 @@ export const StateTimeline = {
     <div class="tl-band"><span v-for="(s, i) in segs" :key="i" :class="['tl-seg', cls(s)]" :style="{ width: s.pct + '%' }" :title="tip(s)"></span></div>
     <div class="tl-axis"><span v-for="(t, i) in ticks" :key="i">{{ t }}</span><span>maintenant</span></div>
     <div class="tl-sum" v-if="summary.known">
-      <span><i class="tl-dot up"></i> En ligne {{ share(summary[1]) }}</span>
-      <span v-if="summary[0]"><i class="tl-dot down"></i> Hors ligne {{ duration(summary[0]) }} · {{ summary.outages }} coupure(s)</span>
+      <span><i class="tl-dot up"></i> {{ words.up }} {{ share(summary[1]) }}</span>
+      <span v-if="summary[0]"><i class="tl-dot down"></i> {{ words.down }} {{ duration(summary[0]) }} · {{ summary.outages }} coupure(s)</span>
       <span v-if="summary[4]"><i class="tl-dot partial"></i> Partiel {{ duration(summary[4]) }}</span>
       <span v-if="summary[3]"><i class="tl-dot maint"></i> Maintenance {{ duration(summary[3]) }}</span>
     </div>
     <div class="tl-sum muted" v-else>Aucune vérification sur la période.</div>
+  </div>`,
+};
+
+// ------------------------------------------------------------------ changements d'état
+// Pour les moniteurs qui ne mesurent aucun temps de réponse : chaque période d'état, la plus récente en premier.
+const LOG_ROWS = 8;
+
+export const StateLog = {
+  props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
+           interval: { type: Number, default: 60 }, words: { type: Object, required: true } },
+  data: () => ({ all: false }),
+  watch: { hours() { this.all = false; } },
+  computed: {
+    rows() {
+      const to = store.now, from = to - this.hours * 3600, limit = gapLimit(this.interval, this.hours);
+      const out = [];
+      for (const s of stateSegments(this.beats, from, to, limit)) {
+        if (s.status == null && s.end - s.start < limit) continue;      // simple décalage entre deux vérifications
+        const last = out[out.length - 1];
+        if (last && last.status === s.status) last.end = s.end; else out.push({ ...s });
+      }
+      // état déjà en place au début de la période : son vrai début n’est pas connu ici
+      if (out.length && out[0].start < from + limit) out[0].cut = true;
+      if (out.length && out[out.length - 1].end >= to - 1) out[out.length - 1].live = true;
+      return out.reverse();
+    },
+    shown() { return this.all ? this.rows : this.rows.slice(0, LOG_ROWS); },
+    hidden() { return this.rows.length - this.shown.length; },
+  },
+  methods: {
+    dateTime, duration,
+    cls: s => s.status == null ? '' : (STATUS[s.status]?.cls || ''),
+    label(s) { return stateLabel(s.status, this.words); },
+  },
+  template: `
+  <div>
+    <p v-if="rows.length < 2" class="muted small" style="margin:0">Aucun changement d’état sur la période.</p>
+    <div v-else class="table-wrap"><table class="st-log">
+      <thead><tr><th>État</th><th>Début</th><th>Fin</th><th>Durée</th></tr></thead>
+      <tbody><tr v-for="s in shown" :key="s.start">
+        <td><span class="badge" :class="cls(s)">{{ label(s) }}</span>
+          <div v-if="s.msg && s.status !== 1" class="muted small">{{ s.msg }}</div></td>
+        <td><template v-if="s.cut">avant la période</template><template v-else>{{ dateTime(s.start) }}</template></td>
+        <td><template v-if="s.live">en cours</template><template v-else>{{ dateTime(s.end) }}</template></td>
+        <td><template v-if="s.cut">plus de {{ duration(s.end - s.start) }}</template><template v-else>{{ duration(s.end - s.start) }}</template></td>
+      </tr></tbody></table></div>
+    <button v-if="hidden > 0" type="button" class="btn ghost sm" style="margin-top:8px" @click="all = true">Tout afficher ({{ rows.length }})</button>
   </div>`,
 };
 

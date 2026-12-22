@@ -4,6 +4,18 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.1 — 22 décembre 2026
+**Fiche d'un moniteur adaptée à ce qu'il mesure** : un service OPNsense, la présence Wi-Fi Omada ou un groupe n'ont pas de
+temps de réponse, leur fiche n'affiche donc plus de valeur ni de courbe en ms vides.
+- **État et durée** à la place du temps de réponse : « En marche / Arrêté » pour un service OPNsense, « Connecté /
+  Déconnecté » pour le Wi-Fi Omada, avec « depuis… ».
+- **Changements d'état** à la place de la courbe : début, fin, durée et message de chaque période (aussi pour les groupes).
+- **Pare-feu ou contrôleur injoignable** : la fiche indique de quand date la dernière lecture.
+- Passerelle OPNsense : courbe « Latence de la passerelle », mesurée par le pare-feu.
+- Push HTTP sans temps envoyé : heure du dernier battement et délai maximal.
+- Listes et tableau de bord : plus de « — » quand il n'y a pas de temps de réponse.
+- Pas de changement de schéma de la base.
+
 ## 0.30.0 — 22 décembre 2026
 **Supervision d'un pare-feu OPNsense** par son API, sans agent à installer.
 - **Nouveau type de moniteur « Service ou passerelle OPNsense »** :

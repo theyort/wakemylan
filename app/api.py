@@ -882,7 +882,22 @@ async def monitor(mid: int, scope: Scope = Depends(get_scope), user=Depends(requ
     await _scoped_monitor(mid, scope)
     m = _hide_token(await _monitor_full(mid), user)
     m["wol_log"] = await db.all("SELECT * FROM wol_log WHERE monitor_id=? ORDER BY ts DESC LIMIT 50", (mid,))
+    m.update(await _state_since(mid))
     return m
+
+
+async def _state_since(mid: int) -> dict:
+    """Début de l'état actuel, d'après les mesures conservées. En attente (nouvel essai) et partiel comptent
+    comme en ligne. state_since_min : aucun autre état dans l'historique, l'état dure depuis au moins ce temps."""
+    last = await db.one("SELECT status FROM heartbeats WHERE monitor_id=? ORDER BY ts DESC LIMIT 1", (mid,))
+    if not last:
+        return {"state_since": None, "state_since_min": False}
+    same = (1, 2, 4) if last["status"] in (1, 2, 4) else (last["status"],)
+    other = await db.one(f"SELECT ts FROM heartbeats WHERE monitor_id=? AND status NOT IN ({in_marks(same)}) "
+                         "ORDER BY ts DESC LIMIT 1", (mid, *same))
+    first = await db.one("SELECT MIN(ts) AS ts FROM heartbeats WHERE monitor_id=? AND ts > ?",
+                         (mid, other["ts"] if other else 0))
+    return {"state_since": first["ts"], "state_since_min": other is None}
 
 
 async def _keep_secrets(src_id: int, body: MonitorIn, user):

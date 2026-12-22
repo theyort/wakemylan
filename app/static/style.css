@@ -476,6 +476,8 @@ input.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; 
 .tl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; background: var(--muted); }
 .tl-dot.up { background: var(--up); } .tl-dot.down { background: var(--down); }
 .tl-dot.partial { background: var(--partial); } .tl-dot.maint { background: var(--maint); }
+.st-log th, .st-log td { padding-left: 0; } .st-log td { vertical-align: top; font-variant-numeric: tabular-nums; } .st-log tr:last-child td { border-bottom: 0; }
+@media (max-width: 600px) { .st-log th:nth-child(3), .st-log td:nth-child(3) { display: none; } .st-log th:last-child, .st-log td:last-child { padding-right: 0; } }
 
 /* aide et à propos */
 .i-help { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; flex: none; background: currentColor;
