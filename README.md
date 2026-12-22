@@ -23,6 +23,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   from a **TP-Link Omada** controller (Open API), without sending them a single packet. The controller's clients
   also show up on the Network page, including those on other VLANs, and each device shows how it was
   discovered (ARP scan, passive listening, Omada).
+- **OPNsense firewall**: services (Unbound, WireGuard, Kea, NTP, Suricata…) and gateways (state, latency,
+  loss) monitored through the firewall's API, with a read-only API key.
 - **Network page**: summary banner with clickable counters, card or table view, devices grouped by subnet,
   group, Wi-Fi access point or switch, type, vendor or discovery method.
 - **Groups (services)**: required or optional members, thresholds, *online / partial / down* states. For
@@ -243,7 +245,7 @@ Deployment advice and how to report a vulnerability (privately, not in a public 
 - Translations: `tools/i18n/translations.tsv`, then
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
 - Tests (isolated instances, no real data): `sh tests/run_all.sh .venv/bin/python` — monitor logic,
-  security, Omada. They also run on GitHub before every image is published.
+  security, Omada, OPNsense. They also run on GitHub before every image is published.
 - Version history (in French): [CHANGELOG.md](CHANGELOG.md).
 
 The code comments are in French. Issues are welcome in English or French.

@@ -491,7 +491,7 @@ export const DeviceDetail = {
     monCls: m => !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''),
     async merge(o) {
       if (!o || !confirm(t('Fusionner « {0} » ({1}) dans cet appareil ? Sa fiche sera supprimée ; son adresse MAC, son historique, ses moniteurs et ses groupes seront repris ici.',
-                          deviceLabel(o), o.mac))) return;
+                          [deviceLabel(o), o.mac]))) return;
       try {
         await api(`/devices/${this.id}/merge`, { method: 'POST', body: { other: o.id } });
         toast('Appareils fusionnés', 'up'); this.mergeId = ''; await this.load();

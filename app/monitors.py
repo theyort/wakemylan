@@ -10,7 +10,7 @@ from icmplib import async_ping
 
 from . import maintenance, notify
 from .checks import SERVICE_TYPES, check_dns, check_http, check_tcp, clean_config
-from . import omada, probes
+from . import omada, opnsense, probes
 from .db import db
 from .discovery import device_macs, discovery
 from .events import hub
@@ -25,6 +25,7 @@ MONITOR_TYPES = {
     "ping": "Ping (ICMP)",
     "arp": "Présence ARP (fonctionne même si le ping est bloqué)",
     "omada": "Présence Wi-Fi (contrôleur Omada, sans contacter l'appareil)",
+    "opnsense": "Service ou passerelle OPNsense (API du pare-feu)",
     "http": "HTTP(S)",
     "tcp": "Port TCP",
     "dns": "Résolution DNS",
@@ -123,11 +124,15 @@ async def run_check(m) -> tuple[bool, float | None, str]:
     limit = float(m["timeout"]) * 2 + 5
     if m["type"] == "omada":                     # une seule requête au contrôleur, partagée : son propre délai
         limit = max(limit, omada.REQUEST_TIMEOUT + 10)
+    if m["type"] == "opnsense":                  # deux requêtes au pare-feu, partagées
+        limit = max(limit, opnsense.REQUEST_TIMEOUT * 2 + 10)
     try:
         return await asyncio.wait_for(_run_check(m), limit)
     except asyncio.TimeoutError:
         if m["type"] == "omada":
             return None, None, "API Omada indisponible : pas de réponse du contrôleur"
+        if m["type"] == "opnsense":
+            return None, None, "API OPNsense indisponible : pas de réponse du pare-feu"
         return False, None, f"Délai dépassé ({int(limit)} s)"
 
 
@@ -146,6 +151,8 @@ async def _run_check(m) -> tuple[bool, float | None, str]:
                 return r
             first = first or r
         return first
+    if m["type"] == "opnsense":                  # état lu sur le pare-feu, rien n'est envoyé au service
+        return await opnsense.check(m["target"])
     target = await resolve_target(m)
     if not target:
         return False, None, "Aucune cible (appareil sans adresse IP)"

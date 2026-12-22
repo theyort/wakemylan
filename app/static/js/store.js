@@ -286,7 +286,7 @@ export const EVENT_INFO = {
   mac_removed: { icon: '−', label: 'Adresse MAC détachée' },
 };
 
-export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
+export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', opnsense: 'OPNsense', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
   mysql: 'MariaDB / MySQL', mssql: 'SQL Server', mongodb: 'MongoDB', postgres: 'PostgreSQL', redis: 'Redis',
   mqtt: 'MQTT', ntp: 'NTP', smtp: 'SMTP', imap: 'IMAP', pop: 'POP3' };
 
@@ -324,6 +324,7 @@ export function groupRule(m) {
 // cible lisible d'un moniteur
 export function monitorTarget(m) {
   if (m.type === 'group') return `${(m.members || []).length} membre(s) · ${groupRule(m)}`;
+  if (m.type === 'opnsense') return 'OPNsense · ' + (m.target || '').replace(/^gw:/, t('passerelle') + ' ');
   if (m.type === 'push') return m.last_push ? `dernier battement ${ago(m.last_push)}` : 'en attente du premier battement';
   const host = m.device_ip || m.target || '';
   if (m.type === 'tcp' || (m.config && 'port' in m.config && m.type !== 'http')) return `${host}:${m.config?.port ?? '?'}`;

@@ -509,6 +509,7 @@ const TYPE_HINTS = {
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
   arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
+  opnsense: 'État lu sur le pare-feu par son API (Status → Services, System → Gateways) : service arrêté ou passerelle hors ligne. Pare-feu à régler dans Paramètres → Intégrations.',
   omada: 'Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n\'est envoyé à l\'appareil, qui n\'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.',
   tcp: 'Vérifie qu\'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).',
   http: 'Vérifie qu\'une page web répond avec le bon code, et éventuellement contient un mot-clé.',
@@ -525,12 +526,14 @@ export const MonitorForm = {
   components: { PushHelp },
   props: ['id', 'embedded'],
   data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false, cloneOf: null, cloneName: '',
-                 notifiers: [], DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
+                 notifiers: [], opn: null, opnError: '', DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
     device() { return store.devices[this.f.device_id]; },
     deviceCapable() { return DEVICE_TYPES.includes(this.f.type); },
     isGroup() { return this.f.type === 'group'; },
+    isOpn() { return this.f.type === 'opnsense'; },
+    opnKnown() { return !!this.opn && [...this.opn.services, ...this.opn.gateways].some(x => x.id === this.f.target); },
     // groupes parents possibles : pas lui-même ni l'un de ses descendants
     descendants() {
       const out = new Set(this.id ? [Number(this.id)] : []);
@@ -584,6 +587,7 @@ export const MonitorForm = {
       const own = old && old !== t ? ['port', 'database', 'query', 'security', 'password_set'] : [];
       this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, own.includes(k) ? def[k] : (this.f.config?.[k] ?? def[k])]));
     },
+    isOpn(v) { if (v && !this.opn) this.loadOpn(); },
     'f.device_id'(id, old) {
       if (this.loading) return;
       const d = store.devices[id];
@@ -631,6 +635,16 @@ export const MonitorForm = {
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
     deviceLabel, can, statusOf,
+    async loadOpn() {
+      this.opnError = '';
+      try { this.opn = await api('/opnsense/targets'); } catch (e) { this.opnError = e.message; }
+    },
+    // nom proposé d’après le service choisi, tant que l’utilisateur ne l’a pas changé
+    opnName() {
+      const all = [...(this.opn?.services || []), ...(this.opn?.gateways || [])];
+      const x = all.find(o => o.id === this.f.target);
+      if (x && (!this.f.name || all.some(o => o.label === this.f.name))) this.f.name = x.label;
+    },
     snapshot() { return JSON.stringify([this.f, this.mode, this.useWindow]); },
     // pause / reprise immédiate, sans enregistrer les autres modifications en cours
     async togglePause() {
@@ -734,6 +748,9 @@ export const MonitorForm = {
               <option value="omada">Présence Wi-Fi (Omada)</option>
               <option value="tcp">Port TCP</option>
             </optgroup>
+            <optgroup v-if="!restricted" label="Pare-feu">
+              <option value="opnsense">Service ou passerelle OPNsense</option>
+            </optgroup>
             <optgroup v-if="!restricted" label="Web et DNS">
               <option value="http">HTTP(S)</option>
               <option value="dns">Résolution DNS</option>
@@ -778,6 +795,26 @@ export const MonitorForm = {
             <input type="text" v-model="f.target" placeholder="192.168.1.50 ou serveur.lan" required></label>
         </template>
         <template v-else-if="isGroup"></template>
+        <template v-else-if="f.type === 'opnsense'">
+          <label v-if="opn" class="field"><span>Service ou passerelle</span>
+            <select v-model="f.target" required @change="opnName">
+              <option value="" disabled>— Choisir —</option>
+              <option v-if="f.target && !opnKnown" :value="f.target">{{ f.target }} (absent du pare-feu)</option>
+              <optgroup v-if="opn.services.length" label="Services">
+                <option v-for="x in opn.services" :key="x.id" :value="x.id">{{ x.label }} ({{ x.id }}){{ x.running ? '' : ' — ' + $t('arrêté') }}</option>
+              </optgroup>
+              <optgroup v-if="opn.gateways.length" label="Passerelles">
+                <option v-for="x in opn.gateways" :key="x.id" :value="x.id">{{ x.label }}{{ x.label !== x.name ? ' (' + x.name + ')' : '' }}</option>
+              </optgroup>
+            </select>
+            <span class="hint">Liste lue sur le pare-feu. Une passerelle donne aussi la latence et les pertes de paquets.</span></label>
+          <template v-else>
+            <p v-if="opnError" class="note">{{ opnError }}</p>
+            <label class="field"><span>Identifiant du service</span>
+              <input type="text" class="mono" v-model.trim="f.target" placeholder="unbound, kea-dhcp4, gw:WAN_DHCP" required>
+              <span class="hint">Liste indisponible : saisissez l'identifiant (préfixe gw: pour une passerelle).</span></label>
+          </template>
+        </template>
         <template v-else-if="f.type === 'push'">
           <push-help v-if="id && pushToken" :m="{ ...f, id: Number(id), push_token: pushToken }" @updated="pushToken = $event.push_token"></push-help>
           <p v-else class="note">Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à

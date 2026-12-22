@@ -83,6 +83,11 @@ DEFAULT_SETTINGS = {
     "omada_site": "",             # nom du site ; vide = premier site
     "omada_verify_tls": False,    # contrôleur avec certificat auto-signé le plus souvent
     "omada_import": True,         # clients connectés au contrôleur ajoutés à l'inventaire Réseau
+    # pare-feu OPNsense (moniteurs « Service OPNsense ») : clé d'API d'un utilisateur en lecture seule
+    "opnsense_url": "",           # ex. https://192.168.1.1
+    "opnsense_key": "",
+    "opnsense_secret": "",
+    "opnsense_verify_tls": False, # certificat auto-signé le plus souvent
 }
 
 # bornes des paramètres numériques (valeurs hors bornes refusées, y compris à l'import d'une sauvegarde)
@@ -112,4 +117,5 @@ def normalize_setting(key: str, value):
 
 
 # paramètres jamais renvoyés au navigateur
-SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password", "omada_client_secret")
+SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password", "omada_client_secret",
+                   "opnsense_secret")

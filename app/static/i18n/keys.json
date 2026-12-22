@@ -52,6 +52,9 @@
  "(à laisser décoché si le contrôleur utilise son certificat auto-signé)": [
   "settings.js"
  ],
+ "(à laisser décoché si le pare-feu utilise son certificat auto-signé)": [
+  "settings.js"
+ ],
  "*/{0} * * * * curl -fsS -m 10 --retry 3 \"{1}\" > /dev/null 2>&1": [
   "monitors.js"
  ],
@@ -97,10 +100,16 @@
  ", ajoutez une application en mode": [
   "settings.js"
  ],
+ ", créez un utilisateur dédié avec les seuls droits": [
+  "settings.js"
+ ],
  ", elle est considérée hors ligne. Lien secret : ne le partagez pas.": [
   "monitors.js"
  ],
  ", les comptes dans": [
+  "settings.js"
+ ],
+ ", puis une clé d'API (bouton": [
   "settings.js"
  ],
  ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
@@ -154,6 +163,15 @@
  "AAAA": [
   "checks.py",
   "monitors.js"
+ ],
+ "API OPNsense : {0}": [
+  "api.py"
+ ],
+ "API OPNsense indisponible : pas de réponse du pare-feu": [
+  "monitors.py"
+ ],
+ "API OPNsense indisponible : {0}": [
+  "opnsense.py"
  ],
  "API Omada : {0}": [
   "api.py"
@@ -282,6 +300,9 @@
   "notify.py"
  ],
  "Adresse du contrôleur": [
+  "settings.js"
+ ],
+ "Adresse du pare-feu": [
   "settings.js"
  ],
  "Adresse du webhook": [
@@ -521,6 +542,9 @@
  ],
  "Aucun réveil.": [
   "wol.js"
+ ],
+ "Aucun service choisi": [
+  "opnsense.py"
  ],
  "Aucun service sur cette page.": [
   "status.js"
@@ -833,6 +857,9 @@
  "Chart.js": [
   "about.js"
  ],
+ "Choisir": [
+  "monitors.js"
+ ],
  "Choisir l'appareil": [
   "devices.js"
  ],
@@ -860,6 +887,9 @@
  "Choisissez un emplacement : partage réseau ou clé USB": [
   "api.py",
   "offsite.py"
+ ],
+ "Choisissez un service ou une passerelle du pare-feu": [
+  "api.py"
  ],
  "Cible": [
   "monitors.js"
@@ -902,6 +932,9 @@
  ],
  "Clé USB retirée ou illisible pendant la copie": [
   "offsite.py"
+ ],
+ "Clé d'API (key)": [
+  "settings.js"
  ],
  "Clé détectée, mais pas encore montée :": [
   "settings.js"
@@ -1033,6 +1066,9 @@
   "settings.js"
  ],
  "Connexion réussie en {0} ms : {1} clients lus (API {2}), dont {3} connectés.": [
+  "settings.js"
+ ],
+ "Connexion réussie en {0} ms : {1} services ({2} en cours d’exécution), {3} passerelle(s).": [
   "settings.js"
  ],
  "Connexion réussie en {0} ms.": [
@@ -1804,6 +1840,9 @@
   "influx.py",
   "omada.py"
  ],
+ "HTTP {0} sur {1}": [
+  "opnsense.py"
+ ],
  "HTTP(S)": [
   "monitors.js",
   "monitors.py",
@@ -1945,6 +1984,9 @@
  ],
  "Identifiant de la discussion": [
   "notifications.js"
+ ],
+ "Identifiant du service": [
+  "monitors.js"
  ],
  "Identifiant et mot de passe obligatoires": [
   "api.py"
@@ -2116,6 +2158,9 @@
  "L'adresse du contrôleur Omada doit commencer par https:// ou http://": [
   "api.py"
  ],
+ "L'adresse du pare-feu OPNsense doit commencer par https:// ou http://": [
+  "api.py"
+ ],
  "L'adresse du serveur Gotify doit commencer par http:// ou https://": [
   "notify.py"
  ],
@@ -2270,6 +2315,9 @@
  "Le paquet part toujours vers le broadcast du réseau local et 255.255.255.255, ainsi qu'en trame Ethernet brute.": [
   "wol.js"
  ],
+ "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API": [
+  "api.py"
+ ],
  "Le port MQTT doit être entre 1 et 65535": [
   "api.py"
  ],
@@ -2400,6 +2448,12 @@
  ],
  "Liste de moniteurs invalide": [
   "api.py"
+ ],
+ "Liste indisponible : saisissez l'identifiant (préfixe gw: pour une passerelle).": [
+  "monitors.js"
+ ],
+ "Liste lue sur le pare-feu. Une passerelle donne aussi la latence et les pertes de paquets.": [
+  "monitors.js"
  ],
  "Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n'est envoyé à l'appareil, qui n'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.": [
   "monitors.js"
@@ -2859,6 +2913,11 @@
  "Numéros ou groupes, séparés par des virgules.": [
   "notifications.js"
  ],
+ "OPNsense": [
+  "mqtt.py",
+  "settings.js",
+  "store.js"
+ ],
  "Objet connecté": [
   "diagram.js"
  ],
@@ -3074,6 +3133,12 @@
  "Paramètres, appareils nommés et topologie, groupes, moniteurs, canaux de notification, maintenances et pages de statut. Les comptes utilisateurs ne sont pas inclus.": [
   "settings.js"
  ],
+ "Pare-feu": [
+  "monitors.js"
+ ],
+ "Pare-feu OPNsense": [
+  "settings.js"
+ ],
  "Partage": [
   "settings.js"
  ],
@@ -3109,6 +3174,15 @@
  ],
  "Passerelle": [
   "settings.js"
+ ],
+ "Passerelle {0} introuvable sur le pare-feu": [
+  "opnsense.py"
+ ],
+ "Passerelles": [
+  "monitors.js"
+ ],
+ "Passerelles illisibles : droit « System: Gateways » manquant pour la clé d'API": [
+  "opnsense.py"
  ],
  "Passif et regroupement": [
   "monitors.js"
@@ -3250,6 +3324,9 @@
   "monitors.js"
  ],
  "Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
+  "settings.js"
+ ],
+ "Pour les moniteurs « Service ou passerelle OPNsense » : l'état des services (Unbound, Kea, WireGuard, NTP, Suricata…) et des passerelles est lu par l'API du pare-feu. Dans OPNsense :": [
   "settings.js"
  ],
  "Pour tous les moniteurs": [
@@ -3521,6 +3598,9 @@
  "Réseau filaire": [
   "devices.js"
  ],
+ "Réservé aux comptes qui voient tout le réseau": [
+  "api.py"
+ ],
  "Résolution DNS": [
   "monitors.js",
   "monitors.py"
@@ -3727,6 +3807,9 @@
  "Se déconnecter": [
   "mfa.js"
  ],
+ "Secret (secret)": [
+  "settings.js"
+ ],
  "Sections": [
   "settings.js"
  ],
@@ -3773,6 +3856,21 @@
  ],
  "Service": [
   "notifications.js"
+ ],
+ "Service ou passerelle": [
+  "monitors.js"
+ ],
+ "Service ou passerelle OPNsense": [
+  "monitors.js"
+ ],
+ "Service ou passerelle OPNsense (API du pare-feu)": [
+  "monitors.py"
+ ],
+ "Service {0} introuvable sur le pare-feu": [
+  "opnsense.py"
+ ],
+ "Services": [
+  "monitors.js"
  ],
  "Session expirée": [
   "app.js",
@@ -3823,6 +3921,9 @@
   "notifications.js"
  ],
  "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.": [
+  "settings.js"
+ ],
+ "Status: Services": [
   "settings.js"
  ],
  "Strate {0}, décalage {1} ms": [
@@ -3909,6 +4010,12 @@
   "diagram.js"
  ],
  "Syslog / SIEM": [
+  "settings.js"
+ ],
+ "System → Access → Users": [
+  "settings.js"
+ ],
+ "System: Gateways": [
   "settings.js"
  ],
  "Sécurité": [
@@ -4503,6 +4610,9 @@
  "absente": [
   "settings.js"
  ],
+ "accès refusé (HTTP {0}) : vérifiez la clé, le secret et les droits de l'utilisateur": [
+  "opnsense.py"
+ ],
  "actif": [
   "extra"
  ],
@@ -4543,6 +4653,10 @@
  "après {0} échec(s) consécutif(s)": [
   "monitors.js"
  ],
+ "arrêté": [
+  "monitors.js",
+  "opnsense.py"
+ ],
  "au moins {0} facultatif(s)": [
   "extra"
  ],
@@ -4551,6 +4665,9 @@
  ],
  "aucun membre": [
   "store.js"
+ ],
+ "aucun moniteur": [
+  "settings.js"
  ],
  "aucun réveil": [
   "devices.js",
@@ -4653,6 +4770,9 @@
  "de": [
   "schedule-editor.js"
  ],
+ "de la colonne API keys) : reportez ici la clé et le secret du fichier téléchargé.": [
+  "settings.js"
+ ],
  "de nouveau en ligne": [
   "store.js"
  ],
@@ -4670,6 +4790,9 @@
  ],
  "dernier envoi {0}": [
   "notifications.js",
+  "settings.js"
+ ],
+ "dernière lecture {0}": [
   "settings.js"
  ],
  "dev_{0}_{1}": [
@@ -4741,6 +4864,9 @@
  "en cours": [
   "maintenances.js",
   "status.js"
+ ],
+ "en cours d'exécution": [
+  "opnsense.py"
  ],
  "en défaut sous {0} facultatif(s)": [
   "store.js"
@@ -5075,6 +5201,12 @@
  "par « {0} »": [
   "api.py"
  ],
+ "pare-feu OPNsense non configuré (Paramètres → Intégrations)": [
+  "opnsense.py"
+ ],
+ "pare-feu injoignable ({0})": [
+  "opnsense.py"
+ ],
  "partiels ou en attente": [
   "monitors.js"
  ],
@@ -5118,8 +5250,14 @@
  "recherche": [
   "logs.js"
  ],
+ "réponse illisible sur {0}": [
+  "opnsense.py"
+ ],
  "réponse inattendue de CallMeBot": [
   "notify.py"
+ ],
+ "réponse inattendue sur {0}": [
+  "opnsense.py"
  ],
  "résolveur système": [
   "checks.py",
@@ -5253,6 +5391,9 @@
  "un événement, lu au moment de l": [
   "dashboard.js"
  ],
+ "unbound, kea-dhcp4, gw:WAN_DHCP": [
+  "monitors.js"
+ ],
  "une coque vide ; la navigation suivante refait l": [
   "app.js"
  ],
@@ -5318,6 +5459,9 @@
  ],
  "{0} (MAC aléatoire)": [
   "extra"
+ ],
+ "{0} (absent du pare-feu)": [
+  "monitors.js"
  ],
  "{0} (au-delà de {1} ms)": [
   "probes.py"
@@ -5621,6 +5765,9 @@
  ],
  "État inconnu": [
   "status.js"
+ ],
+ "État lu sur le pare-feu par son API (Status → Services, System → Gateways) : service arrêté ou passerelle hors ligne. Pare-feu à régler dans Paramètres → Intégrations.": [
+  "monitors.js"
  ],
  "Événements": [
   "devices.js",

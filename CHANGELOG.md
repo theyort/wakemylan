@@ -4,6 +4,21 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.0 — 22 décembre 2026
+**Supervision d'un pare-feu OPNsense** par son API, sans agent à installer.
+- **Nouveau type de moniteur « Service ou passerelle OPNsense »** :
+  - services du pare-feu (Unbound, WireGuard, Kea, NTP, Suricata…) : en ligne s'ils tournent, hors ligne s'ils sont
+    arrêtés ;
+  - passerelles : état, latence et pertes ;
+  - le service ou la passerelle se choisit dans une liste lue sur le pare-feu.
+- **Carte OPNsense dans Paramètres → Intégrations** : URL, clé et secret d'API, vérification TLS facultative, bouton
+  « Tester la connexion ». Droits nécessaires : « Status: Services » et, pour les passerelles, « System: Gateways ».
+- Une seule lecture de l'API toutes les 15 s, partagée par tous les moniteurs OPNsense. Si le pare-feu ne répond
+  pas, leur état devient inconnu au lieu de hors ligne.
+- Le secret d'API est masqué dans l'interface et exclu de l'export de configuration, comme les autres secrets.
+- Correctif : la confirmation de fusion de deux appareils (0.29.0) affichait « ({1}) » au lieu de la MAC.
+- Pas de changement de schéma de la base.
+
 ## 0.29.0 — 21 décembre 2026
 **Appareils à plusieurs adresses MAC** : une machine vue sous deux MAC (bond Wi-Fi + câble, passage du Wi-Fi au câble,
 carte réseau remplacée) n'apparaît plus comme deux appareils.

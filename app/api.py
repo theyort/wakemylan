@@ -36,6 +36,8 @@ from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
 from .netutil import is_random_mac, list_interfaces, mask_url, normalize_mac
 from . import omada as omada_mod
 from .omada import omada
+from . import opnsense as opnsense_mod
+from .opnsense import opnsense
 from .wol import wake
 
 STARTED = time.time()
@@ -702,6 +704,10 @@ class MonitorIn(BaseModel):
             if self.wol_enabled and not self.wol_mac:
                 raise ValueError("Une adresse MAC est nécessaire pour le Wake-on-LAN")
             return self
+        if self.type == "opnsense":
+            self.target = (self.target or "").strip()
+            if not self.target:
+                raise ValueError("Choisissez un service ou une passerelle du pare-feu")
         if self.type == "omada" and not self.device_id:
             try:
                 self.target = normalize_mac(self.target or "")
@@ -1176,7 +1182,15 @@ def _clean_settings(values: dict) -> dict:
         if (db.setting("omada_client_secret") and "omada_client_secret" not in clean
                 and urlsplit(clean["omada_url"]).netloc != urlsplit(db.setting("omada_url") or "").netloc):
             raise HTTPException(400, "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
-    for k in ("omada_client_id", "omada_site"):
+    if "opnsense_url" in clean:
+        clean["opnsense_url"] = clean["opnsense_url"].strip().rstrip("/")
+        if clean["opnsense_url"] and not clean["opnsense_url"].startswith(("http://", "https://")):
+            raise HTTPException(400, "L'adresse du pare-feu OPNsense doit commencer par https:// ou http://")
+        # le secret enregistré n'est jamais envoyé à un autre pare-feu que celui pour lequel il a été saisi
+        if (db.setting("opnsense_secret") and "opnsense_secret" not in clean
+                and urlsplit(clean["opnsense_url"]).netloc != urlsplit(db.setting("opnsense_url") or "").netloc):
+            raise HTTPException(400, "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API")
+    for k in ("omada_client_id", "omada_site", "opnsense_key"):
         if k in clean:
             clean[k] = clean[k].strip()
     if clean.get("influx_version", "2") not in ("1", "2"):
@@ -1253,6 +1267,8 @@ async def put_settings(values: dict, request: Request):
         await _close_without_mfa()
     if any(k.startswith("syslog_") for k in changed):
         log_center.syslog.reconfigured()
+    if any(k.startswith("opnsense_") for k in changed):
+        opnsense.reset()
     if any(k.startswith("omada_") for k in changed):
         omada.reset()
         discovery.trigger_omada()
@@ -1289,6 +1305,31 @@ async def omada_test(values: dict):
 async def omada_status():
     return {"configured": bool(db.setting("omada_url") and db.setting("omada_client_secret")),
             "last_error": omada.last_error}
+
+
+@api.post("/settings/opnsense/test", dependencies=[Depends(require_admin)])
+async def opnsense_test(values: dict):
+    """Lecture d'essai des services avec la configuration saisie (même non enregistrée)."""
+    try:
+        return await opnsense_mod.test(_clean_settings(values))
+    except opnsense_mod.OPNsenseError as e:
+        raise HTTPException(400, f"API OPNsense : {e}")
+
+
+@api.get("/settings/opnsense/status", dependencies=[Depends(require_admin)])
+async def opnsense_status():
+    return {"configured": opnsense_mod.configured(), "last_error": opnsense.last_error, "last_ok": opnsense.last_ok}
+
+
+@api.get("/opnsense/targets", dependencies=[Depends(require_operator)])
+async def opnsense_targets(scope: Scope = Depends(get_scope)):
+    """Services et passerelles du pare-feu, pour le formulaire des moniteurs."""
+    if not scope.all:
+        raise HTTPException(403, "Réservé aux comptes qui voient tout le réseau")
+    try:
+        return await opnsense_mod.targets()
+    except opnsense_mod.OPNsenseError as e:
+        raise HTTPException(400, f"API OPNsense : {e}")
 
 
 @api.post("/settings/mqtt/test", dependencies=[Depends(require_admin)])

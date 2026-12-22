@@ -19,12 +19,13 @@ const INT_ICONS = {
   influx: 'M4 19h16M7 16V9M12 16V5M17 16v-4',
   syslog: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
   omada: 'M5 12.5a10 10 0 0 1 14 0M8 15.5a5.5 5.5 0 0 1 8 0M12 19h.01',
+  opnsense: 'M3 5h18v14H3zM3 10h18M3 14h18M9 5v5M15 10v4M9 14v5',
 };
 const USER_TABS = ['display', 'account'];
 
 export default {
   components: UI_COMPONENTS,
-  data: () => ({ omada: null, theme: getTheme(), s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
+  data: () => ({ omada: null, opnsense: null, opnTesting: false, opnResult: null, theme: getTheme(), s: null, saved: '', tabSel: '', interfaces: [], sys: null, error: '', secrets: {}, influx: null, testing: false, testResult: null, mqtt: null, mqttTesting: false, mqttResult: null, syslog: null, syslogTesting: false, syslogResult: null, omadaTesting: false, omadaResult: null, pw: { current: '', new: '', confirm: '' }, pwError: '',
                  mfa: null, mfaWizard: false, mfaAction: null, mfaForm: { password: '', code: '' }, mfaError: '', newCodes: [],
                  backups: [], copy: null, copyTesting: false, copyResult: null, withSecrets: false, importResult: null, importError: '', importing: false }),
   async created() {
@@ -33,11 +34,12 @@ export default {
     // intervalle créé avant le chargement : beforeUnmount le supprime même si l'on quitte la page avant la fin
     this.timer = setInterval(async () => {
       if (document.hidden) return;                // onglet caché : rien à rafraîchir
-      [this.influx, this.mqtt, this.syslog, this.omada] = await Promise.all([
+      [this.influx, this.mqtt, this.syslog, this.omada, this.opnsense] = await Promise.all([
         api('/settings/influx/status').catch(() => this.influx),
         api('/settings/mqtt/status').catch(() => this.mqtt),
         api('/settings/syslog/status').catch(() => this.syslog),
-        api('/settings/omada/status').catch(() => this.omada)]);
+        api('/settings/omada/status').catch(() => this.omada),
+        api('/settings/opnsense/status').catch(() => this.opnsense)]);
       this.loadCopy();
     }, 10000);
     try { await this.load(); } catch (e) { this.error = e.message; }
@@ -73,7 +75,7 @@ export default {
       ];
     },
     intTiles() {
-      return [['mqtt', 'Home Assistant'], ['influx', 'InfluxDB'], ['syslog', 'Syslog / SIEM'], ['omada', 'Contrôleur Omada']].map(([k, label]) => {
+      return [['mqtt', 'Home Assistant'], ['influx', 'InfluxDB'], ['syslog', 'Syslog / SIEM'], ['opnsense', 'OPNsense'], ['omada', 'Contrôleur Omada']].map(([k, label]) => {
         const st = this.intState(k);
         return { k, label, n: st.label, text: true, cls: st.cls || 'muted', sub: st.sub, title: k === 'omada' ? 'Onglet Réseau' : '' };
       });
@@ -91,6 +93,13 @@ export default {
         if (!this.omada?.configured) return { label: 'à enregistrer', cls: 'pending', badge: 'pending' };
         return this.omada.last_error ? { label: 'en erreur', cls: 'down', badge: 'down', sub: this.omada.last_error }
                                      : { label: 'configuré', cls: 'up', badge: 'up', sub: s.omada_import ? 'clients importés' : '' };
+      }
+      if (k === 'opnsense') {
+        if (!s.opnsense_url) return { label: 'non configuré', cls: '', badge: '' };
+        if (!this.opnsense?.configured) return { label: 'à enregistrer', cls: 'pending', badge: 'pending' };
+        if (this.opnsense.last_error) return { label: 'en erreur', cls: 'down', badge: 'down', sub: this.opnsense.last_error };
+        return this.opnsense.last_ok ? { label: 'fonctionne', cls: 'up', badge: 'up', sub: t('dernière lecture {0}', ago(this.opnsense.last_ok)) }
+                                     : { label: 'configuré', cls: 'up', badge: 'up', sub: 'aucun moniteur' };
       }
       const st = this[k];
       if (!s[k + '_enabled']) return { label: 'désactivé', cls: '', badge: '' };
@@ -116,6 +125,7 @@ export default {
       this.s = r.values; this.saved = JSON.stringify(r.values); this.interfaces = r.interfaces; this.secrets = r.secrets_set; this.influx = r.influx; this.mqtt = r.mqtt; this.syslog = r.syslog;
       this.sys = await api('/system');
       this.omada = await api('/settings/omada/status').catch(() => null);
+      this.opnsense = await api('/settings/opnsense/status').catch(() => null);
       this.backups = (await api('/backup/list')).backups;
       await this.loadCopy();
     },
@@ -186,6 +196,14 @@ export default {
         this.syslogResult = { ok: true, text: 'Message de test envoyé : vérifiez sa réception sur le serveur.' };
       } catch (e) { this.syslogResult = { ok: false, text: e.message }; }
       this.syslogTesting = false;
+    },
+    async testOpnsense() {
+      this.opnTesting = true; this.opnResult = null;
+      try {
+        const r = await api('/settings/opnsense/test', { method: 'POST', body: this.s });
+        this.opnResult = { ok: true, text: t('Connexion réussie en {0} ms : {1} services ({2} en cours d’exécution), {3} passerelle(s).', [r.ms, r.services, r.running, r.gateways]) };
+      } catch (e) { this.opnResult = { ok: false, text: e.message }; }
+      this.opnTesting = false;
     },
     async testOmada() {
       this.omadaTesting = true; this.omadaResult = null;
@@ -475,6 +493,30 @@ export default {
               <p class="muted small" style="margin:0">Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes,
                 paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.</p>
             </template>
+          </div>
+        </div></section>
+        <section class="card set-card" ref="opnsense"><div class="card-head">
+          <state-icon sm :path="INT_ICONS.opnsense" :cls="intState('opnsense').cls"></state-icon><h2>Pare-feu OPNsense</h2>
+          <span class="badge" :class="intState('opnsense').badge">{{ intState('opnsense').label }}</span></div><div class="card-pad form">
+          <p class="hint" style="margin:0">Pour les moniteurs « Service ou passerelle OPNsense » : l'état des services (Unbound, Kea,
+            WireGuard, NTP, Suricata…) et des passerelles est lu par l'API du pare-feu. Dans OPNsense : <b>System → Access → Users</b>,
+            créez un utilisateur dédié avec les seuls droits <b>Status: Services</b> et <b>System: Gateways</b>, puis une clé d'API
+            (bouton <b>+</b> de la colonne API keys) : reportez ici la clé et le secret du fichier téléchargé.</p>
+          <div class="form-grid">
+            <label class="field"><span>Adresse du pare-feu</span>
+              <input type="text" class="mono" v-model.trim="s.opnsense_url" placeholder="https://192.168.1.1"></label>
+            <label class="field"><span>Clé d'API (key)</span>
+              <input type="text" class="mono" v-model.trim="s.opnsense_key" autocomplete="off"></label>
+            <label class="field"><span>Secret (secret)</span>
+              <input type="password" v-model="s.opnsense_secret" autocomplete="new-password"
+                :placeholder="secrets.opnsense_secret ? '•••••••• (enregistré, laisser vide pour le garder)' : ''">
+              <span class="hint" v-if="secrets.opnsense_secret"><a href="#" @click.prevent="clearSecret('opnsense_secret')" style="color:var(--down)">Effacer le secret enregistré</a></span></label>
+          </div>
+          <label class="check"><input type="checkbox" v-model="s.opnsense_verify_tls"> Vérifier le certificat TLS
+            <span class="muted small">(à laisser décoché si le pare-feu utilise son certificat auto-signé)</span></label>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn" @click="testOpnsense" :disabled="opnTesting || !s.opnsense_url">{{ opnTesting ? 'Test en cours…' : 'Tester la connexion' }}</button>
+            <span v-if="opnResult" :style="{ color: opnResult.ok ? 'var(--up)' : 'var(--down)' }">{{ opnResult.text }}</span>
           </div>
         </div></section>
       </template>

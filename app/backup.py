@@ -210,6 +210,7 @@ async def import_config(data: dict) -> dict:
 _SECRET_ANCHORS = (
     (("backup_smb_password",), ("backup_smb_path", "backup_smb_username")),
     (("omada_client_secret",), ("omada_url", "omada_client_id")),
+    (("opnsense_secret",), ("opnsense_url", "opnsense_key")),
     (("influx_token", "influx_password"), ("influx_url", "influx_username")),
     (("mqtt_password",), ("mqtt_host", "mqtt_port", "mqtt_username")),
 )

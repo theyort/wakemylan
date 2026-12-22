@@ -3,7 +3,7 @@
 set -eu
 PY="${1:-python3}"
 cd "$(dirname "$0")/.."
-for t in tests/test_monitors.py tests/test_security.py tests/test_omada.py; do
+for t in tests/test_monitors.py tests/test_security.py tests/test_omada.py tests/test_opnsense.py; do
   echo "=== $t"
   "$PY" "$t"
 done
