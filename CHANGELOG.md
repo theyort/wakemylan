@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.5 — 23 décembre 2026
+**Outils de publication** : aucun changement dans l'application elle-même.
+- Les 7 actions GitHub qui testent le code et construisent l'image Docker passent à leur dernière version : les
+  anciennes reposaient sur Node.js 20, que GitHub abandonne. Elles restent figées sur un commit précis.
+- Mêmes bibliothèques que dans la 0.30.4, et pas de changement de schéma de la base.
+
 ## 0.30.4 — 23 décembre 2026
 **Suivi de sécurité des bibliothèques** : aucun changement dans l'application elle-même.
 - `requirements.txt` contient désormais la version exacte des 42 bibliothèques Python installées : GitHub peut ainsi

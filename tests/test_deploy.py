@@ -182,8 +182,22 @@ def docker_tests():
 
     workflow = (ROOT / ".github/workflows/docker.yml")
     if workflow.exists():
-        uses = re.findall(r"uses: *(\S+)", workflow.read_text())
+        text = workflow.read_text()
+        uses = re.findall(r"uses: *(\S+)", text)
         check("actions GitHub figées sur un commit", uses and all(re.search(r"@[0-9a-f]{40}$", u) for u in uses), uses)
+        # première version majeure de chaque action qui n'utilise plus Node.js 20, abandonné par GitHub
+        node24 = {"actions/checkout": 5, "actions/setup-python": 6, "docker/setup-buildx-action": 4,
+                  "docker/setup-qemu-action": 4, "docker/login-action": 4, "docker/metadata-action": 6,
+                  "docker/build-push-action": 7}
+        found = re.findall(r"uses: *([^@\s]+)@[0-9a-f]{40}  # v(\d+)\.\d+\.\d+$", text, re.M)
+        old = [f"{name} v{major}" for name, major in found if int(major) < node24.get(name, 10 ** 6)]
+        check("actions GitHub sur Node.js 24, version en commentaire", len(found) == len(uses) and not old, old or uses)
+        check("une seule version de chaque action", len({u.split("@")[0] for u in uses}) == len(set(uses)), uses)
+        # sans ces réglages, l'e-mail de la personne qui envoie le code se retrouve dans des fichiers publics
+        builds = re.findall(r"uses: docker/build-push-action@.*?(?=\n      - |\n  \w|\Z)", text, re.S)
+        check("e-mail absent des fichiers publiés", all(x in text for x in (
+            "BUILDX_METADATA_PROVENANCE: disabled", "DOCKER_BUILD_RECORD_UPLOAD: false", "DOCKER_BUILD_SUMMARY: false"))
+            and len(builds) == 2 and all("provenance: false" in b for b in builds), builds)
 
 
 def names(file):
