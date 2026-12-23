@@ -240,7 +240,9 @@ function handle({ type, data }, replay = false) {
       // comparé au dernier état établi : un essai en cours (« en attente ») entre les deux ne compte pas
       const before = data.settled ?? data.previous;
       if (!replay && before !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(before)))) {
-        const n = m.name, txt = { 0: tn`${n} : hors ligne`, 1: tn`${n} : de nouveau en ligne`, 4: tn`${n} : fonctionne partiellement` }[data.status];
+        const n = m.name, txt = (isUpdates(m)
+          ? { 0: tn`${n} : mises à jour illisibles`, 1: tn`${n} : à jour`, 4: tn`${n} : mise à jour disponible` }
+          : { 0: tn`${n} : hors ligne`, 1: tn`${n} : de nouveau en ligne`, 4: tn`${n} : fonctionne partiellement` })[data.status];
         const kind = { 0: 'down', 1: 'up', 4: 'partial' }[data.status];
         // rafale de pannes (switch, box) ou de retours : une seule notification par sorte
         toast(txt, kind, `/monitors/${m.id}`, {
@@ -266,7 +268,12 @@ export const STATUS = {
   4: { cls: 'partial', label: 'Partiel' },
   [-1]: { cls: '', label: 'Inconnu' },
 };
-export const statusOf = (m) => (m && !m.enabled) ? { cls: '', label: 'En pause' } : (STATUS[m?.status] || STATUS[-1]);
+export function statusOf(m) {
+  if (m && !m.enabled) return { cls: '', label: 'En pause' };
+  const s = STATUS[m?.status] || STATUS[-1];
+  // mises à jour du pare-feu : ni « en ligne » ni « partiel »
+  return m && isUpdates(m) ? { ...s, label: { 1: stateWords(m).up, 0: stateWords(m).down, 4: stateWords(m).partial }[m.status] || s.label } : s;
+}
 
 export function deviceLabel(d) {
   return d.name || shortHost(d.hostname) || d.ip || d.mac;
@@ -362,8 +369,20 @@ export function groupRule(m) {
   return parts.join(' · ') || 'aucun membre';
 }
 
-// passerelle OPNsense : latence mesurée par le pare-feu ; les autres cibles OPNsense sont des services
-export const isGateway = m => m.type === 'opnsense' && (m.target || '').startsWith('gw:');
+// cibles OPNsense : passerelle (latence mesurée par le pare-feu), pair WireGuard, mises à jour ; sinon un service
+const opnTarget = prefix => m => m.type === 'opnsense' && (m.target || '').startsWith(prefix);
+export const isGateway = opnTarget('gw:');
+export const isPeer = opnTarget('wg:');
+export const isUpdates = opnTarget('fw:updates');
+
+/** Service OPNsense dont l’état ne dit pas ce que l’on croit : OPNsense annonce toujours « en marche » une instance
+ *  WireGuard activée, et dpinger est le programme qui teste la passerelle, pas la passerelle. */
+export function misleading(m) {
+  if (m.type !== 'opnsense') return '';
+  if (/^wireguard(\/|$)/.test(m.target || '')) return 'OPNsense indique ce service en marche même si aucun pair n’est connecté. Pour surveiller le tunnel, choisissez plutôt un pair dans « Pairs WireGuard ».';
+  if (/^dpinger(\/|$)/.test(m.target || '')) return 'Ce service est le programme qui teste la passerelle : il reste en marche même si elle est hors ligne. Choisissez plutôt la passerelle dans « Passerelles ».';
+  return '';
+}
 
 /** Le moniteur mesure-t-il un temps de réponse ? Sinon il ne connaît qu’un état : service du pare-feu,
  *  présence Wi-Fi, groupe. Push HTTP : seulement si la machine envoie un temps (?ping=). */
@@ -378,14 +397,19 @@ export function hasLatency(m) {
 const STATE_WORDS = {
   service: { title: 'État du service', up: 'En marche', down: 'Arrêté' },
   wifi: { title: 'Connexion', up: 'Connecté', down: 'Déconnecté' },
+  updates: { title: 'Mises à jour', up: 'À jour', partial: 'Mise à jour disponible', tile: 'Disponible', down: 'Illisibles' },
   other: { title: 'État', up: 'En ligne', down: 'Hors ligne' },
 };
-export const stateWords = m => STATE_WORDS[m.type === 'opnsense' && !isGateway(m) ? 'service' : m.type === 'omada' ? 'wifi' : 'other'];
+export const stateWords = m => STATE_WORDS[isUpdates(m) ? 'updates' : m.type === 'omada' || isPeer(m) ? 'wifi'
+  : m.type === 'opnsense' && !isGateway(m) ? 'service' : 'other'];
 
 // cible lisible d'un moniteur
 export function monitorTarget(m) {
   if (m.type === 'group') return `${(m.members || []).length} membre(s) · ${groupRule(m)}`;
-  if (m.type === 'opnsense') return 'OPNsense · ' + (m.target || '').replace(/^gw:/, t('passerelle') + ' ');
+  if (isUpdates(m)) return 'OPNsense · ' + t('mises à jour');
+  if (m.type === 'opnsense') {
+    return 'OPNsense · ' + (m.target || '').replace(/^gw:/, t('passerelle') + ' ').replace(/^wg:/, t('pair WireGuard') + ' ');
+  }
   if (m.type === 'push') return m.last_push ? `dernier battement ${ago(m.last_push)}` : 'en attente du premier battement';
   const host = m.device_ip || m.target || '';
   if (m.type === 'tcp' || (m.config && 'port' in m.config && m.type !== 'http')) return `${host}:${m.config?.port ?? '?'}`;

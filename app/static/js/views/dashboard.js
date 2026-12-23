@@ -1,4 +1,4 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, pct, ms, toast, EVENT_INFO, monitorTree } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, pct, ms, toast, EVENT_INFO, monitorTree, stateWords } from '../store.js';
 import { t } from '../i18n.js';
 import { TYPES, ICONS, guessType } from './diagram.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, uiPrefs, memberRequired } from '../ui.js';
@@ -80,7 +80,7 @@ export default {
   },
   methods: {
     reqOf: m => memberRequired(m),
-    statusOf, ago, pct, ms, deviceLabel, shortHost, can,
+    statusOf, stateWords, ago, pct, ms, deviceLabel, shortHost, can,
     // appareil d'un événement, lu au moment de l'affichage (un nouvel appareil arrive juste après son événement)
     devOf(e) { return store.devices[e.device_id] || { name: e.label || '?' }; },
     ev: t => EVENT_INFO[t] || { icon: '•', label: t },
@@ -142,7 +142,7 @@ export default {
                 {{ m.name }} <span v-if="m.wol_enabled" class="badge info" title="Watchdog Wake-on-LAN actif">WoL</span></div>
               <div class="s"><span v-if="reqOf(m)" class="badge req" :title="reqOf(m)">obligatoire</span> {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template><template v-if="m.last_msg"> · {{ m.last_msg }}</template></div>
             </div>
-            <beats :beats="m.beats" :max="30"></beats>
+            <beats :beats="m.beats" :max="30" :words="stateWords(m)"></beats>
             <span class="pct" :class="m.enabled ? (statusOf(m).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
           </router-link>
         </div>

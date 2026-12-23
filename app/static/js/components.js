@@ -6,7 +6,7 @@ const TICK_DAY = { day: '2-digit', month: '2-digit' };
 const TICK_HOUR = { hour: '2-digit', minute: '2-digit' };
 
 export const Beats = {
-  props: { beats: { type: Array, default: () => [] }, max: { type: Number, default: 40 }, big: Boolean },
+  props: { beats: { type: Array, default: () => [] }, max: { type: Number, default: 40 }, big: Boolean, words: { type: Object, default: null } },
   computed: {
     slots() {
       const b = this.beats.slice(-this.max);
@@ -15,7 +15,7 @@ export const Beats = {
   },
   methods: {
     cls: b => b ? (STATUS[b.status]?.cls || '') : '',
-    tip: b => b ? `${dateTime(b.ts)}\n${STATUS[b.status]?.label || ''}${b.latency != null ? ' · ' + ms(b.latency) : ''}\n${b.msg || ''}` : '',
+    tip(b) { return b ? `${dateTime(b.ts)}\n${stateLabel(b.status, this.words)}${b.latency != null ? ' · ' + ms(b.latency) : ''}\n${b.msg || ''}` : ''; },
   },
   template: `<div class="beats" :class="{ big }"><span v-for="(b, i) in slots" :key="i" class="beat" :class="cls(b)" :title="tip(b)"></span></div>`,
 };
@@ -104,7 +104,7 @@ function stateSegments(list, from, to, limit) {
 
 // libellé d'un état, avec les mots propres au moniteur (« En marche » / « Arrêté » pour un service…)
 const stateLabel = (status, words) => status == null ? 'Pas de données'
-  : (status === 1 && words?.up) || (status === 0 && words?.down) || TL_LABEL[status] || 'Inconnu';
+  : (status === 1 && words?.up) || (status === 0 && words?.down) || (status === 4 && words?.partial) || TL_LABEL[status] || 'Inconnu';
 
 // l'heure de la page n'avance que toutes les 20 s : une vérification plus récente fait foi
 const nowOf = states => Math.max(store.now, states?.last || 0);
@@ -171,7 +171,7 @@ export const StateTimeline = {
     <div class="tl-sum" v-if="summary.known">
       <span><i class="tl-dot up"></i> {{ words.up }} {{ share(summary[1]) }}</span>
       <span v-if="summary[0]"><i class="tl-dot down"></i> {{ words.down }} {{ duration(summary[0]) }} · {{ summary.outages }} coupure(s)</span>
-      <span v-if="summary[4]"><i class="tl-dot partial"></i> Partiel {{ duration(summary[4]) }}</span>
+      <span v-if="summary[4]"><i class="tl-dot partial"></i> {{ words.partial || 'Partiel' }} {{ duration(summary[4]) }}</span>
       <span v-if="summary[3]"><i class="tl-dot maint"></i> Maintenance {{ duration(summary[3]) }}</span>
     </div>
     <div class="tl-sum muted" v-else>Aucune vérification sur la période.</div>

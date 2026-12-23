@@ -32,7 +32,7 @@ from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
 from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
-from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
+from .monitors import DEVICE_TYPES, MONITOR_TYPES, is_updates, runner
 from .netutil import encodable, is_random_mac, list_interfaces, mask_url, normalize_mac, valid_http_url
 from . import omada as omada_mod
 from .omada import omada
@@ -750,7 +750,9 @@ class MonitorIn(BaseModel):
         if self.type == "opnsense":
             self.target = (self.target or "").strip()
             if not self.target:
-                raise ValueError("Choisissez un service ou une passerelle du pare-feu")
+                raise ValueError("Choisissez ce qu'il faut surveiller sur le pare-feu")
+            if not self.target.startswith(opnsense_mod.WG_PREFIX):
+                self.config = {}                     # délai sans échange : pairs WireGuard seulement
         if self.type == "omada" and not self.device_id:
             try:
                 self.target = normalize_mac(self.target or "")
@@ -955,11 +957,13 @@ async def monitor(mid: int, scope: Scope = Depends(get_scope), user=Depends(requ
 
 async def _state_since(mid: int) -> dict:
     """Début de l'état actuel, d'après les mesures conservées. En attente (nouvel essai) et partiel comptent
-    comme en ligne. state_since_min : aucun autre état dans l'historique, l'état dure depuis au moins ce temps."""
+    comme en ligne (sauf mises à jour : « partiel » = mise à jour en attente). state_since_min : aucun autre état dans
+    l'historique, l'état dure depuis au moins ce temps."""
     last = await db.one("SELECT status FROM heartbeats WHERE monitor_id=? ORDER BY ts DESC LIMIT 1", (mid,))
     if not last:
         return {"state_since": None, "state_since_min": False}
-    same = (1, 2, 4) if last["status"] in (1, 2, 4) else (last["status"],)
+    alike = (1, 2) if is_updates(await db.one("SELECT type, target FROM monitors WHERE id=?", (mid,))) else (1, 2, 4)
+    same = alike if last["status"] in alike else (last["status"],)
     other = await db.one(f"SELECT ts FROM heartbeats WHERE monitor_id=? AND status NOT IN ({in_marks(same)}) "
                          "ORDER BY ts DESC LIMIT 1", (mid, *same))
     first = await db.one("SELECT MIN(ts) AS ts FROM heartbeats WHERE monitor_id=? AND ts > ?",
@@ -1454,7 +1458,7 @@ async def opnsense_status():
 
 @api.get("/opnsense/targets", dependencies=[Depends(require_operator)])
 async def opnsense_targets(scope: Scope = Depends(get_scope)):
-    """Services et passerelles du pare-feu, pour le formulaire des moniteurs."""
+    """Ce que l'on peut surveiller sur le pare-feu, pour le formulaire des moniteurs."""
     if not scope.all:
         raise HTTPException(403, "Réservé aux comptes qui voient tout le réseau")
     try:
@@ -2167,7 +2171,7 @@ async def _public_status(token: str):
     now = time.time()
     period = page["period_days"] if page["period_days"] in STATUS_PERIODS else 90
     rows = await db.all(
-        "SELECT p.monitor_id, p.label, p.w, p.h, p.show_chart, m.name, m.status, m.enabled, m.last_latency "
+        "SELECT p.monitor_id, p.label, p.w, p.h, p.show_chart, m.name, m.type, m.target, m.status, m.enabled, m.last_latency "
         "FROM status_page_monitors p JOIN monitors m ON m.id = p.monitor_id WHERE p.page_id=? ORDER BY p.position",
         (page["id"],))
     monitors = []
@@ -2178,6 +2182,8 @@ async def _public_status(token: str):
             for b in block["blocks"]:
                 b.pop("lat", None)
         status = r["status"] if r["enabled"] else -1
+        if is_updates(r) and status in (0, 4):       # pare-feu pas à jour : cela ne regarde pas les visiteurs
+            status = 1 if status == 4 else -1
         monitors.append({
             "name": r["label"] or r["name"], "status": status,
             "latency": r["last_latency"] if page["show_latency"] and status == 1 else None,

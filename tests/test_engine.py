@@ -392,6 +392,110 @@ async def firewall_tests():
     opnsense.opnsense.reset()
     check("adresse mal écrite : état inconnu", (await opnsense.check("unbound"))[0] is None)
 
+    print("Pairs WireGuard et mises à jour du pare-feu")
+    await db.save_settings({"opnsense_url": "https://192.0.2.1"})
+    now, calls, replies = time.time(), [], {}
+
+    async def fake_paths(http, path):
+        calls.append(path)
+        a = next((v for k, v in replies.items() if k in path), svc if "core/service" in path else gw)
+        if isinstance(a, Exception):
+            raise a
+        return a
+    opnsense._get = fake_paths
+
+    async def look(target, cfg=None, **kw):
+        replies.clear()
+        replies.update({{"wg": "wireguard", "info": "system_information", "old": "systemInformation", "core": "core/service"}[k]: v
+                        for k, v in kw.items()})
+        opnsense.opnsense.reset()
+        return (await opnsense.check(target, cfg))[0]
+    peer = lambda name, **kw: {"type": "peer", "ifname": "Maison", "if": "wg0", "name": name, "public-key": "CLE" + name, **kw}
+    tunnel = {"type": "interface", "ifname": "Maison", "if": "wg0", "name": "Maison"}
+    wg = lambda *rows: {"rows": [tunnel, *rows]}
+    got = [await look("wg:Maison/tel", wg=wg(peer("tel", **{"latest-handshake-age": a}))) for a in (20, 299, 400, None)]
+    check("pair connecté si dernier échange de moins de 5 min", got == [True, True, False, False], got)
+    got = [await look("wg:Maison/tel", {"max_age": 60}, wg=wg(peer("tel", **{"latest-handshake-age": a}))) for a in (400, 4000)]
+    check("délai propre au moniteur respecté", got == [True, False], got)
+    got = [await look("wg:Maison/tel", wg=wg(peer("tel", **{"latest-handshake": h}))) for h in (int(now) - 30, int(now) - 900, 0)]
+    check("OPNsense avant la 25.7 : âge calculé d'après l'heure de l'échange", got == [True, False, False], got)
+    check("pair retiré du pare-feu : signalé", await look("wg:Maison/tel", wg=wg(peer("pc"))) is False)
+    check("WireGuard arrêté : pairs déconnectés", await look("wg:Maison/tel", wg={"rows": []}) is False)
+    check("service interne du pare-feu muet : état inconnu", await look("wg:Maison/tel", wg={"rows": []}, core={"rows": []}) is None)
+    got = [await look("wg:Maison/tel", wg=x) for x in ({}, {"rows": 5}, err, opnsense.OPNsenseError("HTTP 404", 404))]
+    check("pairs illisibles : état inconnu", got == [None] * 4, got)
+    replies.update(wireguard=wg(peer("tel", **{"public-key": "AAAAAAAAAA"}), peer("tel", **{"public-key": "BBBBBBBBBB"}), peer("")))
+    opnsense.opnsense.reset()
+    ids = [x["id"] for x in (await opnsense.targets())["peers"]]
+    check("pairs de même nom ou sans nom : distingués", ids == ["wg:Maison/#CLE", "wg:Maison/tel#AAAAAAAA", "wg:Maison/tel#BBBBBBBB"], ids)
+
+    info = lambda text, version="OPNsense 26.7.11-amd64": {"name": "fw", "versions": [version, "FreeBSD"], "updates": text}
+    got = [await look("fw:updates", info=info(x)) for x in (
+        "Click to view pending updates.", "Cliquer pour voir les mises à jour en attente.", "Click to check for updates.",
+        "Klicke, um nach Aktualisierungen zu suchen.", "Autre phrase", "")]
+    check("mise à jour en attente : signalée sans être une panne", got == ["partial", "partial", True, True, None, None], got)
+    got = [await look("fw:updates", info=x) for x in (info("Click to check for updates.", " -"), {"updates": "Click to check for updates."}, err)]
+    check("réponse incomplète : jamais « à jour »", got == [None] * 3, got)
+    no = opnsense.OPNsenseError("accès refusé", 403)
+    check("OPNsense avant la 25.7 : autre adresse essayée",
+          await look("fw:updates", info=no, old=info("Click to check for updates.")) is True)
+    calls.clear()
+    opnsense.opnsense._data.clear()
+    await opnsense.check("fw:updates")
+    check("puis retenue", calls == [opnsense.INFO_PATHS[1]], calls)
+    check("droit manquant : signalé", await look("fw:updates", info=no, old=no) is False)
+    check("droit « Firmware » jamais utilisé", not any("firmware" in c for c in calls), calls)
+    st = opnsense.opnsense.last_error
+    check("droit facultatif manquant : l'intégration n'est pas en erreur", st is None, st)
+
+    await look("wg:Maison/tel", wg=opnsense.OPNsenseError("HTTP 404", 404))
+    check("WireGuard absent du pare-feu : l'intégration n'est pas en erreur", opnsense.opnsense.last_error is None)
+    await look("wg:Maison/tel", wg=opnsense.OPNsenseError("pare-feu injoignable"))
+    st = opnsense.opnsense.last_error
+    await opnsense.check("unbound")
+    check("pare-feu injoignable : en erreur, jusqu'à la prochaine lecture réussie",
+          st == "pare-feu injoignable" and opnsense.opnsense.last_error is None, (st, opnsense.opnsense.last_error))
+
+    print("Lectures d'API partagées")
+    replies.clear()
+    opnsense.opnsense.reset()
+    calls.clear()
+    await opnsense.check("unbound", None, 60)
+    opnsense.opnsense._data["core"] = (opnsense.opnsense._data["core"][0] - 40, opnsense.opnsense._data["core"][1])
+    await opnsense.check("gw:WAN", None, 60)
+    n = len(calls)
+    await opnsense.check("unbound", None, 15)
+    check("lecture de 40 s : reprise à 180 s d'intervalle, refaite à 45 s", (n, len(calls)) == (2, 4), (n, len(calls)))
+    got = [monitors.shared_age({"interval": i}) for i in (10, 60, 180, 3600)]
+    check("deux essais d'un moniteur ne voient jamais la même lecture", got[1:] == [20, 60, 60] and got[0] < 10, got)
+    opnsense._get = orig
+
+    print("Moniteur des mises à jour")
+    sent.clear()
+    group = await new("Pare-feu", type="group", target=None)
+    m = await new("Mises à jour", type="opnsense", target="fw:updates", parent_id=group["id"], group_required=1)
+    await beat(m, True)
+    await beat(m, "partial")
+    await beat(m, "partial")
+    titles = [t for _, t in sent]
+    check("annoncée une seule fois, avec les bons mots", len(titles) == 1 and "mise à jour disponible" in titles[0], titles)
+    state = (await monitors.evaluate_group(group))[0]
+    check("le groupe n'est pas dégradé", state == "up", state)
+    since = await api._state_since(m["id"])
+    first = (await db.one("SELECT MIN(ts) AS ts FROM heartbeats WHERE monitor_id=? AND status=?", (m["id"], PARTIAL)))["ts"]
+    check("durée comptée depuis la nouvelle version", since == {"state_since": first, "state_since_min": False}, since)
+    page = await db.insert("status_pages", {"title": "Page", "token": "jeton", "enabled": 1, "period_days": 90,
+                                            "created_at": time.time()})
+    await db.run("INSERT INTO status_page_monitors(page_id, monitor_id, position) VALUES(?, ?, 0)", (page, m["id"]))
+    pub = await api._public_status("jeton")
+    check("page publique : pare-feu pas à jour non divulgué",
+          pub["overall"] == "up" and pub["monitors"][0]["status"] == 1, (pub["overall"], pub["monitors"][0]["status"]))
+    sent.clear()
+    await beat(m, True)
+    titles = [t for _, t in sent]
+    check("pare-feu mis à jour : annoncé", len(titles) == 1 and "à jour" in titles[0] and "🟢" in titles[0], titles)
+    events()
+
     print("Réponses imprévues d'Omada")
     c, lists = OmadaClient(), []
 

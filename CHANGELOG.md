@@ -4,6 +4,21 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.31.0 — 23 décembre 2026
+**OPNsense : pairs WireGuard et mises à jour**, et fréquences proposées selon le type de moniteur.
+- **Pairs WireGuard** : un moniteur par pair, connecté si le dernier échange date de moins de 5 min ; ce délai se règle
+  pour chaque moniteur. Droit à ajouter à la clé d'API : `VPN: WireGuard: Status`.
+- **Services WireGuard et dpinger** : le formulaire et la fiche préviennent que leur état ne dit pas si le tunnel ou la
+  passerelle fonctionne, et orientent vers le pair ou la passerelle.
+- **Mises à jour du pare-feu** : une nouvelle version d'OPNsense est signalée en orange et par une alerte, sans compter
+  comme une panne ni apparaître sur les pages de statut. Droit à ajouter : `Lobby: Dashboard`. WakeMyLAN n'installe rien,
+  et n'utilise pas le droit `System: Firmware`.
+- **Création d'un moniteur** : intervalle et nombre d'essais proposés selon le type. 60 s pour le réseau, le web et le
+  DNS ; 2 min pour les bases de données et MQTT ; 3 min pour OPNsense et Omada ; 5 min pour la messagerie et NTP ; 1 h
+  pour les mises à jour du pare-feu. Les moniteurs existants gardent leurs réglages.
+- **Moins d'appels aux API** : une même lecture d'OPNsense ou d'Omada sert jusqu'à 60 s à tous leurs moniteurs.
+- Mêmes bibliothèques que dans la 0.30.5, et pas de changement de schéma de la base.
+
 ## 0.30.5 — 23 décembre 2026
 **Outils de publication** : aucun changement dans l'application elle-même.
 - Les 7 actions GitHub qui testent le code et construisent l'image Docker passent à leur dernière version : les

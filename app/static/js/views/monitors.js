@@ -1,4 +1,4 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, stateWords } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, misleading, stateWords } from '../store.js';
 import { gapLimit } from '../components.js';
 import { t, tn, own } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
@@ -114,7 +114,7 @@ export const MonitorsList = {
   beforeRouteUpdate(to, from) { return (to.path === from.path && to.query.clone === from.query.clone) || this.mayLeave(); },
   beforeRouteLeave() { return this.mayLeave(); },
   methods: {
-    statusOf, pct, ms, can, monitorTarget,
+    statusOf, pct, ms, can, monitorTarget, stateWords,
     syncQuery() {
       const query = {};
       if (this.filter !== 'all') query.filter = this.filter;
@@ -191,7 +191,7 @@ export const MonitorsList = {
                   <span v-if="!m.enabled" class="badge">en pause</span></div>
                 <div class="s">{{ monitorTarget(m) }} · {{ statusOf(m).label }}<template v-if="m.last_latency != null"> · {{ ms(m.last_latency) }}</template></div>
               </div>
-              <beats :beats="m.beats" :max="editing ? 8 : 40"></beats>
+              <beats :beats="m.beats" :max="editing ? 8 : 40" :words="stateWords(m)"></beats>
               <span class="pct" :class="pctCls(m)" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
             </router-link>
           </div>
@@ -204,7 +204,7 @@ export const MonitorsList = {
                 <div class="uc-name"><div class="t">{{ m.name }}</div><div class="s">{{ monitorTarget(m) }}</div></div>
                 <span class="pct" :class="pctCls(m)" title="Disponibilité sur 24 h">{{ pct(m.uptime_24h) }}</span>
               </div>
-              <beats :beats="m.beats" :max="30"></beats>
+              <beats :beats="m.beats" :max="30" :words="stateWords(m)"></beats>
               <div class="uc-tags">
                 <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span>
                 <span v-if="m.wol_enabled" class="badge info">WoL</span>
@@ -350,6 +350,7 @@ export const MonitorDetail = {
       if (!m.enabled || m.status == null || m.status === -1) return tile;
       if (m.status === 1) tile.n = w.up;
       if (m.status === 0) tile.n = w.down;
+      if (m.status === 4 && w.tile) tile.n = w.tile;            // (mot court : la tuile est étroite)
       tile.cls = { 0: 'down', 1: 'up', 2: 'pending', 4: 'pending' }[m.status] || 'muted';
       // source muette (pare-feu ou contrôleur injoignable) : l’état affiché est le dernier connu
       if (last && store.now - last > gapLimit(m.interval)) return { ...tile, cls: 'pending', sub: t('dernière lecture {0}', ago(last)) };
@@ -370,7 +371,7 @@ export const MonitorDetail = {
       if (!v || !this.m || !this.full) return;       // (toute première vérification comprise)
       const last = this.m.beats?.at(-1), prev = this.m.beats?.at(-2);
       // changement d’état en direct : la durée affichée repart de cette vérification
-      const kind = s => [1, 2, 4].includes(s) ? 1 : s;
+      const alike = isUpdates(this.m) ? [1, 2] : [1, 2, 4], kind = s => alike.includes(s) ? 1 : s;
       if (this.full && last && last.ts === v && (!prev || kind(prev.status) !== kind(last.status))) {
         Object.assign(this.full, { state_since: v, state_since_min: false });
       }
@@ -386,7 +387,7 @@ export const MonitorDetail = {
     },
   },
   methods: {
-    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule, isGateway,
+    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule, isGateway, misleading, stateWords,
     pick(k) {
       if (/^\d+$/.test(k)) this.hours = Number(k);
       else this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -460,8 +461,9 @@ export const MonitorDetail = {
 
     <div class="card" style="margin-bottom:16px">
       <div class="card-head"><h2>Dernières vérifications</h2></div>
-      <div class="card-pad"><beats :beats="m.beats" :max="60" big></beats>
-        <div v-if="m.last_msg" class="muted small" style="margin-top:8px">{{ m.last_msg }}</div></div>
+      <div class="card-pad"><beats :beats="m.beats" :max="60" :words="words" big></beats>
+        <div v-if="m.last_msg" class="muted small" style="margin-top:8px">{{ m.last_msg }}</div>
+        <p v-if="misleading(m)" class="note" style="margin:10px 0 0">⚠ {{ misleading(m) }}</p></div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -507,7 +509,7 @@ export const MonitorDetail = {
           <div class="info"><div class="t">{{ x.name }} <span class="badge">{{ MONITOR_LABELS[x.type] || x.type }}</span>
             <span class="badge" :class="x.group_required ? 'req' : ''">{{ x.group_required ? 'obligatoire' : 'facultatif' }}</span></div>
             <div class="s">{{ statusOf(x).label }} · {{ x.last_msg || '' }}</div></div>
-          <beats :beats="x.beats" :max="30"></beats>
+          <beats :beats="x.beats" :max="30" :words="stateWords(x)"></beats>
           <span class="pct" :class="x.enabled ? (statusOf(x).cls || 'unknown') : 'unknown'" title="Disponibilité sur 24 h">{{ pct(x.uptime_24h) }}</span>
         </router-link>
       </div>
@@ -544,6 +546,7 @@ export const MonitorDetail = {
 const CONFIG_DEFAULTS = {
   http: { method: 'GET', expected_status: '200-399', keyword: '', keyword_absent: false, verify_tls: true, follow_redirects: true },
   tcp: { port: 22 },
+  opnsense: { max_age: 5 },
   dns: { server: '', rtype: 'A', expected: '' },
   group: { up_min: null, down_below: 1 },
   mysql: { port: 3306, username: '', password: '', database: '', query: '', tls: false, verify_tls: true },
@@ -579,7 +582,7 @@ const TYPE_HINTS = {
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
   arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
-  opnsense: 'État lu sur le pare-feu par son API (Status → Services, System → Gateways) : service arrêté ou passerelle hors ligne. Pare-feu à régler dans Paramètres → Intégrations.',
+  opnsense: 'Lu sur le pare-feu par son API : service arrêté, passerelle hors ligne, pair WireGuard déconnecté ou mise à jour disponible. Pare-feu à régler dans Paramètres → Intégrations.',
   omada: 'Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n\'est envoyé à l\'appareil, qui n\'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.',
   tcp: 'Vérifie qu\'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).',
   http: 'Vérifie qu\'une page web répond avec le bon code, et éventuellement contient un mot-clé.',
@@ -592,7 +595,18 @@ const EMPTY = {
   wol_window_start: '', wol_window_end: '',
 };
 
-const PUSH_INTERVAL = 300;
+// Fréquence proposée à la création. Réseau, web et DNS : 60 s. Une API, une base ou une messagerie travaille et remplit
+// son journal à chaque vérification : plus rarement, avec un essai de moins pour que l’alerte ne tarde pas trop.
+const USUAL = { interval: 60, retries: 2 }, API = { interval: 180, retries: 1 }, DATABASE = { interval: 120, retries: 1 },
+  MAIL = { interval: 300, retries: 1 };
+const USUAL_BY_TYPE = {
+  omada: API, opnsense: API, mysql: DATABASE, mssql: DATABASE, mongodb: DATABASE, postgres: DATABASE, redis: DATABASE, mqtt: DATABASE,
+  smtp: MAIL, imap: MAIL, pop: MAIL, ntp: MAIL,
+  push: { interval: 300, retries: 2 },     // plusieurs appels d’une tâche planifiée à la minute dans chaque délai
+  group: { interval: 60, retries: 0 },     // les membres ont déjà leurs propres essais
+};
+// mises à jour du pare-feu : il ne cherche une nouvelle version qu’une fois par nuit
+const usualOf = f => (isUpdates(f) ? { interval: 3600, retries: 1 } : USUAL_BY_TYPE[f.type] || USUAL);
 
 export const MonitorForm = {
   components: { PushHelp },
@@ -605,7 +619,13 @@ export const MonitorForm = {
     deviceCapable() { return DEVICE_TYPES.includes(this.f.type); },
     isGroup() { return this.f.type === 'group'; },
     isOpn() { return this.f.type === 'opnsense'; },
-    opnKnown() { return !!this.opn && [...this.opn.services, ...this.opn.gateways].some(x => x.id === this.f.target); },
+    isPeer() { return isPeer(this.f); },
+    usual() { return usualOf(this.f); },
+    opnAll() {
+      const o = this.opn;
+      return !o ? [] : [...o.services, ...o.gateways, ...o.peers, ...(o.updates ? [{ ...o.updates, label: t('Mises à jour OPNsense') }] : [])];
+    },
+    opnKnown() { return this.opnAll.some(x => x.id === this.f.target); },
     // groupes parents possibles : pas lui-même ni l'un de ses descendants
     descendants() {
       const out = new Set(this.id ? [Number(this.id)] : []);
@@ -653,17 +673,17 @@ export const MonitorForm = {
   watch: {
     'f.type'(t, old) {
       if (this.loading) return;          // chargement d'un moniteur existant : sa configuration est gardée telle quelle
-      if (t === 'group' && !this.id && old) this.f.retries = 0;     // les membres ont déjà leurs propres essais
-      // Push : 5 min par défaut, soit plusieurs appels d'une tâche planifiée à la minute dans chaque délai
-      const usual = EMPTY.interval;
-      if (!this.id && t === 'push' && this.f.interval === usual) this.f.interval = PUSH_INTERVAL;
-      else if (!this.id && old === 'push' && this.f.interval === PUSH_INTERVAL) this.f.interval = usual;
       const def = CONFIG_DEFAULTS[t] || {};
       // le port, la base et la sécurité sont propres à chaque service : on reprend les valeurs par défaut
       const own = old && old !== t ? ['port', 'database', 'query', 'security', 'password_set'] : [];
       this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, own.includes(k) ? def[k] : (this.f.config?.[k] ?? def[k])]));
     },
     isOpn(v) { if (v && !this.opn) this.loadOpn(); },
+    // création : fréquence adaptée au type choisi, sauf valeur déjà modifiée à la main
+    usual(now, old) {
+      if (this.loading || this.id) return;
+      for (const k of ['interval', 'retries']) if (this.f[k] === old[k]) this.f[k] = now[k];
+    },
     'f.device_id'(id, old) {
       if (this.loading) return;
       const d = store.devices[id];
@@ -710,15 +730,14 @@ export const MonitorForm = {
   },
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
-    deviceLabel, can, statusOf,
+    deviceLabel, can, statusOf, isUpdates, misleading, own,
     async loadOpn() {
       this.opnError = '';
-      try { this.opn = await api('/opnsense/targets'); } catch (e) { this.opnError = e.message; }
+      try { this.opn = { peers: [], updates: null, missing: [], ...await api('/opnsense/targets') }; } catch (e) { this.opnError = e.message; }
     },
     // nom proposé d’après le service choisi, tant que l’utilisateur ne l’a pas changé
     opnName() {
-      const all = [...(this.opn?.services || []), ...(this.opn?.gateways || [])];
-      const x = all.find(o => o.id === this.f.target);
+      const all = this.opnAll, x = all.find(o => o.id === this.f.target);
       if (x && (!this.f.name || all.some(o => o.label === this.f.name))) this.f.name = x.label;
     },
     snapshot() { return JSON.stringify([this.f, this.mode, this.useWindow]); },
@@ -825,7 +844,7 @@ export const MonitorForm = {
               <option value="tcp">Port TCP</option>
             </optgroup>
             <optgroup v-if="!restricted" label="Pare-feu">
-              <option value="opnsense">Service ou passerelle OPNsense</option>
+              <option value="opnsense">OPNsense (services, passerelles, WireGuard, mises à jour)</option>
             </optgroup>
             <optgroup v-if="!restricted" label="Web et DNS">
               <option value="http">HTTP(S)</option>
@@ -872,24 +891,39 @@ export const MonitorForm = {
         </template>
         <template v-else-if="isGroup"></template>
         <template v-else-if="f.type === 'opnsense'">
-          <label v-if="opn" class="field"><span>Service ou passerelle</span>
+          <label v-if="opn" class="field"><span>À surveiller</span>
             <select v-model="f.target" required @change="opnName">
               <option value="" disabled>— Choisir —</option>
               <option v-if="f.target && !opnKnown" :value="f.target">{{ f.target }} (absent du pare-feu)</option>
-              <optgroup v-if="opn.services.length" label="Services">
-                <option v-for="x in opn.services" :key="x.id" :value="x.id">{{ x.label }} ({{ x.id }}){{ x.running ? '' : ' — ' + $t('arrêté') }}</option>
-              </optgroup>
               <optgroup v-if="opn.gateways.length" label="Passerelles">
                 <option v-for="x in opn.gateways" :key="x.id" :value="x.id">{{ x.label }}{{ x.label !== x.name ? ' (' + x.name + ')' : '' }}</option>
               </optgroup>
+              <optgroup v-if="opn.peers.length" label="Pairs WireGuard">
+                <option v-for="x in opn.peers" :key="x.id" :value="x.id">{{ own(x.instance + ' / ' + x.label) }}{{ x.up ? '' : ' — ' + $t('déconnecté') }}</option>
+              </optgroup>
+              <optgroup v-if="opn.updates" label="Pare-feu">
+                <option :value="opn.updates.id">Mises à jour OPNsense</option>
+              </optgroup>
+              <optgroup v-if="opn.services.length" label="Services">
+                <option v-for="x in opn.services" :key="x.id" :value="x.id">{{ x.label }} ({{ x.id }}){{ x.running ? '' : ' — ' + $t('arrêté') }}</option>
+              </optgroup>
             </select>
-            <span class="hint">Liste lue sur le pare-feu. Une passerelle donne aussi la latence et les pertes de paquets.</span></label>
+            <span class="hint" v-if="isUpdates(f)">Signale une nouvelle version, sans rien installer. Le pare-feu la cherche lui-même chaque
+              nuit ; les mises à jour d'extensions n'apparaissent qu'après une recherche lancée dans OPNsense.</span>
+            <span class="hint" v-else-if="!isPeer">Liste lue sur le pare-feu. Une passerelle donne aussi la latence et les pertes de paquets.</span>
+            <span class="hint" v-if="opn.missing.length">Pour en proposer plus, ajoutez ces droits à l'utilisateur de la clé d'API :
+              <b>{{ own(opn.missing.join(', ')) }}</b></span></label>
           <template v-else>
             <p v-if="opnError" class="note">{{ opnError }}</p>
             <label class="field"><span>Identifiant du service</span>
               <input type="text" class="mono" v-model.trim="f.target" placeholder="unbound, kea-dhcp4, gw:WAN_DHCP" required>
               <span class="hint">Liste indisponible : saisissez l'identifiant (préfixe gw: pour une passerelle).</span></label>
           </template>
+          <p v-if="misleading(f)" class="note">⚠ {{ misleading(f) }}</p>
+          <label v-if="isPeer" class="field"><span>Déconnecté après (minutes sans échange)</span>
+            <input type="number" v-model.number="f.config.max_age" min="3" max="10080" required>
+            <span class="hint">Un tunnel WireGuard n'échange rien tant qu'il ne sert pas : un pair inactif paraît alors déconnecté.
+              Pour un site distant, réglez <b>Keepalive interval</b> à 25 sur le pair ; pour un téléphone, augmentez plutôt ce délai.</span></label>
         </template>
         <template v-else-if="f.type === 'push'">
           <push-help v-if="id && (pushToken || store.monitors[id]?.type === 'push')" :m="{ ...f, id: Number(id), push_token: pushToken }" @updated="pushToken = $event.push_token"></push-help>
@@ -1033,7 +1067,8 @@ export const MonitorForm = {
       <div class="form-grid">
         <label class="field"><span>{{ f.type === 'push' ? 'Délai maximal sans battement (s)' : 'Intervalle (s)' }}</span>
           <input type="number" v-model.number="f.interval" min="10" max="86400" required>
-          <span v-if="f.type === 'push'" class="hint">Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.</span></label>
+          <span v-if="f.type === 'push'" class="hint">Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.</span>
+          <span v-else-if="f.interval < usual.interval" class="hint">Conseillé pour ce type : {{ usual.interval }} s ou plus.</span></label>
         <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
         <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="120" step="0.1" required></label>
       </div>

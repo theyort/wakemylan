@@ -23,8 +23,9 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   from a **TP-Link Omada** controller (Open API), without sending them a single packet. The controller's clients
   also show up on the Network page, including those on other VLANs, and each device shows how it was
   discovered (ARP scan, passive listening, Omada).
-- **OPNsense firewall**: services (Unbound, WireGuard, Kea, NTP, Suricata…) and gateways (state, latency,
-  loss) monitored through the firewall's API, with a read-only API key.
+- **OPNsense firewall**: services (Unbound, Kea, NTP, Suricata…), gateways (state, latency, loss), WireGuard
+  peers (last handshake) and available updates, monitored through the firewall's API with an API key limited
+  to the privileges listed in the settings.
 - **Network page**: summary banner with clickable counters, card or table view, devices grouped by subnet,
   group, Wi-Fi access point or switch, type, vendor or discovery method.
 - **Groups (services)**: required or optional members, thresholds, *online / partial / down* states. For

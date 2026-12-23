@@ -1,7 +1,7 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
 import { UI_COMPONENTS, uiPrefs, getTheme, setTheme, downloadBlob } from '../ui.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, own } from '../i18n.js';
 
 // onglets réservés à l’administrateur ; les autres rôles ne voient que les options d’affichage et leur compte
 const TABS = [
@@ -204,7 +204,11 @@ export default {
       this.opnTesting = true; this.opnResult = null;
       try {
         const r = await api('/settings/opnsense/test', { method: 'POST', body: this.s });
-        this.opnResult = { ok: true, text: t('Connexion réussie en {0} ms : {1} services ({2} en cours d’exécution), {3} passerelle(s).', [r.ms, r.services, r.running, r.gateways]) };
+        const parts = [t('Connexion réussie en {0} ms : {1} services ({2} en cours d’exécution), {3} passerelle(s).', [r.ms, r.services, r.running, r.gateways])];
+        if (r.peers) parts.push(t('{0} pair(s) WireGuard.', r.peers));
+        if (r.version) parts.push(r.pending === null ? r.version + '.' : t(r.pending ? '{0} : mise à jour disponible.' : '{0} : à jour.', r.version));
+        if (r.missing?.length) parts.push(t('Droits facultatifs absents : {0}.', r.missing.join(', ')));
+        this.opnResult = { ok: true, text: own(parts.join(' ')) };
       } catch (e) { this.opnResult = { ok: false, text: e.message }; }
       this.opnTesting = false;
     },
@@ -501,10 +505,18 @@ export default {
         <section class="card set-card" ref="opnsense"><div class="card-head">
           <state-icon sm :path="INT_ICONS.opnsense" :cls="intState('opnsense').cls"></state-icon><h2>Pare-feu OPNsense</h2>
           <span class="badge" :class="intState('opnsense').badge">{{ intState('opnsense').label }}</span></div><div class="card-pad form">
-          <p class="hint" style="margin:0">Pour les moniteurs « Service ou passerelle OPNsense » : l'état des services (Unbound, Kea,
-            WireGuard, NTP, Suricata…) et des passerelles est lu par l'API du pare-feu. Dans OPNsense : <b>System → Access → Users</b>,
-            créez un utilisateur dédié avec les seuls droits <b>Status: Services</b> et <b>System: Gateways</b>, puis une clé d'API
-            (bouton <b>+</b> de la colonne API keys) : reportez ici la clé et le secret du fichier téléchargé.</p>
+          <p class="hint" style="margin:0">Pour les moniteurs OPNsense : services (Unbound, Kea, NTP, Suricata…), passerelles, pairs
+            WireGuard et mises à jour sont lus par l'API du pare-feu. Dans OPNsense : <b>System → Access → Users</b>, créez un
+            utilisateur dédié avec les seuls droits ci-dessous, puis une clé d'API (bouton <b>+</b> de la colonne API keys) :
+            reportez ici la clé et le secret du fichier téléchargé.</p>
+          <ul class="hint" style="margin:0;padding-left:18px">
+            <li><b>Status: Services</b> : services (nécessaire)</li>
+            <li><b>System: Gateways</b> : passerelles</li>
+            <li><b>VPN: WireGuard: Status</b> : pairs WireGuard (<b>VPN: WireGuard</b> avant OPNsense 25.7)</li>
+            <li><b>Lobby: Dashboard</b> : mises à jour disponibles</li>
+          </ul>
+          <p class="hint" style="margin:0">N'ajoutez pas <b>System: Firmware</b> : inutile ici, ce droit permet d'installer des mises à
+            jour et d'éteindre le pare-feu.</p>
           <div class="form-grid">
             <label class="field"><span>Adresse du pare-feu</span>
               <input type="text" class="mono" v-model.trim="s.opnsense_url" placeholder="https://192.168.1.1"></label>

@@ -76,15 +76,16 @@ class OmadaClient:
         self._key = self._omadac_id = self._token = self._site_id = self._api = None
         self._clients, self._clients_at, self.last_error, self._failed_at = None, 0.0, None, 0.0
 
-    async def clients(self) -> dict[str, dict]:
-        """Clients connus du contrôleur, par adresse MAC (12 chiffres hexadécimaux, en minuscules)."""
+    async def clients(self, max_age: float = 0) -> dict[str, dict]:
+        """Clients connus du contrôleur, par adresse MAC (12 chiffres hexadécimaux, en minuscules). max_age : âge
+        accepté d'une lecture déjà faite (au moins CACHE_SECONDS)."""
         cfg = config()
         key = tuple(cfg[k] for k in KEYS)
         async with self._lock:
             if key != self._key:
                 self._clear()
                 self._key = key
-            if self._clients is not None and time.monotonic() - self._clients_at < CACHE_SECONDS:
+            if self._clients is not None and time.monotonic() - self._clients_at < max(CACHE_SECONDS, max_age):
                 return self._clients
             # contrôleur en panne : une seule tentative par période, pas une par moniteur (chacune pouvant
             # attendre le délai réseau complet)
@@ -259,11 +260,11 @@ def describe(c: dict | None) -> tuple[bool, str]:
     return True, " · ".join(parts)
 
 
-async def check(mac: str) -> tuple[bool | None, float | None, str]:
+async def check(mac: str, max_age: float = 0) -> tuple[bool | None, float | None, str]:
     """(True | False | None, latence, message) ; None = contrôleur indisponible : on ne sait rien de
     l'appareil, ce n'est pas une panne (sinon chaque redémarrage du contrôleur déclenche des alertes et du WoL)."""
     try:
-        clients = await omada.clients()
+        clients = await omada.clients(max_age)
     except OmadaError as e:
         return None, None, f"API Omada indisponible : {e}"
     ok, msg = describe(clients.get(norm_mac(mac)))

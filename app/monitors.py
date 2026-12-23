@@ -26,7 +26,7 @@ MONITOR_TYPES = {
     "ping": "Ping (ICMP)",
     "arp": "Présence ARP (fonctionne même si le ping est bloqué)",
     "omada": "Présence Wi-Fi (contrôleur Omada, sans contacter l'appareil)",
-    "opnsense": "Service ou passerelle OPNsense (API du pare-feu)",
+    "opnsense": "Pare-feu OPNsense : service, passerelle, pair WireGuard ou mises à jour (par son API)",
     "http": "HTTP(S)",
     "tcp": "Port TCP",
     "dns": "Résolution DNS",
@@ -49,6 +49,17 @@ GROUP_WAIT = 120               # secondes d'attente au plus du premier résultat
 DB_ALERT_AFTER = 30            # secondes d'échecs d'écriture avant de prévenir (un simple verrou se lève avant)
 DEVICE_TYPES = ("ping", "arp", "omada", "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
                 "smtp", "imap", "pop")
+
+
+def is_updates(m) -> bool:
+    """Moniteur des mises à jour du pare-feu : « partiel » y signale une mise à jour à faire, pas un service dégradé."""
+    return m["type"] == "opnsense" and m["target"] == opnsense.UPDATES
+
+
+def shared_age(m) -> float:
+    """Âge accepté, en secondes, d'une lecture d'API déjà faite pour un autre moniteur. Au tiers de l'intervalle, deux
+    vérifications d'un même moniteur ne voient jamais la même lecture : un seul échec n'est pas compté deux fois."""
+    return min(60, int(m["interval"]) / 3)
 
 
 def in_window(start: str | None, end: str | None, now: datetime | None = None) -> bool:
@@ -91,8 +102,8 @@ async def evaluate_group(m, wait: bool = True) -> tuple[str, str]:
     Membres en maintenance ou en pause : ignorés. En attente (nouvel essai) ou partiel = encore en ligne.
     Membres sans aucun résultat : attendus un moment (wait), puis ignorés et cités dans le message."""
     cfg = clean_config("group", json.loads(m["config"] or "{}"))
-    rows = await db.all("SELECT id, name, type, status, enabled, group_required FROM monitors WHERE parent_id=?",
-                        (m["id"],))
+    rows = await db.all("SELECT id, name, type, target, status, enabled, group_required FROM monitors "
+                        "WHERE parent_id=?", (m["id"],))
     for r in rows:                               # état constaté mais pas encore enregistré (base non inscriptible)
         r["status"] = runner.unsaved.get(r["id"], r)["status"]
     # un membre tout juste activé / modifié n'a pas encore d'état : on attend son premier résultat, sauf
@@ -135,7 +146,7 @@ async def evaluate_group(m, wait: bool = True) -> tuple[str, str]:
         return "down", msg
     if opt and opt_up < down_below:
         return "down", msg
-    if (opt and opt_up < up_min) or any(r["status"] == PARTIAL for r in req):
+    if (opt and opt_up < up_min) or any(r["status"] == PARTIAL and not is_updates(r) for r in req):
         return "partial", msg
     return "up", msg
 
@@ -152,8 +163,8 @@ async def run_check(m) -> tuple[bool, float | None, str]:
     limit = float(m["timeout"]) * 2 + 5
     if m["type"] == "omada":                     # une seule requête au contrôleur, partagée : son propre délai
         limit = max(limit, omada.REQUEST_TIMEOUT + 10)
-    if m["type"] == "opnsense":                  # deux requêtes au pare-feu, partagées
-        limit = max(limit, opnsense.REQUEST_TIMEOUT * 2 + 10)
+    if m["type"] == "opnsense":                  # trois requêtes au pare-feu au plus, partagées
+        limit = max(limit, opnsense.REQUEST_TIMEOUT * 3 + 10)
     try:
         return await asyncio.wait_for(_run_check(m), limit)
     except asyncio.TimeoutError:
@@ -174,13 +185,13 @@ async def _run_check(m) -> tuple[bool, float | None, str]:
         # appareil à plusieurs MAC (bond Wi-Fi + câble) : présent si le contrôleur voit l'une d'elles
         first = None
         for mac in macs:
-            r = await omada.check(mac)
+            r = await omada.check(mac, shared_age(m))
             if r[0]:
                 return r
             first = first or r
         return first
     if m["type"] == "opnsense":                  # état lu sur le pare-feu, rien n'est envoyé au service
-        return await opnsense.check(m["target"])
+        return await opnsense.check(m["target"], json.loads(m["config"] or "{}"), shared_age(m))
     target = await resolve_target(m)
     if not target:
         return False, None, "Aucune cible (appareil sans adresse IP)"
@@ -437,7 +448,7 @@ class MonitorRunner:
         st = await self._state({**m, "status": prev})
         if prev == DOWN and not ok and not st["fails"]:
             st["fails"] = int(m["retries"])      # déjà hors ligne avant la maintenance : le reste, sans nouvelle alerte
-        if ok == "partial":                      # groupe : service partiellement rendu
+        if ok == "partial":                      # groupe partiellement rendu, ou mise à jour en attente
             status = PARTIAL
             st.update(fails=0, wol_attempts=0, exhausted=False)
         elif ok:
@@ -618,6 +629,14 @@ class MonitorRunner:
         ne change rien : ni répétition d'une alerte, ni rétablissement passé sous silence."""
         link = notify.link_for(f"/monitors/{m['id']}")
         if status == PENDING:
+            return
+        if is_updates(m):                            # ni panne ni rétablissement : une information
+            if status == PARTIAL and settled in (UP, DOWN):
+                notify.dispatch("monitor_down", f"🟠 {m['name']} : mise à jour disponible", msg, "normal", m["id"], link)
+            elif status == UP and settled in (PARTIAL, DOWN):
+                notify.dispatch("monitor_up", f"🟢 {m['name']} : à jour", msg, "normal", m["id"], link)
+            elif status == DOWN and settled != DOWN:
+                notify.dispatch("monitor_down", f"🔴 {m['name']} : mises à jour illisibles", msg, "normal", m["id"], link)
             return
         if status == DOWN and settled != DOWN:
             notify.dispatch("monitor_down", f"🔴 {m['name']} est hors ligne", msg, "high", m["id"], link)

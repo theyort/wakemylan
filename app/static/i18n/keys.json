@@ -97,16 +97,13 @@
  ", ajoutez une application en mode": [
   "settings.js"
  ],
- ", créez un utilisateur dédié avec les seuls droits": [
+ ", créez un utilisateur dédié avec les seuls droits ci-dessous, puis une clé d'API (bouton": [
   "settings.js"
  ],
  ", elle est considérée hors ligne. Lien secret : ne le partagez pas.": [
   "monitors.js"
  ],
  ", les comptes dans": [
-  "settings.js"
- ],
- ", puis une clé d'API (bouton": [
   "settings.js"
  ],
  ", via un lien secret impossible à deviner. Elle n'affiche que le nom choisi pour chaque moniteur, son état et sa disponibilité : jamais d'adresse IP ni d'URL.": [
@@ -156,6 +153,21 @@
  ],
  "90 jours": [
   "status-common.js"
+ ],
+ ": inutile ici, ce droit permet d'installer des mises à jour et d'éteindre le pare-feu.": [
+  "settings.js"
+ ],
+ ": mises à jour disponibles": [
+  "settings.js"
+ ],
+ ": pairs WireGuard (": [
+  "settings.js"
+ ],
+ ": passerelles": [
+  "settings.js"
+ ],
+ ": services (nécessaire)": [
+  "settings.js"
  ],
  "AAAA": [
   "checks.py",
@@ -570,6 +582,12 @@
  "Aucun utilisateur ne correspond.": [
   "users.js"
  ],
+ "Aucun échange depuis le démarrage du tunnel": [
+  "opnsense.py"
+ ],
+ "Aucun échange depuis {0}": [
+  "opnsense.py"
+ ],
  "Aucun événement enregistré.": [
   "devices.js"
  ],
@@ -717,6 +735,9 @@
  "Bearer …": [
   "notifications.js"
  ],
+ "Bekleyen güncellemeleri görmek için tıklayın.": [
+  "opnsense.py"
+ ],
  "Borne Omada": [
   "livemap.js"
  ],
@@ -817,6 +838,9 @@
  "Ce moniteur vient d'être supprimé.": [
   "monitors.js"
  ],
+ "Ce service est le programme qui teste la passerelle : il reste en marche même si elle est hors ligne. Choisissez plutôt la passerelle dans « Passerelles ».": [
+  "store.js"
+ ],
  "Certains jours": [
   "maintenances.js"
  ],
@@ -910,6 +934,9 @@
  "Choisissez au moins un moniteur (ou « tous les moniteurs »)": [
   "api.py"
  ],
+ "Choisissez ce qu'il faut surveiller sur le pare-feu": [
+  "api.py"
+ ],
  "Choisissez la clé USB à utiliser": [
   "offsite.py"
  ],
@@ -923,14 +950,20 @@
   "api.py",
   "offsite.py"
  ],
- "Choisissez un service ou une passerelle du pare-feu": [
-  "api.py"
- ],
  "Cible": [
   "monitors.js"
  ],
  "Clic droit : ne garder que celui-ci": [
   "logs.js"
+ ],
+ "Clic para comprobar actualizaciones.": [
+  "opnsense.py"
+ ],
+ "Click to check for updates.": [
+  "opnsense.py"
+ ],
+ "Click to view pending updates.": [
+  "opnsense.py"
  ],
  "Client": [
   "settings.js"
@@ -949,6 +982,18 @@
  ],
  "Clients lus sur le contrôleur Omada chaque minute": [
   "devices.js"
+ ],
+ "Clique para verificar as atualizações.": [
+  "opnsense.py"
+ ],
+ "Clique para verificar por atualizações.": [
+  "opnsense.py"
+ ],
+ "Cliquer pour voir les mises à jour en attente.": [
+  "opnsense.py"
+ ],
+ "Cliquer pour vérifier les mises à jour.": [
+  "opnsense.py"
  ],
  "Cloner le moniteur": [
   "monitors.js"
@@ -1118,6 +1163,9 @@
  "Conseil : utilisez un compte dédié en lecture seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.": [
   "monitors.js"
  ],
+ "Conseillé pour ce type : {0} s ou plus.": [
+  "monitors.js"
+ ],
  "Conservation des données": [
   "settings.js"
  ],
@@ -1280,6 +1328,9 @@
  "Dernier scan {0}": [
   "dashboard.js"
  ],
+ "Dernier échange il y a {0}": [
+  "opnsense.py"
+ ],
  "Dernière connexion": [
   "mqtt.py"
  ],
@@ -1351,6 +1402,9 @@
   "devices.js",
   "monitors.js"
  ],
+ "Disponible": [
+  "store.js"
+ ],
  "Disposition": [
   "statuspages.js"
  ],
@@ -1369,6 +1423,9 @@
  ],
  "Dossier de données inutilisable : {0} ({1}). WakeMyLAN tourne sous l'utilisateur {2}:{3}, qui doit pouvoir y écrire. Docker : depuis le dossier du docker-compose.yml, lancez sudo chown -R {4}:{5} data": [
   "main.py"
+ ],
+ "Droits facultatifs absents : {0}.": [
+  "settings.js"
  ],
  "Droits insuffisants pour cette action": [
   "access.py"
@@ -1402,6 +1459,9 @@
  "Déconnecté": [
   "omada.py",
   "store.js"
+ ],
+ "Déconnecté après (minutes sans échange)": [
+  "monitors.js"
  ],
  "Déconnexion": [
   "app.js"
@@ -1465,6 +1525,9 @@
  ],
  "Délai maximal sans battement (s)": [
   "monitors.js"
+ ],
+ "Délai sans échange invalide": [
+  "checks.py"
  ],
  "Déplier": [
   "dashboard.js",
@@ -1742,6 +1805,12 @@
  "Fait partie du groupe (facultatif)": [
   "monitors.js"
  ],
+ "Fare clic per verificare gli aggiornamenti.": [
+  "opnsense.py"
+ ],
+ "Fare clic per visualizzare gli aggiornamenti in sospeso.": [
+  "opnsense.py"
+ ],
  "FastAPI": [
   "about.js"
  ],
@@ -1885,6 +1954,9 @@
  "Générer un nouveau lien ? L'ancien lien cessera immédiatement de fonctionner.": [
   "statuspages.js"
  ],
+ "Güncellemeleri kontrol etmek için tıklayın.": [
+  "opnsense.py"
+ ],
  "HEAD": [
   "checks.py",
   "monitors.js"
@@ -1922,6 +1994,9 @@
  ],
  "Heures de début et de fin attendues au format HH:MM": [
   "api.py"
+ ],
+ "Hier klicken, um ausstehende Aktualisierungen anzuzeigen.": [
+  "opnsense.py"
  ],
  "Historique": [
   "devices.js",
@@ -2059,6 +2134,9 @@
  "Il vous reste peu de codes de secours : générez-en de nouveaux.": [
   "settings.js"
  ],
+ "Illisibles": [
+  "store.js"
+ ],
  "Import terminé :": [
   "settings.js"
  ],
@@ -2194,6 +2272,24 @@
  ],
  "Journée": [
   "schedule-editor.js"
+ ],
+ "Keepalive interval": [
+  "monitors.js"
+ ],
+ "Klicke, um nach Aktualisierungen zu suchen.": [
+  "opnsense.py"
+ ],
+ "Klikk for å se etter oppdateringer.": [
+  "opnsense.py"
+ ],
+ "Kliknij by zobaczyć aktualizacje oczekujące.": [
+  "opnsense.py"
+ ],
+ "Kliknutím vyhledáte aktualizace.": [
+  "opnsense.py"
+ ],
+ "Kliknutím zobrazíte čekající aktualizace.": [
+  "opnsense.py"
  ],
  "L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.": [
   "monitors.js"
@@ -2362,6 +2458,9 @@
  "Le délai hors ligne doit être d'au moins 60 s": [
   "api.py"
  ],
+ "Le délai sans échange doit être entre 3 et 10080 minutes": [
+  "checks.py"
+ ],
  "Le moniteur parent doit être un groupe": [
   "api.py"
  ],
@@ -2520,6 +2619,10 @@
  "Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n'est envoyé à l'appareil, qui n'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.": [
   "monitors.js"
  ],
+ "Lobby: Dashboard": [
+  "opnsense.py",
+  "settings.js"
+ ],
  "Local": [
   "devices.js"
  ],
@@ -2528,6 +2631,9 @@
  ],
  "Longueur de la requête requise": [
   "main.py"
+ ],
+ "Lu sur le pare-feu par son API : service arrêté, passerelle hors ligne, pair WireGuard déconnecté ou mise à jour disponible. Pare-feu à régler dans Paramètres → Intégrations.": [
+  "monitors.js"
  ],
  "Lun": [
   "maintenances.js",
@@ -2690,6 +2796,22 @@
  "Mis à jour le {0}": [
   "status.js"
  ],
+ "Mise à jour disponible": [
+  "opnsense.py",
+  "store.js"
+ ],
+ "Mises à jour": [
+  "store.js"
+ ],
+ "Mises à jour OPNsense": [
+  "monitors.js"
+ ],
+ "Mises à jour illisibles : droit « Lobby: Dashboard » manquant pour la clé d'API": [
+  "opnsense.py"
+ ],
+ "Mises à jour inconnues : réponse du pare-feu non reconnue": [
+  "opnsense.py"
+ ],
  "Mo": [
   "settings.js"
  ],
@@ -2813,6 +2935,9 @@
  "Même machine ?": [
   "devices.js"
  ],
+ "N'ajoutez pas": [
+  "settings.js"
+ ],
  "NAS": [
   "diagram.js"
  ],
@@ -2843,6 +2968,12 @@
  ],
  "NULL": [
   "access.py"
+ ],
+ "Nhấn để kiểm tra cập nhật.": [
+  "opnsense.py"
+ ],
+ "Nhấp để xem các bản cập nhật đang chờ xử lý.": [
+  "opnsense.py"
  ],
  "Niveau minimal": [
   "settings.js"
@@ -2988,6 +3119,12 @@
  "OPNsense": [
   "mqtt.py",
   "settings.js",
+  "store.js"
+ ],
+ "OPNsense (services, passerelles, WireGuard, mises à jour)": [
+  "monitors.js"
+ ],
+ "OPNsense indique ce service en marche même si aucun pair n’est connecté. Pour surveiller le tunnel, choisissez plutôt un pair dans « Pairs WireGuard ».": [
   "store.js"
  ],
  "Objet connecté": [
@@ -3145,6 +3282,15 @@
  "Pages de statut": [
   "statuspages.js"
  ],
+ "Pair {0} introuvable sur le pare-feu": [
+  "opnsense.py"
+ ],
+ "Pairs WireGuard": [
+  "monitors.js"
+ ],
+ "Pairs WireGuard illisibles : droit « VPN: WireGuard: Status » manquant pour la clé d'API": [
+  "opnsense.py"
+ ],
  "Panne générale": [
   "status.js"
  ],
@@ -3211,6 +3357,9 @@
  "Pare-feu OPNsense": [
   "settings.js"
  ],
+ "Pare-feu OPNsense : service, passerelle, pair WireGuard ou mises à jour (par son API)": [
+  "monitors.py"
+ ],
  "Partage": [
   "settings.js"
  ],
@@ -3228,9 +3377,6 @@
   "monitors.js",
   "status.js",
   "store.js"
- ],
- "Partiel {0}": [
-  "components.js"
  ],
  "Pas de données": [
   "components.js"
@@ -3392,13 +3538,16 @@
  "Pour chaque machine : présence, adresse IP, adresse MAC, fabricant, dernière et première connexion, « Nouveau » (non reconnu) et bouton « Réveiller ». Les moniteurs sont toujours exposés.": [
   "settings.js"
  ],
+ "Pour en proposer plus, ajoutez ces droits à l'utilisateur de la clé d'API :": [
+  "monitors.js"
+ ],
  "Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.": [
   "monitors.js"
  ],
- "Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
+ "Pour les moniteurs OPNsense : services (Unbound, Kea, NTP, Suricata…), passerelles, pairs WireGuard et mises à jour sont lus par l'API du pare-feu. Dans OPNsense :": [
   "settings.js"
  ],
- "Pour les moniteurs « Service ou passerelle OPNsense » : l'état des services (Unbound, Kea, WireGuard, NTP, Suricata…) et des passerelles est lu par l'API du pare-feu. Dans OPNsense :": [
+ "Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur :": [
   "settings.js"
  ],
  "Pour tous les moniteurs": [
@@ -3941,15 +4090,6 @@
  "Service": [
   "notifications.js"
  ],
- "Service ou passerelle": [
-  "monitors.js"
- ],
- "Service ou passerelle OPNsense": [
-  "monitors.js"
- ],
- "Service ou passerelle OPNsense (API du pare-feu)": [
-  "monitors.py"
- ],
  "Service {0} introuvable sur le pare-feu": [
   "opnsense.py"
  ],
@@ -3995,6 +4135,9 @@
  "Signal n'a pas d'API publique : installez le conteneur bbernhard/signal-cli-rest-api et reliez-le à un numéro Signal (de préférence un numéro dédié).": [
   "notifications.js"
  ],
+ "Signale une nouvelle version, sans rien installer. Le pare-feu la cherche lui-même chaque nuit ; les mises à jour d'extensions n'apparaissent qu'après une recherche lancée dans OPNsense.": [
+  "monitors.js"
+ ],
  "Signaler un problème": [
   "monitors.js"
  ],
@@ -4009,6 +4152,9 @@
  ],
  "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.": [
   "settings.js"
+ ],
+ "Sprawdź aktualizacje.": [
+  "opnsense.py"
  ],
  "Status: Services": [
   "settings.js"
@@ -4102,7 +4248,11 @@
  "System → Access → Users": [
   "settings.js"
  ],
+ "System: Firmware": [
+  "settings.js"
+ ],
  "System: Gateways": [
+  "opnsense.py",
   "settings.js"
  ],
  "Sécurité": [
@@ -4428,6 +4578,9 @@
  "Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.": [
   "monitors.js"
  ],
+ "Un tunnel WireGuard n'échange rien tant qu'il ne sert pas : un pair inactif paraît alors déconnecté. Pour un site distant, réglez": [
+  "monitors.js"
+ ],
  "Une adresse MAC est nécessaire pour le Wake-on-LAN": [
   "api.py"
  ],
@@ -4480,6 +4633,13 @@
  ],
  "Uvicorn": [
   "about.js"
+ ],
+ "VPN: WireGuard": [
+  "settings.js"
+ ],
+ "VPN: WireGuard: Status": [
+  "opnsense.py",
+  "settings.js"
  ],
  "Valeur de l'en-tête": [
   "notifications.js"
@@ -4687,6 +4847,9 @@
  "Windows": [
   "monitors.js"
  ],
+ "WireGuard est arrêté sur le pare-feu": [
+  "opnsense.py"
+ ],
  "WoL": [
   "dashboard.js",
   "devices.js",
@@ -4801,6 +4964,9 @@
  ],
  "authentifié": [
   "probes.py"
+ ],
+ "avant OPNsense 25.7)": [
+  "settings.js"
  ],
  "avant la période": [
   "components.js"
@@ -4936,6 +5102,7 @@
   "status.js"
  ],
  "déconnecté": [
+  "monitors.js",
   "settings.js"
  ],
  "dégradé": [
@@ -5130,6 +5297,9 @@
  "groupe {0} ({1})": [
   "api.py"
  ],
+ "heure de la page n": [
+  "components.js"
+ ],
  "heure invalide : {0}": [
   "maintenance.py"
  ],
@@ -5206,6 +5376,9 @@
  "liste des clients illisible ({0})": [
   "omada.py"
  ],
+ "liste des pairs WireGuard illisible": [
+  "opnsense.py"
+ ],
  "liste des passerelles vide": [
   "opnsense.py"
  ],
@@ -5244,6 +5417,9 @@
  ],
  "mis à jour": [
   "backup.py"
+ ],
+ "mises à jour": [
+  "store.js"
  ],
  "mon_{0}_latency": [
   "mqtt.py"
@@ -5330,6 +5506,9 @@
  ],
  "pages de statut": [
   "backup.py"
+ ],
+ "pair WireGuard": [
+  "store.js"
  ],
  "pair:{0}|{1}": [
   "auth.py"
@@ -5575,6 +5754,12 @@
  "vendredi": [
   "extra"
  ],
+ "version du pare-feu illisible": [
+  "opnsense.py"
+ ],
+ "version installée : {0}": [
+  "opnsense.py"
+ ],
  "vous": [
   "users.js"
  ],
@@ -5645,6 +5830,15 @@
   "extra",
   "store.js"
  ],
+ "{0} : mise à jour disponible": [
+  "store.js"
+ ],
+ "{0} : mise à jour disponible.": [
+  "settings.js"
+ ],
+ "{0} : mises à jour illisibles": [
+  "store.js"
+ ],
  "{0} : réponse inattendue ({1})": [
   "probes.py"
  ],
@@ -5656,6 +5850,12 @@
  ],
  "{0} : valeur attendue entre {1} et {2}": [
   "config.py"
+ ],
+ "{0} : à jour": [
+  "store.js"
+ ],
+ "{0} : à jour.": [
+  "settings.js"
  ],
  "{0} a pris la place de {1}": [
   "map.js"
@@ -5738,6 +5938,9 @@
  "{0} hors ligne": [
   "livemap.js"
  ],
+ "{0} j": [
+  "extra"
+ ],
  "{0} j {1} h": [
   "extra"
  ],
@@ -5782,6 +5985,9 @@
  ],
  "{0} obligatoire(s)": [
   "store.js"
+ ],
+ "{0} pair(s) WireGuard.": [
+  "settings.js"
  ],
  "{0} paquet(s) Wake-on-LAN envoyé(s) à {1} sans réponse.": [
   "monitors.py"
@@ -5882,9 +6088,16 @@
  "« {0} » ({1}) a utilisé la même adresse IP avec le même nom d'hôte : sans doute la même machine vue par une autre interface (Wi-Fi et câble, bond).": [
   "devices.js"
  ],
+ "À jour": [
+  "opnsense.py",
+  "store.js"
+ ],
  "À propos": [
   "about.js",
   "app.js"
+ ],
+ "À surveiller": [
+  "monitors.js"
  ],
  "Échec de l'envoi : {0}": [
   "api.py"
@@ -5938,15 +6151,15 @@
  "État inconnu": [
   "status.js"
  ],
- "État lu sur le pare-feu par son API (Status → Services, System → Gateways) : service arrêté ou passerelle hors ligne. Pare-feu à régler dans Paramètres → Intégrations.": [
-  "monitors.js"
- ],
  "Événements": [
   "devices.js",
   "notifications.js"
  ],
  "Événements réseau et WoL (jours)": [
   "settings.js"
+ ],
+ "à 25 sur le pair ; pour un téléphone, augmentez plutôt ce délai.": [
+  "monitors.js"
  ],
  "à enregistrer": [
   "settings.js"
@@ -6183,13 +6396,22 @@
  "🆕 {0} nouveaux appareils sur le réseau": [
   "discovery.py"
  ],
+ "🔴 {0} : mises à jour illisibles": [
+  "monitors.py"
+ ],
  "🔴 {0} est hors ligne": [
+  "monitors.py"
+ ],
+ "🟠 {0} : mise à jour disponible": [
   "monitors.py"
  ],
  "🟠 {0} est partiellement rétabli": [
   "monitors.py"
  ],
  "🟠 {0} ne fonctionne que partiellement": [
+  "monitors.py"
+ ],
+ "🟢 {0} : à jour": [
   "monitors.py"
  ],
  "🟢 {0} est de nouveau en ligne": [

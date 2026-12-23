@@ -37,6 +37,8 @@ CONFIG_DEFAULTS = {
     #   down_below  : en défaut si moins de down_below facultatifs répondent (0 = jamais à cause d'eux)
     #   entre les deux : partiel. Un membre obligatoire hors ligne met toujours le groupe en défaut.
     "group": {"up_min": None, "down_below": 1},
+    # pair WireGuard d'un pare-feu OPNsense : minutes sans échange avant de le dire déconnecté
+    "opnsense": {"max_age": 5},
     # bases de données : sans identifiant, poignée de main du protocole ; avec, connexion + requête
     "mysql": {"port": 3306, "username": "", "password": "", "database": "", "query": "", "tls": False, "verify_tls": True},
     "mssql": {"port": 1433, "username": "", "password": "", "database": "", "query": ""},
@@ -107,6 +109,14 @@ def _clean_config(mtype: str, cfg: dict | None) -> dict:
         cfg["keyword"] = str(cfg["keyword"] or "")[:500]
         for k in ("keyword_absent", "verify_tls", "follow_redirects"):
             cfg[k] = bool(cfg[k])
+    elif mtype == "opnsense":
+        try:
+            cfg["max_age"] = int(cfg["max_age"])
+        except (TypeError, ValueError):
+            raise ValueError("Délai sans échange invalide")
+        # (un tunnel actif échange ses clés toutes les 2 minutes environ)
+        if not 3 <= cfg["max_age"] <= 10080:
+            raise ValueError("Le délai sans échange doit être entre 3 et 10080 minutes")
     elif mtype == "tcp":
         try:
             cfg["port"] = int(cfg["port"])
