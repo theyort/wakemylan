@@ -4,6 +4,13 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.4 — 23 décembre 2026
+**Suivi de sécurité des bibliothèques** : aucun changement dans l'application elle-même.
+- `requirements.txt` contient désormais la version exacte des 42 bibliothèques Python installées : GitHub peut ainsi
+  signaler celles qui deviennent vulnérables. Il remplace `constraints.txt` ; les bibliothèques utilisées directement
+  sont listées dans `requirements.in`.
+- Mêmes versions installées que dans la 0.30.3, et pas de changement de schéma de la base.
+
 ## 0.30.3 — 23 décembre 2026
 **Fin des corrections issues de la revue du code** : export et import, droits des comptes, interface, installation.
 - **Export et import de la configuration** :

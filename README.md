@@ -262,14 +262,14 @@ The code comments are in French. Issues are welcome in English or French.
 
 ### Dependencies
 
-`requirements.txt` lists the libraries used; `constraints.txt` pins the exact version of each one and of their
+`requirements.in` lists the libraries used; `requirements.txt` pins the exact version of each one and of their
 dependencies. The installer (`deploy/install.sh`) and the Docker image install only these tested versions. To
 move to newer versions:
 
 ```bash
-.venv/bin/pip install -U -r requirements.txt     # in a test environment
+.venv/bin/pip install -U -r requirements.in      # in a test environment
 # … test the application …
-.venv/bin/python tools/freeze_deps.py            # regenerates constraints.txt
+.venv/bin/python tools/freeze_deps.py            # regenerates requirements.txt
 ```
 
 ## Licence

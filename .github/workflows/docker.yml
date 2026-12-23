@@ -41,7 +41,7 @@ jobs:
           code=$(python -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('app/__init__.py').read()).group(1))")
           test "$code" = "${GITHUB_REF_NAME#v}" || { echo "ERREUR : étiquette ${GITHUB_REF_NAME}, code en $code"; exit 1; }
       - name: Dépendances
-        run: python -m pip install --quiet -r requirements.txt -c constraints.txt
+        run: python -m pip install --quiet -r requirements.txt
       - name: Tests
         run: sh tests/run_all.sh python
 

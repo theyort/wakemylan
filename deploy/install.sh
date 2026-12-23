@@ -49,8 +49,8 @@ fi
 
 echo "→ Environnement Python"
 [ -x "$DIR/.venv/bin/python" ] || python3 -m venv "$DIR/.venv"
-# versions exactes et testées (constraints.txt) : une mise à jour ne tire jamais une version inconnue
-"$DIR/.venv/bin/python" -m pip install -q -r "$DIR/requirements.txt" -c "$DIR/constraints.txt"
+# versions exactes et testées (requirements.txt) : une mise à jour ne tire jamais une version inconnue
+"$DIR/.venv/bin/python" -m pip install -q -r "$DIR/requirements.txt"
 
 echo "→ Base des fabricants (OUI IEEE)"
 mkdir -p "$DATA"

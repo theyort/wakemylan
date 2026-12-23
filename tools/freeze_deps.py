@@ -1,5 +1,5 @@
-"""Régénère constraints.txt : versions exactes de toutes les dépendances (directes et indirectes)
-installées dans l'environnement courant, en partant de requirements.txt.
+"""Régénère requirements.txt : versions exactes de toutes les dépendances (directes et indirectes)
+installées dans l'environnement courant, en partant de requirements.in.
 
 Les outils installés à côté (pyflakes, etc.) ne sont pas repris : seul l'arbre des dépendances
 de l'application l'est. Usage : .venv/bin/python tools/freeze_deps.py
@@ -11,7 +11,8 @@ from pip._vendor.packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = """# Versions exactes de toutes les dépendances (directes et indirectes), testées ensemble.
-# Utilisé avec : pip install -r requirements.txt -c constraints.txt
+# Installé par deploy/install.sh et par l'image Docker, et lu par GitHub (alertes de sécurité Dependabot).
+# Fichier produit par tools/freeze_deps.py à partir de requirements.in : ne pas le modifier à la main.
 # Pour mettre à jour : voir « Dépendances » dans le README.
 """
 
@@ -36,15 +37,15 @@ def main():
         for sub in d.requires or []:
             walk(sub, tuple(r.extras) + ("",))
 
-    for line in (ROOT / "requirements.txt").read_text().splitlines():
+    for line in (ROOT / "requirements.in").read_text().splitlines():
         line = line.split("#")[0].strip()
         if line:
             walk(line)
     if missing:
         raise SystemExit("Dépendances non installées : " + ", ".join(missing))
     pins = [f"{k}=={distribution(k).version}" for k in sorted(seen, key=str.lower)]
-    (ROOT / "constraints.txt").write_text(HEADER + "\n".join(pins) + "\n")
-    print(f"constraints.txt : {len(pins)} paquets")
+    (ROOT / "requirements.txt").write_text(HEADER + "\n".join(pins) + "\n")
+    print(f"requirements.txt : {len(pins)} paquets")
 
 
 if __name__ == "__main__":

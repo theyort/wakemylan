@@ -13,7 +13,7 @@ WakeMyLAN utilise les bibliothèques suivantes, qui restent soumises à leur pro
 
 Textes complets de ces licences : `app/static/vendor/LICENSES.txt`.
 
-## Serveur (installées par pip, versions exactes dans `constraints.txt`)
+## Serveur (installées par pip, versions exactes dans `requirements.txt`)
 
 Bibliothèques utilisées et leurs dépendances. Le texte de chaque licence est installé avec la bibliothèque
 (dossiers `*.dist-info`), y compris dans l'image Docker.

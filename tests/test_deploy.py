@@ -186,17 +186,34 @@ def docker_tests():
         check("actions GitHub figées sur un commit", uses and all(re.search(r"@[0-9a-f]{40}$", u) for u in uses), uses)
 
 
+def names(file):
+    lines = [x.strip() for x in (ROOT / file).read_text().splitlines() if x.strip() and not x.startswith("#")]
+    return {re.sub(r"[-_.]+", "-", re.split(r"[=<>; \[]", x)[0]).lower() for x in lines}
+
+
+def dependency_tests():
+    print("Bibliothèques Python")
+    # GitHub (alertes Dependabot) ne lit que requirements.txt : chaque version doit y être exacte
+    lines = [x for x in (ROOT / "requirements.txt").read_text().splitlines() if x.strip() and not x.startswith("#")]
+    loose = [x for x in lines if not re.fullmatch(r"[A-Za-z0-9._-]+==[0-9][0-9A-Za-z.]*", x)]
+    check("requirements.txt : versions exactes seulement", lines and not loose, loose)
+    check("toutes les bibliothèques utilisées y figurent", not names("requirements.in") - names("requirements.txt"),
+          names("requirements.in") - names("requirements.txt"))
+    used = [f for f in ("Dockerfile", "deploy/install.sh", ".github/workflows/docker.yml", "tools/freeze_deps.py")
+            if (ROOT / f).exists() and "constraints.txt" in (ROOT / f).read_text()]
+    check("plus aucune référence à l'ancien fichier", not used and not (ROOT / "constraints.txt").exists(), used)
+
+
 def notice_tests():
     print("Licences des composants")
     known = set(re.findall(r"^\| ([^|]+?) \|", (ROOT / "THIRD-PARTY-NOTICES.md").read_text(), re.M))
     known = {re.sub(r"[-_.]+", "-", k).lower() for k in known}
-    pins = {re.sub(r"[-_.]+", "-", re.split(r"[=<>; \[]", x)[0]).lower()
-            for x in (ROOT / "constraints.txt").read_text().splitlines() if x.strip() and not x.startswith("#")}
+    pins = names("requirements.txt")
     check("toutes les bibliothèques installées sont citées", pins and not pins - known, pins - known)
     texts = (ROOT / "app/static/vendor/LICENSES.txt").read_text()
-    names = [f.name for f in (ROOT / "app/static/vendor").glob("*.js")]
-    check("texte de licence de chaque fichier de l'interface", names and all(n in texts for n in names)
-          and texts.count("Permission is hereby granted") == 4, names)
+    files = [f.name for f in (ROOT / "app/static/vendor").glob("*.js")]
+    check("texte de licence de chaque fichier de l'interface", files and all(n in texts for n in files)
+          and texts.count("Permission is hereby granted") == 4, files)
 
 
 if __name__ == "__main__":
@@ -207,6 +224,7 @@ if __name__ == "__main__":
             install_tests(Path(t))
             usb_tests(Path(t))
         docker_tests()
+        dependency_tests()
         notice_tests()
     print(f"\n{len(failures)} échec(s)" if failures else "\nTous les tests passent")
     sys.exit(bool(failures))

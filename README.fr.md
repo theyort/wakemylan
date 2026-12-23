@@ -256,14 +256,14 @@ Conseils de déploiement et signalement d'une faille (en privé, pas dans une *i
 
 ### Dépendances
 
-`requirements.txt` liste les bibliothèques utilisées ; `constraints.txt` fige la version exacte de
+`requirements.in` liste les bibliothèques utilisées ; `requirements.txt` fige la version exacte de
 chacune et de leurs dépendances. L'installation (`deploy/install.sh`) et l'image Docker n'installent
 que ces versions testées. Pour passer à des versions plus récentes :
 
 ```bash
-.venv/bin/pip install -U -r requirements.txt     # dans un environnement de test
+.venv/bin/pip install -U -r requirements.in      # dans un environnement de test
 # … tester l'application …
-.venv/bin/python tools/freeze_deps.py            # régénère constraints.txt
+.venv/bin/python tools/freeze_deps.py            # régénère requirements.txt
 ```
 
 ## Licence
