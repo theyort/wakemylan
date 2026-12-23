@@ -245,7 +245,7 @@ Deployment advice and how to report a vulnerability (privately, not in a public 
 - Translations: `tools/i18n/translations.tsv`, then
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
 - Tests (isolated instances, no real data): `sh tests/run_all.sh .venv/bin/python` — monitor logic,
-  security, Omada, OPNsense. They also run on GitHub before every image is published.
+  engine reliability, security, hardening, Omada, OPNsense. They also run on GitHub before every image is published.
 - Version history (in French): [CHANGELOG.md](CHANGELOG.md).
 
 The code comments are in French. Issues are welcome in English or French.

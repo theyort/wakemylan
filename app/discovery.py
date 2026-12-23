@@ -112,6 +112,8 @@ class Discovery:
         self._tasks: list[asyncio.Task] = []
         self._new_batch: list[int] = []         # nouveaux appareils à notifier
         self._bootstrap = False                 # premier inventaire : pas de notification
+        self._touched: dict[tuple, float] = {}  # (appareil, IP) -> dernière écriture de « vu à cette adresse »
+        self._swept: float | None = None        # début d'un balayage complet dont les réponses restent à étudier
 
     # --- cycle de vie ------------------------------------------------------
     async def start(self):
@@ -224,6 +226,10 @@ class Discovery:
                     async with hub.deferred(), db.transaction():
                         for (mac, ip), (ts, passive) in items.items():
                             await self._upsert(mac, ip, ts, source="passive" if passive else "arp")
+                if self._swept:
+                    since, self._swept = self._swept, None
+                    async with hub.deferred(), db.transaction():
+                        await self._moved_addresses(since)
                 if self._new_batch:
                     batch, self._new_batch = self._new_batch, []
                     t = asyncio.create_task(self._notify_new(batch))
@@ -254,8 +260,10 @@ class Discovery:
         # appareil en ligne, revu à la même adresse il y a moins de TOUCH_SECONDS : rien à écrire (l'écoute
         # passive l'entend plusieurs fois par minute ; chaque écriture use la carte SD du Pi). La précision
         # de last_seen reste bien inférieure au délai « hors ligne » (60 s au minimum).
+        # (heure de l'adresse, pas de l'appareil : une seconde adresse entendue souvent ferait sinon passer
+        # l'adresse principale pour muette)
         if (dev and dev["online"] and ip == dev["ip"] and "omada_seen" not in extra
-                and 0 <= ts - (dev["last_seen"] or 0) < TOUCH_SECONDS):
+                and 0 <= ts - self._touched.get((dev["id"], ip), 0) < TOUCH_SECONDS):
             return
         if dev is None:
             did = await db.insert("devices", {
@@ -291,14 +299,32 @@ class Discovery:
             if not dev["ip"] or stale:
                 changes["ip"] = ip
                 notify = True
-                await add_device_event(dev["id"], "ip_change", f'{dev["ip"] or "?"} → {ip}')
-                self._enqueue(dev["id"])
+                await self._ip_changed(dev["id"], dev["ip"], ip)
             elif new_ip:
                 notify = True
                 await add_device_event(dev["id"], "ip_added", ip)
         await db.update("devices", dev["id"], changes)
         if notify:
             await hub.publish("device", await device_row(dev["id"]))
+
+    async def _ip_changed(self, device_id, old, new):
+        await add_device_event(device_id, "ip_change", f'{old or "?"} → {new}')
+        self._enqueue(device_id)
+
+    async def _moved_addresses(self, since: float):
+        """Après un balayage complet commencé à `since` : un appareil qui y a répondu à une autre adresse, et
+        plus à son adresse principale, en a changé (DHCP). Sans attendre le délai « hors ligne », pendant
+        lequel ses moniteurs testeraient l'ancienne adresse. Une IP virtuelle ou un alias répond à chaque
+        balayage en même temps que l'adresse principale : rien ne change."""
+        rows = await db.all(
+            "SELECT d.id, d.ip, n.ip AS new_ip FROM devices d "
+            "JOIN device_ips n ON n.device_id = d.id AND n.ip <> d.ip AND n.last_seen >= ? "
+            "LEFT JOIN device_ips o ON o.device_id = d.id AND o.ip = d.ip "
+            "WHERE d.online=1 AND COALESCE(o.last_seen, 0) < ? ORDER BY n.last_seen", (since, since - TOUCH_SECONDS))
+        for did, r in {r["id"]: r for r in rows}.items():
+            await db.update("devices", did, {"ip": r["new_ip"]})
+            await self._ip_changed(did, r["ip"], r["new_ip"])
+            await hub.publish("device", await device_row(did))
 
     async def _notify_new(self, ids):
         await asyncio.sleep(8)                  # laisser le temps à la résolution du nom d'hôte
@@ -325,6 +351,7 @@ class Discovery:
 
     async def _touch_ip(self, device_id, ip, ts) -> bool:
         """Enregistre l'IP vue pour cet appareil. Retourne True si elle est nouvelle."""
+        self._touched[(device_id, ip)] = ts
         _, changed = await db.execute(
             "UPDATE device_ips SET last_seen=? WHERE device_id=? AND ip=?", (ts, device_id, ip))
         if changed:
@@ -372,9 +399,11 @@ class Discovery:
                 if await self._ensure_engine():
                     self.scanning = True
                     await hub.publish("scan", self.status())
+                    began = time.time()
                     n = await self.engine.sweep()
                     await asyncio.sleep(2)               # laisser arriver les dernières réponses
                     self.last_scan = time.time()
+                    self._swept = began if n else None
                     if self._bootstrap:     # fin du premier inventaire (avec une marge pour les derniers paquets)
                         asyncio.get_running_loop().call_later(6, setattr, self, "_bootstrap", False)
                     log.debug("Scan ARP terminé : %d adresses sondées", n)

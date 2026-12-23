@@ -113,8 +113,16 @@ def normalize_setting(key: str, value):
         if not lo <= value <= hi:
             raise ValueError(f"{key} : valeur attendue entre {lo} et {hi}")
         return value
-    return str(value if value is not None else "")[:2000]
+    value = str(value if value is not None else "")[:2000]
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:                   # moitié de caractère (« \ud800 » dans un JSON)
+        raise ValueError(key) from None
+    return value
 
+
+# adresses de serveurs : vérifiées à la saisie et à l'import, mot de passe masqué dans un export sans secrets
+URL_SETTINGS = ("public_url", "omada_url", "opnsense_url", "influx_url")
 
 # paramètres jamais renvoyés au navigateur
 SECRET_SETTINGS = ("influx_token", "influx_password", "mqtt_password", "backup_smb_password", "omada_client_secret",

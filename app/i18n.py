@@ -36,9 +36,14 @@ def _load(lang: str):
     return data, patterns
 
 
+MAX_TEXT = 1000
+
+
 def tx(text: str, lang: str) -> str:
     """Traduit un texte français (correspondance exacte, motif, puis morceau par morceau)."""
-    if lang == "fr" or lang not in LANGS or not isinstance(text, str) or not LETTERS.search(text):
+    # (texte démesuré : rendu tel quel, la recherche des motifs serait beaucoup trop longue)
+    if (lang == "fr" or lang not in LANGS or not isinstance(text, str) or len(text) > MAX_TEXT
+            or not LETTERS.search(text)):
         return text
     return _tx(text, lang)
 

@@ -7,7 +7,9 @@ requête (SELECT 1 par défaut, ou celle indiquée). Les pilotes sont chargés �
 Chaque sonde renvoie (ok, latence_ms, message).
 """
 import asyncio
+import contextvars
 import imaplib
+import json
 import poplib
 import smtplib
 import socket
@@ -66,6 +68,8 @@ async def _exchange(host: str, port: int, payload: bytes | None, timeout: float,
 
 
 def _err(e: Exception) -> str:
+    if isinstance(e, StillStuck):
+        return "délai dépassé, la vérification précédente est toujours bloquée"
     if isinstance(e, (asyncio.TimeoutError, socket.timeout, TimeoutError)):
         return "délai dépassé"
     if isinstance(e, ConnectionRefusedError):
@@ -78,14 +82,41 @@ def _err(e: Exception) -> str:
     return (str(e) or type(e).__name__).splitlines()[0][:160]
 
 
+class NoSlot(BaseException):
+    """Plus aucun fil libre : ce serveur n'a pas été contacté, son état est inconnu. (BaseException : traverse
+    le « except Exception » des sondes, qui en ferait une panne ; toujours rattrapée par run)"""
+
+
+class StillStuck(Exception):
+    """La vérification précédente de cette sonde occupe toujours son fil."""
+
+
+# sonde en cours (serveur et configuration), et celles dont le fil reste occupé après le délai : un serveur
+# qui garde la connexion ouverte sans jamais finir prend un fil, et non un de plus à chaque vérification
+_PROBE: contextvars.ContextVar = contextvars.ContextVar("sonde", default=None)
+_STUCK: set = set()
+
+
 async def _thread(fn, timeout: float):
+    key = _PROBE.get()
+    if key in _STUCK:
+        raise StillStuck
     try:
         await asyncio.wait_for(_SLOTS.acquire(), timeout)
     except asyncio.TimeoutError:
-        raise TimeoutError("trop de sondes bloquées en cours") from None
+        raise NoSlot from None
     fut = asyncio.get_running_loop().run_in_executor(_POOL, fn)
-    fut.add_done_callback(lambda _f: _SLOTS.release())
-    return await asyncio.wait_for(asyncio.shield(fut), timeout + 2)
+
+    def done(_f):
+        _SLOTS.release()
+        _STUCK.discard(key)
+    fut.add_done_callback(done)
+    try:
+        return await asyncio.wait_for(asyncio.shield(fut), timeout + 2)
+    except asyncio.TimeoutError:
+        if key is not None and not fut.done():
+            _STUCK.add(key)
+        raise
 
 
 # ================================================================================ bases de données
@@ -185,6 +216,7 @@ async def mongodb(host, cfg, timeout):
                                  authSource=cfg["database"] or "admin", tls=bool(cfg["tls"]),
                                  **({"tlsAllowInvalidCertificates": not cfg["verify_tls"]} if cfg["tls"] else {}),
                                  serverSelectionTimeoutMS=int(timeout * 1000), connectTimeoutMS=int(timeout * 1000),
+                                 socketTimeoutMS=int(timeout * 1000),
                                  directConnection=True)
             try:
                 client.admin.command("ping")
@@ -411,9 +443,12 @@ LABELS = {"mysql": "MariaDB / MySQL", "mssql": "SQL Server", "mongodb": "MongoDB
 async def run(mtype: str, host: str, cfg: dict, timeout: float):
     """Exécute une sonde. Une réponse malformée (ou un cas imprévu) donne un message clair au lieu
     d'une « erreur interne »."""
+    _PROBE.set((mtype, host, json.dumps(cfg, sort_keys=True, default=str)))
     try:
         return await PROBES[mtype](host, cfg, timeout)
     except asyncio.CancelledError:
         raise
+    except NoSlot:
+        return None, None, "Vérification impossible : trop de sondes bloquées en cours"
     except Exception as e:
         return False, None, f"{LABELS[mtype]} : réponse inattendue ({_err(e)})"

@@ -15,9 +15,9 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
+from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, URL_SETTINGS, normalize_setting
 from .db import db
-from .netutil import MASK, mask_url
+from .netutil import MASK, mask_url, valid_http_url
 from .notify import EXPORT_HIDDEN, TYPES as NOTIFIER_TYPES, clean_config as clean_notifier_config, clean_schedule
 
 log = logging.getLogger(__name__)
@@ -53,6 +53,8 @@ async def export_config(include_secrets: bool = False) -> dict:
     page_links = await db.all("SELECT * FROM status_page_monitors ORDER BY position")
 
     settings = {k: v for k, v in db.settings.items() if include_secrets or k not in SECRET_SETTINGS}
+    if not include_secrets:                      # mot de passe écrit dans une adresse (https://compte:secret@hote)
+        settings.update({k: mask_url(settings[k]) for k in URL_SETTINGS})
 
     def monitor_target(m):
         return m["target"] if include_secrets else mask_url(m["target"])
@@ -70,6 +72,8 @@ async def export_config(include_secrets: bool = False) -> dict:
         if not include_secrets:
             for k in (*NOTIFIER_TYPES[n["type"]]["secrets"], *EXPORT_HIDDEN.get(n["type"], ())):
                 cfg[k] = ""
+            if cfg.get("server"):
+                cfg["server"] = mask_url(cfg["server"])
         return cfg
 
     return {
@@ -133,6 +137,8 @@ def _validate(data: dict) -> dict:
             try:
                 normalize_setting(k, v)
             except (TypeError, ValueError, OverflowError):
+                raise ImportError_(f"Paramètre « {k} » invalide : {v!r}")
+            if k in URL_SETTINGS and str(v or "").strip() and not valid_http_url(str(v).strip()):
                 raise ImportError_(f"Paramètre « {k} » invalide : {v!r}")
     for d in lst("devices"):
         if d.get("mac"):
@@ -226,15 +232,18 @@ async def _import(data: dict, checked: dict) -> dict:
     # paramètres (les secrets vides ne remplacent pas ceux en place)
     settings = {k: v for k, v in (data.get("settings") or {}).items()
                 if k in DEFAULT_SETTINGS and not (k in SECRET_SETTINGS and not v)}
+    # adresse masquée par un export sans secrets : celle en place est gardée si c'est la même une fois masquée
+    for k in URL_SETTINGS:
+        if MASK in str(settings.get(k) or "") and mask_url(db.setting(k)) == settings[k]:
+            settings[k] = db.setting(k)
     # un secret en place ne suit pas un changement de serveur apporté par le fichier : il est effacé (à
-    # ressaisir) plutôt qu'envoyé à une adresse qu'on n'a pas choisie
+    # ressaisir) plutôt qu'envoyé à une adresse qu'on n'a pas choisie. Chacun à part : un mot de passe fourni
+    # par le fichier n'autorise pas l'envoi du jeton en place
     for secrets_, anchors in _SECRET_ANCHORS:
-        if any(k in settings for k in secrets_) or not any(db.setting(k) for k in secrets_):
-            continue
-        if any(k in settings and str(settings[k]).strip() != str(db.setting(k) or "").strip() for k in anchors):
-            for k in secrets_:
-                settings[k] = ""
-            log.warning("Import : %s changé, %s à ressaisir", "/".join(anchors), "/".join(secrets_))
+        kept = [k for k in secrets_ if db.setting(k) and k not in settings]
+        if kept and any(k in settings and str(settings[k]).strip() != str(db.setting(k) or "").strip() for k in anchors):
+            settings.update({k: "" for k in kept})
+            log.warning("Import : %s changé, %s à ressaisir", "/".join(anchors), "/".join(kept))
     if settings:
         await db.save_settings(settings)
         stats["paramètres"] = {"mis à jour": len(settings)}
@@ -308,6 +317,8 @@ async def _import(data: dict, checked: dict) -> dict:
             prev = json.loads(old["config"] or "{}")
             for k in EXPORT_HIDDEN.get(n["type"], ()):
                 cfg[k] = cfg[k] or str(prev.get(k, ""))
+            if MASK in cfg.get("server", "") and mask_url(prev.get("server")) == cfg["server"]:
+                cfg["server"] = prev["server"]
             # secrets en place repris seulement si la destination (serveur, compte, adresse) est la même
             if all(cfg[k] == str(prev.get(k, "")) for k in spec["anchors"]):
                 for k in spec["secrets"]:
@@ -322,7 +333,7 @@ async def _import(data: dict, checked: dict) -> dict:
             values["schedule"] = clean_schedule(n.get("schedule"))
         except ValueError:
             values["schedule"] = None          # plage illisible : 24 h/24 plutôt que plus aucune alerte
-        missing = [k for k in spec["required"] if not cfg.get(k)]
+        missing = [k for k in spec["required"] if not cfg.get(k)] or MASK in cfg.get("server", "")
         if missing:
             values["enabled"] = 0
             values["last_error"] = "Importé sans son jeton : ressaisissez-le puis réactivez le canal"

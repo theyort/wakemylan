@@ -1,8 +1,10 @@
 """Vérifications HTTP(S), port TCP et DNS (étape 2)."""
 import asyncio
+import codecs
 import ipaddress
 import re
 import time
+import zlib
 
 import dns.asyncresolver
 import dns.exception
@@ -10,10 +12,19 @@ import dns.resolver
 import dns.reversename
 import httpx
 
+from .netutil import encodable
+
 DNS_TYPES = ("A", "AAAA", "CNAME", "MX", "TXT", "NS", "PTR", "SRV", "SOA")
 STATUS_RE = re.compile(r"^\s*\d{3}(\s*-\s*\d{3})?(\s*,\s*\d{3}(\s*-\s*\d{3})?)*\s*$")
 USER_AGENT = "WakeMyLAN/1.0 (moniteur HTTP)"
 MAX_BODY = 1_000_000          # octets lus au plus pour chercher le mot-clé (protège la mémoire du Pi)
+MAX_REDIRECTS = 20
+# jeux de caractères acceptés pour lire une page (le serveur annonce le sien) : certains codecs de Python
+# (punycode, idna, hex…) ne sont pas des jeux de caractères, et sont très lents ou échouent
+CHARSETS = {codecs.lookup(c).name for c in (
+    "utf-8", "ascii", "utf-16", "utf-16-le", "utf-16-be", *(f"iso8859-{n}" for n in range(1, 17) if n != 12),
+    *(f"cp125{n}" for n in range(9)), "koi8-r", "koi8-u", "gb2312", "gbk", "gb18030", "big5", "euc_jp", "shift_jis",
+    "iso2022_jp", "euc_kr")}
 
 # Valeurs par défaut de la configuration propre à chaque type (colonne monitors.config).
 CONFIG_DEFAULTS = {
@@ -46,6 +57,13 @@ SECRET_CONFIG_KEYS = ("password",)        # jamais renvoyés au navigateur
 
 def clean_config(mtype: str, cfg: dict | None) -> dict:
     """Valide et normalise la configuration d'un moniteur. Lève ValueError en cas d'erreur."""
+    cfg = _clean_config(mtype, cfg)
+    if not all(encodable(v) for v in cfg.values()):
+        raise ValueError("Caractères invalides dans la configuration")
+    return cfg
+
+
+def _clean_config(mtype: str, cfg: dict | None) -> dict:
     base = CONFIG_DEFAULTS.get(mtype)
     if base is None:
         return {}
@@ -149,21 +167,89 @@ def _verify(flag: bool):
     return _VERIFY_CTX
 
 
+class _Refused(Exception):
+    """Redirection non suivie (message destiné à l'utilisateur)."""
+
+
+def _is_public(ip) -> bool | None:
+    try:
+        ip = ipaddress.ip_address(str(ip).split("%")[0])
+        return (getattr(ip, "ipv4_mapped", None) or ip).is_global
+    except ValueError:
+        return None
+
+
+async def _open(c: httpx.AsyncClient, cfg: dict, url: str) -> httpx.Response:
+    """Envoie la requête et suit les redirections. httpx saurait les suivre, mais il lit (et décompresse) en
+    entier le contenu de chacune, sans limite : ici elles sont refermées sans être lues."""
+    req = c.build_request(cfg["method"], url)
+    for _ in range(MAX_REDIRECTS + 1):
+        r = await c.send(req, stream=True)
+        if not cfg["follow_redirects"] or r.next_request is None:
+            return r
+        stream = r.extensions.get("network_stream")
+        peer = stream.get_extra_info("server_addr") if stream else None
+        # petit contenu de taille annoncée : lu tel quel, pour garder la connexion ouverte (sinon la page suivante
+        # en demande une nouvelle, et le temps de réponse mesuré augmente)
+        length = r.headers.get("content-length", "")
+        if length.isdecimal() and int(length) <= 65536:
+            async for _chunk in r.aiter_raw():
+                pass
+        await r.aclose()
+        nxt = r.next_request
+        if nxt.url.host != req.url.host:
+            # un site d'Internet (piraté) ne doit pas faire envoyer des requêtes à une machine du réseau local
+            if peer and _is_public(peer[0]):
+                try:
+                    found = await asyncio.get_running_loop().getaddrinfo(nxt.url.host, None)
+                except OSError:
+                    found = []                       # nom inconnu : la connexion échouera avec le bon message
+                if any(_is_public(f[4][0]) is False for f in found):
+                    raise _Refused(f"Redirection refusée vers le réseau local ({nxt.url.host})")
+            if nxt.method == "POST":                 # un envoi n'est jamais rejoué vers un autre serveur
+                nxt = c.build_request("GET", nxt.url)
+        req = nxt
+    raise _Refused("Trop de redirections")
+
+
+async def _read_text(r: httpx.Response) -> str:
+    """Début de la page (MAX_BODY au plus, après décompression) pour y chercher le mot-clé."""
+    chunks, size = [], 0
+    async for chunk in r.aiter_raw(65536):
+        chunks.append(chunk)
+        size += len(chunk)
+        if size >= MAX_BODY:
+            break
+    data = b"".join(chunks)[:MAX_BODY]
+    # page demandée sans compression ; un serveur qui compresse quand même : une seule couche, taille bornée
+    if r.headers.get("content-encoding", "").strip().lower() in ("gzip", "x-gzip", "deflate"):
+        for wbits in (47, -15):                      # en-tête gzip ou zlib détecté, sinon deflate sans en-tête
+            try:
+                data = zlib.decompressobj(wbits).decompress(data, MAX_BODY)
+                break
+            except zlib.error:
+                pass
+    try:
+        charset = codecs.lookup(r.charset_encoding or "utf-8").name
+    except (LookupError, ValueError):
+        charset = "utf-8"
+    return data.decode(charset if charset in CHARSETS else "utf-8", errors="replace")
+
+
 async def check_http(url: str, cfg: dict, timeout: float):
     start = time.perf_counter()
     try:
-        async with httpx.AsyncClient(verify=_verify(cfg["verify_tls"]), follow_redirects=cfg["follow_redirects"],
-                                     timeout=timeout, headers={"User-Agent": USER_AGENT}) as c:
-            async with c.stream(cfg["method"], url) as r:
-                body = ""
-                if cfg["keyword"] and cfg["method"] != "HEAD":
-                    chunks, size = [], 0
-                    async for chunk in r.aiter_bytes():
-                        chunks.append(chunk)
-                        size += len(chunk)
-                        if size >= MAX_BODY:
-                            break
-                    body = b"".join(chunks)[:MAX_BODY].decode(r.encoding or "utf-8", errors="replace")
+        async with httpx.AsyncClient(verify=_verify(cfg["verify_tls"]), follow_redirects=False, timeout=timeout,
+                                     headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}) as c:
+            r = await _open(c, cfg, url)
+            try:
+                body = await _read_text(r) if cfg["keyword"] and cfg["method"] != "HEAD" else ""
+            finally:
+                await r.aclose()
+    except _Refused as e:
+        return False, None, str(e)
+    except httpx.InvalidURL as e:
+        return False, None, f"Adresse invalide : {e}"
     except httpx.TimeoutException:
         return False, None, f"Délai dépassé ({timeout:g} s)"
     except httpx.ConnectError as e:
@@ -174,7 +260,7 @@ async def check_http(url: str, cfg: dict, timeout: float):
     except httpx.HTTPError as e:
         return False, None, f"Erreur HTTP : {e}"
     latency = round((time.perf_counter() - start) * 1000, 2)
-    label = f"{r.status_code} {r.reason_phrase}".strip()
+    label = f"{r.status_code} {r.reason_phrase[:100]}".strip()
     if not _status_ok(r.status_code, cfg["expected_status"]):
         return False, latency, f"Code inattendu : {label} (attendu {cfg['expected_status']})"
     if cfg["keyword"]:

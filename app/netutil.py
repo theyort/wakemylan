@@ -346,6 +346,26 @@ MASK = "•••"
 _SECRET_PARAM = re.compile(r"(?i)(token|key|pass|pwd|secret|auth|sig|signature|code|session|sid|jwt|bearer|credential)")
 
 
+def encodable(value) -> bool:
+    """Texte que la base et les réponses acceptent : un JSON peut contenir une moitié de caractère (\\ud800)."""
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+    return True
+
+
+def valid_http_url(url: str) -> bool:
+    """Adresse http(s) utilisable : un nom d'hôte, un port numérique s'il y en a un."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(url)
+        return u.scheme in ("http", "https") and bool(u.hostname) and (u.port is None or u.port > 0)
+    except ValueError:                           # « http://[::1 », « https://hote:abc »…
+        return False
+
+
 def mask_url(url: str | None) -> str | None:
     """Adresse affichable sans ses secrets : mot de passe (https://compte:•••@hote) et valeurs des
     paramètres sensibles (?token=•••). Une adresse sans secret est rendue telle quelle."""

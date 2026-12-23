@@ -62,13 +62,22 @@ class LoginGuard:
         self.trusted: dict[tuple, float] = {}
         self._pruned = 0.0
 
-    def _keys(self, ip: str, username: str | None):
-        return [f"ip:{ip}"] + ([f"user:{username.strip().lower()}"] if username else [])
+    def _keys(self, ip: str, username: str | None, mfa_user: int | None = None) -> list[str]:
+        """Compteurs d'un essai : adresse IP, identifiant, et le couple des deux (ou le compte qui saisit son
+        code MFA depuis cette adresse)."""
+        keys = [f"ip:{ip}"]
+        if username:
+            name = username.strip().lower()
+            keys += [f"user:{name}", f"pair:{ip}|{name}"]
+        if mfa_user is not None:
+            keys.append(f"pairmfa:{ip}|{mfa_user}")
+        return keys
 
-    def check(self, ip: str, username: str | None = None):
-        keys = self._keys(ip, username)
+    def check(self, ip: str, username: str | None = None, mfa_user: int | None = None):
+        keys = self._keys(ip, username, mfa_user)
         if username and self.trusted.get((ip, username.strip().lower()), 0) > time.time() - 90 * 86400:
-            keys = keys[:1]                              # seul le blocage de l'IP elle-même s'applique
+            # le blocage de l'identifiant (essais venus d'ailleurs) ne s'applique pas ; celui de ce couple, si
+            keys = [k for k in keys if not k.startswith("user:")]
         self._check(keys)
 
     def _check(self, keys: list[str]):
@@ -78,12 +87,12 @@ class LoginGuard:
             if until > now:
                 raise HTTPException(429, f"Trop de tentatives : réessayez dans {int(until - now) + 1} s")
 
-    def attempt(self, ip: str, username: str | None = None) -> list:
+    def attempt(self, ip: str, username: str | None = None, mfa_user: int | None = None) -> list:
         """Vérifie les blocages puis compte l'essai comme un échec AVANT la vérification du mot de passe
         ou du code : des essais simultanés ne peuvent pas tous passer avant le premier échec. Essai
         réussi : success() (connexion complète) ou undo() (étape intermédiaire)."""
-        self.check(ip, username)
-        return self._count(self._keys(ip, username))
+        self.check(ip, username, mfa_user)
+        return self._count(self._keys(ip, username, mfa_user))
 
     def attempt_account(self, kind: str, user_id: int) -> list:
         """Essais comptés par compte, quelle que soit l'adresse : code MFA à la connexion (« mfa »),
@@ -141,14 +150,21 @@ class LoginGuard:
         self.fails.pop(f"{kind}:{user_id}", None)
         self.locked.pop(f"{kind}:{user_id}", None)
 
-    def success(self, ip: str, username: str | None = None):
-        if username:
-            if len(self.trusted) > 5000:
-                self.trusted.clear()
-            self.trusted[(ip, username.strip().lower())] = time.time()
-        for k in self._keys(ip, username):
-            self.fails.pop(k, None)
+    def success(self, ip: str, username: str, counted: list, mfa_user: int | None = None):
+        """Connexion complète : cet essai (counted) et les échecs précédents de ce compte depuis cette adresse
+        sont oubliés. Ceux des autres comptes restent comptés pour l'adresse : sinon, une connexion à son
+        propre compte entre deux séries d'essais permettrait de chercher sans limite le mot de passe d'un autre."""
+        self.undo(counted)
+        if len(self.trusted) > 5000:
+            self.trusted.clear()
+        self.trusted[(ip, username.strip().lower())] = time.time()
+        for k in self._keys(ip, username, mfa_user)[1:]:
+            mine = self.fails.pop(k, ())
             self.locked.pop(k, None)
+            if k.startswith("pair") and (q := self.fails.get(f"ip:{ip}")):
+                for ts in mine:                          # même essai, même heure dans chaque compteur
+                    if ts in q:
+                        q.remove(ts)
 
 
 login_guard = LoginGuard()

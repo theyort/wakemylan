@@ -4,6 +4,26 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.2 — 23 décembre 2026
+**Fiabilité et sécurité** : corrections issues d'une revue complète du code. Mise à jour conseillée à tous.
+- **Alertes** :
+  - un retour en ligne est toujours annoncé, même après un essai « en attente », et une alerte n'est plus répétée ;
+  - base de données impossible à écrire (carte SD pleine ou en lecture seule) : les alertes et les réveils partent
+    quand même, et une notification signale le problème.
+- **Groupes** : un membre sans résultat ne bloque plus tout le groupe, il est cité dans le message.
+- **Changement d'adresse IP (DHCP)** : la nouvelle adresse est prise dès la fin du balayage suivant. Si l'ancienne passe
+  à une autre machine, la panne de l'appareil n'est plus masquée.
+- **OPNsense et Omada** : une réponse vide ou imprévue donne un état inconnu au lieu d'une fausse panne.
+- **Fiche d'un moniteur** : heures et durées des arrêts exactes sur 7 et 30 jours, disponibilités à jour à l'ouverture.
+- **Sécurité** :
+  - moniteurs HTTP : taille des réponses et redirections limitées ;
+  - connexion : limitation des essais renforcée, taille des requêtes sans session limitée ;
+  - secrets : jamais envoyés à un autre serveur que celui pour lequel ils ont été saisis, masqués dans les messages
+    d'erreur et dans les URL de l'export sans secrets ;
+  - fusion d'appareils : réservée aux administrateurs si un moniteur concerné contient un mot de passe.
+- Deux nouvelles suites de tests (moteur de surveillance, durcissement).
+- Pas de changement de schéma de la base.
+
 ## 0.30.1 — 22 décembre 2026
 **Fiche d'un moniteur adaptée à ce qu'il mesure** : un service OPNsense, la présence Wi-Fi Omada ou un groupe n'ont pas de
 temps de réponse, leur fiche n'affiche donc plus de valeur ni de courbe en ms vides.

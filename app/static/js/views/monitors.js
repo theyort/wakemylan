@@ -293,7 +293,7 @@ export const MonitorDetail = {
   components: { PushHelp, ...UI_COMPONENTS },
   props: ['id'],
   setup() { return { MONITOR_LABELS, MONITOR_ICONS, store }; },
-  data: () => ({ full: null, hours: 24, history: [], gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
+  data: () => ({ full: null, hours: 24, history: [], states: null, gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
   computed: {
     m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
     st() { return statusOf(this.m); },
@@ -346,8 +346,8 @@ export const MonitorDetail = {
     },
   },
   watch: {
-    id: { immediate: true, handler() { this.load(); } },
-    hours() { this.loadHistory(); },
+    id: { immediate: true, handler() { this.states = null; this.history = []; this.load(); } },
+    hours() { this.states = null; this.loadHistory(); },
     'm.last_push'(v, old) { if (v && old && this.m.type === 'push') this.loadGaps(); },
     'm.last_check'(v, old) {
       if (!old || !v || !this.m) return;
@@ -360,6 +360,12 @@ export const MonitorDetail = {
       // fenêtre glissante : une fiche laissée ouverte des jours (écran mural) ne grossit pas indéfiniment
       const since = v - this.hours * 3600;
       if (last && last.ts === v) this.history = Vue.markRaw([...this.history.filter(b => b.ts >= since), Vue.toRaw(last)]);
+      // même état : la période en cours continue ; sinon les périodes sont relues
+      const s = this.states, cur = s?.periods.at(-1);
+      if (last && last.ts === v && s) {
+        if (cur && cur.status === last.status && v - s.last <= s.limit) this.states = Vue.markRaw({ ...s, last: v });
+        else this.loadStates();
+      }
     },
   },
   methods: {
@@ -371,11 +377,27 @@ export const MonitorDetail = {
     icon: m => MONITOR_ICONS[m.type] || MONITOR_ICONS.ping,
     stCls: m => !m.enabled ? '' : (statusOf(m).cls || '') + (m.status === 0 ? ' alert' : ''),
     async load() {
-      try { this.full = await api(`/monitors/${this.id}`); this.loadHistory(); } catch (e) { this.error = e.message; }
+      const id = this.id;
+      try {
+        const full = await api(`/monitors/${id}`), known = store.monitors[id];
+        if (id !== this.id) return;                      // autre fiche ouverte entre-temps
+        this.full = full;
+        // statistiques recalculées par le serveur : celles gardées en mémoire datent de l’ouverture de l’application
+        if (known) for (const k of ['uptime_24h', 'uptime_7d', 'uptime_30d', 'avg_latency_24h']) known[k] = full[k];
+        this.loadHistory();
+      } catch (e) { this.error = e.message; }
+    },
+    async loadStates() {
+      const id = this.id, hours = this.hours, states = await api(`/monitors/${id}/states?hours=${hours}`).catch(() => null);
+      if (states && id === this.id && hours === this.hours) this.states = Vue.markRaw(states);
     },
     async loadHistory() {
+      const id = this.id, hours = this.hours;
+      this.loadStates();
       // jusqu'à 1 500 points, jamais modifiés sur place (remplacés) : pas de suivi réactif profond
-      this.history = Vue.markRaw(await api(`/monitors/${this.id}/heartbeats?hours=${this.hours}`));
+      const history = await api(`/monitors/${id}/heartbeats?hours=${hours}`);
+      if (id !== this.id || hours !== this.hours) return;          // autre période ou autre fiche choisie entre-temps
+      this.history = Vue.markRaw(history);
       if (this.m?.type === 'push') this.loadGaps(); else this.gaps = null;
     },
     async loadGaps() { this.gaps = await api(`/monitors/${this.id}/push-gaps?hours=${this.hours}`); },
@@ -432,7 +454,7 @@ export const MonitorDetail = {
         </div></div>
       <div class="card-pad">
         <h3 class="sub-title">Disponibilité</h3>
-        <state-timeline :beats="history" :hours="hours" :interval="m.interval" :words="words"></state-timeline>
+        <state-timeline :states="states" :beats="history" :hours="hours" :interval="m.interval" :words="words"></state-timeline>
         <template v-if="m.type === 'push'">
           <h3 class="sub-title">Régularité des battements</h3>
           <p class="muted small" style="margin:-4px 0 8px">Chaque barre : temps écoulé depuis le battement précédent. Au-delà de la
@@ -446,7 +468,7 @@ export const MonitorDetail = {
         </template>
         <template v-else-if="m.type !== 'push'">
           <h3 class="sub-title">Changements d’état</h3>
-          <state-log :beats="history" :hours="hours" :interval="m.interval" :words="words"></state-log>
+          <state-log :states="states" :hours="hours" :words="words"></state-log>
         </template>
       </div>
     </div>

@@ -37,7 +37,7 @@ def _code_at(secret: str, step: int) -> str:
 
 def verify_totp(secret: str, code: str, last_step: int = 0, now: float | None = None) -> int | None:
     """Retourne le pas validé (à mémoriser contre le rejeu) ou None."""
-    code = "".join(c for c in (code or "") if c.isdigit())
+    code = "".join(c for c in (code or "") if c in "0123456789")      # (isdigit accepte aussi « ٣ »)
     if len(code) != DIGITS or not secret:
         return None
     current = int((now or time.time()) // STEP)

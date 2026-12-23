@@ -1,5 +1,6 @@
 """Envoi des paquets Wake-on-LAN et journalisation."""
 import logging
+import sqlite3
 import time
 
 from .db import db
@@ -25,8 +26,12 @@ async def wake(mac: str, trigger: str, monitor_id: int | None = None, broadcast:
     raw = discovery.engine.send_wol_frame(mac)
     ts = time.time()
     entry = {"monitor_id": monitor_id, "mac": mac, "ts": ts, "trigger": trigger}
-    entry["id"] = await db.insert("wol_log", entry)
     log.info("WoL envoyé à %s (%s) via %s%s", mac, trigger, ", ".join(sent), " + trame brute" if raw else "")
+    try:
+        entry["id"] = await db.insert("wol_log", entry)
+    except sqlite3.Error as e:              # base non inscriptible : le paquet est parti, l'appelant doit le savoir
+        log.error("Réveil de %s non enregistré : %s", mac, e)
+        return {**entry, "id": None, "via": sent, "raw": raw}
     await hub.publish("wol", {**entry, "result": None, "via": sent, "raw": raw})
     if influx.enabled:
         d = await db.one("SELECT COALESCE(name, hostname, ip) AS label FROM devices WHERE mac=?", (mac,))

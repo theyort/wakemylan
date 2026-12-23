@@ -11,6 +11,7 @@ import uvicorn
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -118,7 +119,10 @@ def same_origin(origin: str | None, *hosts: str | None) -> bool:
     hosts : en-tête Host, et X-Forwarded-Host derrière un reverse proxy."""
     if not origin:
         return True                      # outils en ligne de commande, anciens navigateurs
-    netloc = urlsplit(origin).netloc.lower()
+    try:
+        netloc = urlsplit(origin).netloc.lower()
+    except ValueError:                   # « http://[ »
+        return False
     return any(h and netloc == h.split(",")[0].strip().lower() for h in hosts)
 
 
@@ -133,6 +137,8 @@ def _has_body(request: Request) -> bool:
 
 MAX_BODY = 1 << 20                       # 1 Mo pour une requête d'API ordinaire
 MAX_BODY_IMPORT = 32 << 20               # 32 Mo pour l'import d'une sauvegarde de configuration
+MAX_BODY_AUTH = 64 << 10                 # 64 Ko pour la connexion, ouverte à tous
+PUBLIC_WRITES = ("/api/auth/", "/api/push/")        # écritures possibles sans session
 
 
 @app.exception_handler(OverflowError)
@@ -141,11 +147,31 @@ async def _overflow(request: Request, exc: OverflowError):
     return JSONResponse({"detail": "Valeur numérique hors limites"}, status_code=400)
 
 
+@app.exception_handler(UnicodeEncodeError)
+async def _unicode(request: Request, exc: UnicodeEncodeError):
+    # moitié de caractère dans un JSON (« \ud800 ») : ni enregistrable, ni affichable
+    return JSONResponse({"detail": "Caractères invalides dans la requête"}, status_code=400)
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid(request: Request, exc: RequestValidationError):
+    # sans répéter la valeur reçue : elle peut être un secret, ou impossible à renvoyer (NaN, moitié de caractère)
+    clean = lambda v: v if isinstance(v, int) else str(v).encode("utf-8", "replace").decode()
+    return JSONResponse({"detail": [{"type": e["type"], "loc": [clean(x) for x in e["loc"]], "msg": clean(e["msg"])}
+                                    for e in exc.errors()]}, status_code=422)
+
+
 @app.middleware("http")
 async def security(request: Request, call_next):
-    # taille des requêtes bornée : un corps énorme saturerait la mémoire du Pi (même sans compte)
+    # taille des requêtes bornée : un corps énorme saturerait la mémoire du Pi. Le corps est lu et décodé
+    # avant les contrôles d'accès des routes : la session est donc vérifiée dès ici
+    user = None
     if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/"):
-        limit = MAX_BODY_IMPORT if request.url.path == "/api/backup/import" else MAX_BODY
+        if not request.url.path.startswith(PUBLIC_WRITES):
+            user = await user_from_token(request.cookies.get(COOKIE))
+        limit = MAX_BODY_AUTH if request.url.path.startswith("/api/auth/") else MAX_BODY
+        if request.url.path == "/api/backup/import" and user and user["role"] == "admin" and not user["mfa_setup"]:
+            limit = MAX_BODY_IMPORT
         length = request.headers.get("content-length")
         if length is None and request.headers.get("transfer-encoding"):
             return JSONResponse({"detail": "Longueur de la requête requise"}, status_code=411)
@@ -159,6 +185,9 @@ async def security(request: Request, call_next):
             and not same_origin(request.headers.get("origin"), request.headers.get("host"),
                                 request.headers.get("x-forwarded-host")):
         return JSONResponse({"detail": "Origine de la requête refusée"}, status_code=403)
+    if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/") and not user \
+            and not request.url.path.startswith(PUBLIC_WRITES):
+        return JSONResponse({"detail": "Authentification requise"}, status_code=401)
     # écritures sur l'API : corps JSON uniquement (le lien Push HTTP accepte tout, il ignore le corps)
     if request.method in UNSAFE_METHODS and request.url.path.startswith("/api/") \
             and not request.url.path.startswith("/api/push/") and _has_body(request) \
@@ -225,7 +254,7 @@ async def websocket(ws: WebSocket):
             # régulièrement : session expirée ou supprimée -> flux fermé ; rôle modifié -> appliqué
             try:
                 await asyncio.wait_for(ws.receive_text(), 60)
-            except asyncio.TimeoutError:
+            except (asyncio.TimeoutError, KeyError):         # (KeyError : message binaire, ignoré aussi)
                 pass
             if time.monotonic() - checked >= 55:
                 checked = time.monotonic()

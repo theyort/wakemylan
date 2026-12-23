@@ -24,7 +24,7 @@ from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
                    require_user,
                    setup_required, token_hash, user_from_token)
-from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, normalize_setting
+from .config import DEFAULT_SETTINGS, SECRET_SETTINGS, URL_SETTINGS, normalize_setting
 from .db import db
 from .discovery import DEVICE_COLS, add_device_event, device_macs, device_row, discovery, omada_import_enabled, purge_random_macs, random_purge_candidates
 from .events import hub
@@ -33,7 +33,7 @@ from .mqtt import TOPIC_RE, mqtt
 from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
 from .monitors import DEVICE_TYPES, MONITOR_TYPES, runner
-from .netutil import is_random_mac, list_interfaces, mask_url, normalize_mac
+from .netutil import encodable, is_random_mac, list_interfaces, mask_url, normalize_mac, valid_http_url
 from . import omada as omada_mod
 from .omada import omada
 from . import opnsense as opnsense_mod
@@ -69,7 +69,10 @@ def _is_https(request: Request) -> bool:
     par l'adresse publique https configurée (proxy distant dont les en-têtes ne sont pas suivis)."""
     if request.url.scheme == "https":
         return True
-    public = urlsplit(db.setting("public_url") or "")
+    try:
+        public = urlsplit(db.setting("public_url") or "")
+    except ValueError:                               # adresse mal écrite, enregistrée par une ancienne version
+        return False
     host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
     return public.scheme == "https" and bool(host) and public.netloc.lower() == host
 
@@ -120,7 +123,7 @@ async def auth_login(body: Credentials, request: Request, response: Response):
         # on pourrait essayer des codes MFA sans limite
         login_guard.undo(counted)
     else:
-        login_guard.success(ip, body.username)
+        login_guard.success(ip, body.username, counted)
     audit.info("Connexion de « %s » depuis %s%s", body.username.strip(), ip,
                " (code MFA demandé)" if u["totp_enabled"] else "")
     if u["totp_enabled"]:
@@ -146,7 +149,7 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
         raise HTTPException(401, "Délai dépassé ou trop d'essais : reconnectez-vous")
     # échecs comptés par compte (et pas seulement par connexion ou par adresse IP)
     login_guard.attempt_account("mfa", ch["user_id"])
-    login_guard.attempt(ip)
+    counted = login_guard.attempt(ip, mfa_user=ch["user_id"])
     ch["attempts"] += 1
     u = await db.one("SELECT id, username, totp_secret, totp_last_step, recovery_codes FROM users WHERE id=? AND totp_enabled=1",
                      (ch["user_id"],))
@@ -170,7 +173,7 @@ async def auth_login_mfa(body: MfaLogin, request: Request, response: Response):
                                 else "Code incorrect : reconnectez-vous")
         audit.warning("Code de secours MFA utilisé (utilisateur %s) depuis %s", u["id"], client_ip(request))
     mfa.drop_challenge(body.challenge)
-    login_guard.success(ip, u["username"])
+    login_guard.success(ip, u["username"], counted, mfa_user=u["id"])
     login_guard.clear_account("mfa", u["id"])
     token, age = await create_session(u["id"])
     _set_cookie(response, request, token, age)
@@ -407,6 +410,13 @@ async def merge_device(did: int, body: MergeIn, user=Depends(require_operator), 
         raise HTTPException(400, "Choisissez un autre appareil")
     a = await _scoped_device(did, scope)
     b = await _scoped_device(body.other, scope)
+    # l'appareil fusionné prend l'adresse IP du plus récemment vu : une sonde avec un mot de passe enregistré
+    # l'enverrait à une machine que son auteur n'a pas choisie (même règle que pour un changement de cible)
+    if user["role"] != "admin":
+        for r in await db.all("SELECT config FROM monitors WHERE device_id IN (?, ?)", (did, body.other)):
+            if any(json.loads(r["config"] or "{}").get(k) for k in SECRET_CONFIG_KEYS):
+                raise HTTPException(403, "Un moniteur de ces appareils utilise un mot de passe enregistré : "
+                                         "seul un administrateur peut les fusionner")
     moved = await _merge(a, b)
     access.invalidate()
     audit.info("Appareils fusionnés par « %s » : %s ajoutée à %s", user["username"], b["mac"], a["mac"])
@@ -830,6 +840,7 @@ async def _monitor_full(mid: int, stats: dict | None = None):
     m["notifiers"] = [r["notifier_id"] for r in await db.all(
         "SELECT notifier_id FROM monitor_notifiers WHERE monitor_id=?", (mid,))]
     m.update(runner.runtime(mid))
+    m.update(runner.unsaved.get(mid, {}))             # état constaté que la base n'a pas pu enregistrer
     return m
 
 
@@ -1007,6 +1018,7 @@ async def delete_monitor(mid: int, scope: Scope = Depends(get_scope)):
     runner.remove(mid)
     parent = await db.one("SELECT parent_id FROM monitors WHERE id=?", (mid,))
     await db.run("DELETE FROM monitors WHERE id=?", (mid,))
+    maintenance.invalidate()                          # l'identifiant peut resservir à un autre moniteur
     runner.poke(parent and parent["parent_id"])
     access.invalidate()
     await hub.publish("monitor_deleted", {"id": mid})
@@ -1031,6 +1043,38 @@ async def heartbeats(mid: int, hours: float = 24, scope: Scope = Depends(get_sco
         "AVG(CASE WHEN status=1 THEN latency END) AS latency, NULL AS msg "
         "FROM heartbeats WHERE monitor_id=? AND ts > ? GROUP BY CAST((ts - ?) / ? AS INTEGER) ORDER BY 1",
         (mid, since, since, bucket))
+
+
+MAX_STATES = 1000              # périodes d'état renvoyées au plus, les plus récentes
+
+
+@api.get("/monitors/{mid}/states")
+async def monitor_states(mid: int, hours: float = 24, scope: Scope = Depends(get_scope)):
+    """Périodes successives d'un même état, calculées sur chaque mesure : sur une longue période, l'historique
+    ci-dessus est regroupé par tranches, qui ne donnent ni l'heure ni la durée exactes d'un arrêt.
+    status null : pas de mesure. La dernière période (end null) dure tant que les mesures (last) se suivent."""
+    await _scoped_monitor(mid, scope)
+    m = await db.one("SELECT interval FROM monitors WHERE id=?", (mid,))
+    since = time.time() - min(max(hours, 0.1), 24 * 90) * 3600
+    limit = max(10, int(m["interval"])) * 2.5 + 30      # au-delà, l'état n'est plus prolongé (même règle que l'interface)
+    ends = await db.one("SELECT MAX(CASE WHEN ts <= ? THEN ts END) AS before, MAX(ts) AS last FROM heartbeats "
+                        "WHERE monitor_id=?", (since, mid))
+    rows = await db.all(
+        "SELECT ts, status, msg, prev_ts FROM (SELECT ts, status, msg, LAG(ts) OVER w AS prev_ts, "
+        "LAG(status) OVER w AS prev_status FROM heartbeats WHERE monitor_id=? AND ts >= ? WINDOW w AS (ORDER BY ts)) "
+        "WHERE prev_ts IS NULL OR status <> prev_status OR ts - prev_ts > ? ORDER BY ts DESC LIMIT ?",
+        (mid, ends["before"] or since, 2 * limit, MAX_STATES + 1))
+    more, periods = len(rows) > MAX_STATES, []
+    for r in reversed(rows[:MAX_STATES]):
+        if periods:
+            periods[-1]["end"] = r["ts"]
+            if r["ts"] - r["prev_ts"] > 2 * limit:      # moniteur en pause, service arrêté…
+                periods[-1]["end"] = r["prev_ts"] + limit
+                periods.append({"status": None, "start": r["prev_ts"] + limit, "end": r["ts"], "msg": None})
+        periods.append({"status": r["status"], "start": r["ts"], "end": None, "msg": r["msg"]})
+    periods = [{**p, "start": max(p["start"], since), "cut": p["start"] <= since}
+               for p in periods if p["end"] is None or p["end"] > since]
+    return {"periods": periods, "last": ends["last"], "limit": limit, "more": more}
 
 
 GAP_POINTS = 600               # points au plus pour le graphique de régularité des battements
@@ -1144,18 +1188,25 @@ async def get_settings():
 
 def _origin(url) -> str:
     """Schéma et hôte d'une URL (http://hote:port) : un secret ne suit pas un changement de serveur."""
-    u = urlsplit(str(url or "").strip())
+    url = str(url or "").strip()
+    try:
+        u = urlsplit(url)
+    except ValueError:
+        return url
     return f"{u.scheme.lower()}://{u.netloc.lower()}"
 
 
 def _check_secret_anchor(clean: dict, secrets_: tuple, anchors: tuple, norm, message: str):
     """Un secret enregistré n'est jamais envoyé à un autre serveur que celui pour lequel il a été saisi
     (session d'administration détournée, fichier de configuration modifié) : si l'adresse change sans que
-    le secret soit ressaisi, refus."""
-    if not any(db.setting(k) for k in secrets_) or any(k in clean for k in secrets_):
+    le secret soit ressaisi, refus. Si l'un des deux seulement l'est (jeton ou mot de passe), l'autre est effacé."""
+    missing = [k for k in secrets_ if db.setting(k) and k not in clean]
+    if not missing or not any(clean.get(k) and norm(clean[k]) != norm(db.setting(k)) for k in anchors):
         return
-    if any(k in clean and norm(clean[k]) != norm(db.setting(k)) for k in anchors):
+    if not any(k in clean for k in secrets_):
         raise HTTPException(400, message)
+    for k in missing:
+        clean[k] = ""
 
 
 def _clean_settings(values: dict) -> dict:
@@ -1168,6 +1219,8 @@ def _clean_settings(values: dict) -> dict:
             if v is None:
                 clean[k] = ""
             elif v != "":
+                if not encodable(str(v)):
+                    raise HTTPException(400, f"Valeur invalide pour {k}")
                 clean[k] = str(v)
             continue
         try:
@@ -1193,18 +1246,10 @@ def _clean_settings(values: dict) -> dict:
         clean["omada_url"] = clean["omada_url"].strip().rstrip("/")
         if clean["omada_url"] and not clean["omada_url"].startswith(("http://", "https://")):
             raise HTTPException(400, "L'adresse du contrôleur Omada doit commencer par https:// ou http://")
-        # le secret enregistré n'est jamais envoyé à un autre contrôleur que celui pour lequel il a été saisi
-        if (db.setting("omada_client_secret") and "omada_client_secret" not in clean
-                and urlsplit(clean["omada_url"]).netloc != urlsplit(db.setting("omada_url") or "").netloc):
-            raise HTTPException(400, "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
     if "opnsense_url" in clean:
         clean["opnsense_url"] = clean["opnsense_url"].strip().rstrip("/")
         if clean["opnsense_url"] and not clean["opnsense_url"].startswith(("http://", "https://")):
             raise HTTPException(400, "L'adresse du pare-feu OPNsense doit commencer par https:// ou http://")
-        # le secret enregistré n'est jamais envoyé à un autre pare-feu que celui pour lequel il a été saisi
-        if (db.setting("opnsense_secret") and "opnsense_secret" not in clean
-                and urlsplit(clean["opnsense_url"]).netloc != urlsplit(db.setting("opnsense_url") or "").netloc):
-            raise HTTPException(400, "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API")
     for k in ("omada_client_id", "omada_site", "opnsense_key"):
         if k in clean:
             clean[k] = clean[k].strip()
@@ -1213,6 +1258,17 @@ def _clean_settings(values: dict) -> dict:
     url = clean.get("influx_url", "")
     if url and not url.startswith(("http://", "https://")):
         raise HTTPException(400, "L'URL InfluxDB doit commencer par http:// ou https://")
+    if "public_url" in clean:
+        clean["public_url"] = clean["public_url"].strip().rstrip("/")
+        if clean["public_url"] and not clean["public_url"].startswith(("http://", "https://")):
+            raise HTTPException(400, "L'adresse publique doit commencer par http:// ou https://")
+    for k in URL_SETTINGS:
+        if clean.get(k) and not valid_http_url(clean[k]):
+            raise HTTPException(400, "Adresse invalide : vérifiez le nom d'hôte et le port")
+    _check_secret_anchor(clean, ("omada_client_secret",), ("omada_url",), _origin,
+                         "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
+    _check_secret_anchor(clean, ("opnsense_secret",), ("opnsense_url",), _origin,
+                         "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API")
     _check_secret_anchor(clean, ("influx_token", "influx_password"), ("influx_url",), _origin,
                          "L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe")
     _check_secret_anchor(clean, ("mqtt_password",), ("mqtt_host", "mqtt_port"), str,
@@ -1264,10 +1320,6 @@ async def put_settings(values: dict, request: Request):
         if any(r not in ROLES for r in roles):
             raise HTTPException(400, "Rôle inconnu dans la MFA obligatoire")
         clean["mfa_required_roles"] = ",".join(r for r in ROLES if r in roles)
-    if "public_url" in clean:
-        clean["public_url"] = clean["public_url"].strip().rstrip("/")
-        if clean["public_url"] and not clean["public_url"].startswith(("http://", "https://")):
-            raise HTTPException(400, "L'adresse publique doit commencer par http:// ou https://")
     iface_changed = "interface" in clean and clean["interface"] != db.setting("interface")
     changed = {k for k, v in clean.items() if db.setting(k) != v}
     await db.save_settings(clean)
@@ -2270,7 +2322,9 @@ async def regenerate_push_token(mid: int, scope: Scope = Depends(get_scope), use
     await _scoped_monitor(mid, scope)
     await db.run("UPDATE monitors SET push_token=? WHERE id=? AND type='push'", (secrets.token_urlsafe(24), mid))
     audit.info("Lien Push HTTP du moniteur %s régénéré par « %s »", mid, user["username"])
-    return await _monitor_full(mid)
+    m = await _monitor_full(mid)
+    await hub.publish("monitor", m)                   # les autres pages ouvertes n'affichent plus l'ancien lien
+    return m
 
 
 _last_push_call: dict[int, float] = {}

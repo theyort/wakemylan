@@ -106,14 +106,28 @@ function stateSegments(list, from, to, limit) {
 const stateLabel = (status, words) => status == null ? 'Pas de données'
   : (status === 1 && words?.up) || (status === 0 && words?.down) || TL_LABEL[status] || 'Inconnu';
 
+/** Périodes calculées par le serveur sur chaque mesure ; la dernière dure jusqu'à maintenant, tant que les mesures se suivent. */
+function livePeriods(states) {
+  const to = store.now, out = Vue.toRaw(states).periods.map(p => ({ ...p })), p = out[out.length - 1];
+  if (!p) return out;
+  const silent = to - states.last > 2 * states.limit;
+  p.end = Math.max(p.start, silent ? states.last + states.limit : to);
+  if (silent) out.push({ status: null, start: p.end, end: to });
+  return out;
+}
+
 export const StateTimeline = {
-  props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
+  // states : périodes exactes ; beats : historique (regroupé par tranches), si elles sont trop nombreuses
+  props: { states: { type: Object, default: null }, beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
            interval: { type: Number, default: 60 }, words: { type: Object, default: () => ({ up: 'En ligne', down: 'Hors ligne' }) } },
   computed: {
     win() { const to = store.now; return { from: to - this.hours * 3600, to }; },
     segs() {
       const { from, to } = this.win;
-      return stateSegments(this.beats, from, to, gapLimit(this.interval, this.hours))
+      const list = !this.states || this.states.more ? stateSegments(this.beats, from, to, gapLimit(this.interval, this.hours))
+        : livePeriods(this.states).filter(s => s.end > from).map(s => ({ ...s, start: s.cut ? from : Math.max(s.start, from) }));
+      if (list.length && list[0].start > from) list.unshift({ status: null, start: from, end: list[0].start });
+      return list
         .map(s => ({ ...s, pct: (s.end - s.start) / (to - from) * 100 }));
     },
     summary() {
@@ -140,7 +154,11 @@ export const StateTimeline = {
       const what = tx(stateLabel(s.status, this.words));
       return `${what} — ${dateTime(s.start)} → ${s.end >= this.win.to - 1 ? tx('maintenant') : dateTime(s.end)} (${duration(s.end - s.start)})`;
     },
-    share(v) { return this.summary.known ? (v / this.summary.known * 100).toFixed(v === this.summary.known ? 0 : 1) + ' %' : '—'; },
+    // (deux décimales près de 100 % : un arrêt de quelques minutes sur un mois ne donne pas « 100.0 % »)
+    share(v) {
+      const p = v / this.summary.known * 100;
+      return this.summary.known ? p.toFixed(p === 100 ? 0 : p > 99.9 ? 2 : 1) + ' %' : '—';
+    },
     duration,
   },
   template: `
@@ -162,22 +180,16 @@ export const StateTimeline = {
 const LOG_ROWS = 8;
 
 export const StateLog = {
-  props: { beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
-           interval: { type: Number, default: 60 }, words: { type: Object, required: true } },
+  props: { states: { type: Object, default: null }, hours: { type: Number, default: 24 }, words: { type: Object, required: true } },
   data: () => ({ all: false }),
   watch: { hours() { this.all = false; } },
   computed: {
     rows() {
-      const to = store.now, from = to - this.hours * 3600, limit = gapLimit(this.interval, this.hours);
-      const out = [];
-      for (const s of stateSegments(this.beats, from, to, limit)) {
-        if (s.status == null && s.end - s.start < limit) continue;      // simple décalage entre deux vérifications
-        const last = out[out.length - 1];
-        if (last && last.status === s.status) last.end = s.end; else out.push({ ...s });
-      }
-      // état déjà en place au début de la période : son vrai début n’est pas connu ici
-      if (out.length && out[0].start < from + limit) out[0].cut = true;
-      if (out.length && out[out.length - 1].end >= to - 1) out[out.length - 1].live = true;
+      if (!this.states) return [];
+      const from = store.now - this.hours * 3600;
+      // (p.cut : état déjà en place au début de la période, son vrai début n’est pas connu ici)
+      const out = livePeriods(this.states).filter(p => p.end > from);
+      if (out.length) out[out.length - 1].live = true;
       return out.reverse();
     },
     shown() { return this.all ? this.rows : this.rows.slice(0, LOG_ROWS); },
@@ -190,8 +202,8 @@ export const StateLog = {
   },
   template: `
   <div>
-    <p v-if="rows.length < 2" class="muted small" style="margin:0">Aucun changement d’état sur la période.</p>
-    <div v-else class="table-wrap"><table class="st-log">
+    <p v-if="states && rows.length < 2" class="muted small" style="margin:0">Aucun changement d’état sur la période.</p>
+    <div v-else-if="states" class="table-wrap"><table class="st-log">
       <thead><tr><th>État</th><th>Début</th><th>Fin</th><th>Durée</th></tr></thead>
       <tbody><tr v-for="s in shown" :key="s.start">
         <td><span class="badge" :class="cls(s)">{{ label(s) }}</span>
@@ -201,6 +213,7 @@ export const StateLog = {
         <td><template v-if="s.cut">plus de {{ duration(s.end - s.start) }}</template><template v-else>{{ duration(s.end - s.start) }}</template></td>
       </tr></tbody></table></div>
     <button v-if="hidden > 0" type="button" class="btn ghost sm" style="margin-top:8px" @click="all = true">Tout afficher ({{ rows.length }})</button>
+    <p v-else-if="states && states.more" class="muted small" style="margin:8px 0 0">Seuls les changements les plus récents sont affichés.</p>
   </div>`,
 };
 

@@ -23,6 +23,7 @@ import httpx
 
 from . import i18n
 from .db import db
+from .netutil import encodable, mask_url
 
 log = logging.getLogger(__name__)
 
@@ -115,6 +116,8 @@ def clean_config(ntype: str, cfg: dict, previous: dict | None = None) -> dict:
     if not spec:
         raise ValueError("Type de notification inconnu")
     out = {k: str((cfg or {}).get(k) or "").strip() for k in spec["defaults"]}
+    if not all(encodable(v) for v in out.values()):
+        raise ValueError("Caractères invalides dans la configuration")
 
     if ntype == "ntfy":
         out["server"] = _need_url(out["server"] or "https://ntfy.sh", "L'adresse du serveur ntfy doit commencer par http:// ou https://")
@@ -196,7 +199,7 @@ def _error_detail(r: httpx.Response) -> str:
                       or detail)
     except ValueError:
         pass
-    return str(detail)
+    return str(detail)[:200]
 
 
 async def send(ntype: str, cfg: dict, title: str, message: str, priority: str = "normal",
@@ -209,6 +212,8 @@ async def send(ntype: str, cfg: dict, title: str, message: str, priority: str = 
         for k in TYPES.get(ntype, {}).get("secrets", ()):
             if cfg.get(k):
                 text = text.replace(cfg[k], "•••")
+        if cfg.get("server"):                    # adresse avec un mot de passe (https://compte:secret@hote)
+            text = text.replace(cfg["server"], mask_url(cfg["server"]))
         if ntype == "telegram" and cfg.get("bot_token"):
             text = text.replace(cfg["bot_token"].split(":")[-1], "•••")
         if isinstance(e, NotifyError) and str(e) == text:
@@ -390,6 +395,8 @@ async def _outdated(event, monitor_id) -> bool:
         return False
     try:
         row = await db.one("SELECT status FROM monitors WHERE id=?", (monitor_id,))
+        from .monitors import runner                  # import local : monitors importe ce module
+        row = row and runner.unsaved.get(monitor_id, row)
     except Exception:
         return False
     return not row or row["status"] not in _STILL_TRUE[event]
@@ -404,8 +411,6 @@ async def _send_retry(n, title, message, priority, event, link, monitor_id=None)
             return
         try:
             await send(n["type"], json.loads(n["config"]), title, message, priority, event, link)
-            await db.run("UPDATE notifiers SET last_sent=?, last_error=NULL WHERE id=?", (time.time(), n["id"]))
-            return
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -422,3 +427,9 @@ async def _send_retry(n, title, message, priority, event, link, monitor_id=None)
             if final:
                 return
             await asyncio.sleep(RETRY_DELAYS[attempt])
+            continue
+        try:                                     # à part : l'alerte est partie, un échec ici ne la renvoie pas
+            await db.run("UPDATE notifiers SET last_sent=?, last_error=NULL WHERE id=?", (time.time(), n["id"]))
+        except Exception as e:
+            log.warning("Notification « %s » envoyée, mais non enregistrée : %s", n["name"], e)
+        return

@@ -198,7 +198,9 @@ function handle({ type, data }) {
       m.status = data.status; m.last_check = data.ts; m.last_latency = data.latency; m.last_msg = data.msg;
       m.fails = data.fails; m.wol_attempts = data.wol_attempts;
       m.beats = [...(m.beats || []), { ts: data.ts, status: data.status, latency: data.latency, msg: data.msg }].slice(-60);
-      if (data.previous !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(data.previous)))) {
+      // comparé au dernier état établi : un essai en cours (« en attente ») entre les deux ne compte pas
+      const before = data.settled ?? data.previous;
+      if (before !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(before)))) {
         const txt = { 0: 'hors ligne', 1: 'de nouveau en ligne', 4: 'fonctionne partiellement' }[data.status];
         const kind = { 0: 'down', 1: 'up', 4: 'partial' }[data.status];
         // rafale de pannes (switch, box) ou de retours : une seule notification par sorte

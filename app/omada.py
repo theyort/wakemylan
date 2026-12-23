@@ -12,6 +12,7 @@ clients (v2 en POST sur les contrôleurs 6.x, v1 en GET sur les 5.x ; la version
 """
 import asyncio
 import logging
+import math
 import re
 import time
 
@@ -26,6 +27,7 @@ REQUEST_TIMEOUT = 15                # délai d’une requête au contrôleur (se
 CACHE_SECONDS = 15                  # liste des clients partagée par tous les moniteurs Omada
 PAGE_SIZE = 1000
 MAX_PAGES = 20
+EMPTY_GRACE = 300                   # secondes pendant lesquelles une liste soudain vide n'est pas crue
 WEAK_RSSI = -75                     # dBm : en dessous, « signal faible » dans le message
 
 
@@ -65,6 +67,12 @@ class OmadaClient:
         self.last_error: str | None = None
 
     def reset(self):
+        """Réglages modifiés : tout est redemandé à la prochaine lecture (une lecture en cours, elle, se
+        termine avec son jeton)."""
+        self._key, self.last_error = None, None
+
+    def _clear(self):
+        self._online, self._empty_since = 0, None
         self._key = self._omadac_id = self._token = self._site_id = self._api = None
         self._clients, self._clients_at, self.last_error, self._failed_at = None, 0.0, None, 0.0
 
@@ -74,7 +82,7 @@ class OmadaClient:
         key = tuple(cfg[k] for k in KEYS)
         async with self._lock:
             if key != self._key:
-                self.reset()
+                self._clear()
                 self._key = key
             if self._clients is not None and time.monotonic() - self._clients_at < CACHE_SECONDS:
                 return self._clients
@@ -83,7 +91,9 @@ class OmadaClient:
             if self.last_error and time.monotonic() - self._failed_at < CACHE_SECONDS:
                 raise OmadaError(self.last_error)
             try:
-                self._clients = await self._fetch(cfg)
+                clients = await self._fetch(cfg)
+                self._check_empty(clients)
+                self._clients = clients
             except OmadaError as e:
                 self.last_error, self._failed_at = str(e), time.monotonic()
                 self._token = self._site_id = self._clients = None      # tout est redemandé au prochain cycle
@@ -92,8 +102,23 @@ class OmadaClient:
                 self.last_error, self._failed_at = f"contrôleur injoignable ({e.__class__.__name__})", time.monotonic()
                 self._clients = None
                 raise OmadaError(self.last_error) from None
+            except Exception as e:              # adresse mal écrite, réponse imprévue : état inconnu, pas une panne
+                self.last_error, self._failed_at = f"lecture impossible ({e.__class__.__name__})", time.monotonic()
+                self._token = self._site_id = self._clients = None
+                raise OmadaError(self.last_error) from e
             self._clients_at, self.last_error = time.monotonic(), None
             return self._clients
+
+    def _check_empty(self, clients: dict[str, dict]):
+        """Plus aucun client connecté alors qu'il y en avait plusieurs à la lecture précédente : le contrôleur
+        ou les bornes redémarrent. Pas cru avant EMPTY_GRACE secondes (sinon tout le monde serait absent)."""
+        online = sum(1 for c in clients.values() if c["_online"])
+        if online:
+            self._online, self._empty_since = online, None
+        elif self._online >= 3:
+            self._empty_since = self._empty_since or time.monotonic()
+            if time.monotonic() - self._empty_since < EMPTY_GRACE:
+                raise OmadaError("plus aucun client connecté, contrôleur ou bornes en cours de redémarrage ?")
 
     async def _fetch(self, cfg: dict) -> dict[str, dict]:
         if not cfg["omada_url"] or not cfg["omada_client_id"] or not cfg["omada_client_secret"]:
@@ -164,7 +189,7 @@ class OmadaClient:
             raise OmadaError(f"liste des sites illisible ({e})") from None
         sites = res.get("data") or []
         site = next((s for s in sites if s.get("name") == name), None) if name else (sites[0] if sites else None)
-        if not site:
+        if not site or not site.get("siteId"):
             raise OmadaError(f"site « {name or '(premier)'} » introuvable")
         return site["siteId"]
 
@@ -181,7 +206,7 @@ class OmadaClient:
             self._api = version
             out = {}
             for c in rows:
-                mac = norm_mac(c.get("mac"))
+                mac = norm_mac(c.get("mac")) if isinstance(c, dict) else None
                 if mac:
                     # la v1 ne liste que les clients connectés ; la v2 liste aussi les absents (active: false)
                     c["_online"] = c.get("active") is True if version == "v2" else c.get("active") is not False
@@ -216,7 +241,7 @@ def describe(c: dict | None) -> tuple[bool, str]:
         return False, "Non connecté au contrôleur Omada"
     if not c["_online"]:
         return False, "Absent du Wi-Fi" if c.get("wireless", True) else "Déconnecté"
-    rssi = c.get("rssi") if isinstance(c.get("rssi"), (int, float)) else None
+    rssi = c.get("rssi") if isinstance(c.get("rssi"), (int, float)) and math.isfinite(c["rssi"]) else None
     if not c.get("wireless", True):
         where = c.get("switchName") or c.get("gatewayName")
         return True, "Connecté en filaire" + (f" à {where}" if where else "")
@@ -250,5 +275,9 @@ async def test(values: dict) -> dict:
         clients = await probe._fetch(config(values))
     except httpx.HTTPError as e:
         raise OmadaError(f"contrôleur injoignable ({e.__class__.__name__})") from None
+    except OmadaError:
+        raise
+    except Exception as e:
+        raise OmadaError(f"lecture impossible ({e.__class__.__name__})") from e
     return {"ok": True, "clients": len(clients), "online": sum(1 for c in clients.values() if c["_online"]),
             "api": probe._api, "ms": round((time.monotonic() - t0) * 1000)}

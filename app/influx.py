@@ -21,6 +21,7 @@ from collections import deque
 import httpx
 
 from .db import db
+from .netutil import mask_url
 
 log = logging.getLogger(__name__)
 
@@ -219,9 +220,9 @@ class InfluxExporter:
             else:
                 r = await client.post(endpoint, params=params, headers=headers, auth=auth, content=body)
         except httpx.ConnectError as e:
-            raise ConnectionError(f"Connexion impossible à {url} : {e}") from e
+            raise ConnectionError(f"Connexion impossible à {mask_url(url)} : {e}") from e
         except httpx.TimeoutException as e:
-            raise ConnectionError(f"Délai dépassé en contactant {url}") from e
+            raise ConnectionError(f"Délai dépassé en contactant {mask_url(url)}") from e
         if r.status_code >= 300:
             detail = r.text.strip()[:300]
             hint = {401: "authentification refusée (token / identifiants)",

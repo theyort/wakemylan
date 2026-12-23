@@ -466,7 +466,7 @@ input.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; 
 .sub-title { font-size: .9rem; font-weight: 600; margin: 18px 0 8px; color: var(--text); }
 .sub-title:first-child { margin-top: 0; }
 .tl-band { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--panel-2); }
-.tl-seg { flex: none; height: 100%; background: var(--panel-2); }
+.tl-seg { flex: 0 1 auto; height: 100%; background: var(--panel-2); }
 .tl-seg.up { background: var(--up); } .tl-seg.down { background: var(--down); min-width: 2px; }
 .tl-seg.pending { background: var(--pending); } .tl-seg.maint { background: var(--maint); }
 .tl-seg.partial { background: var(--partial); min-width: 2px; }

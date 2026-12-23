@@ -114,6 +114,17 @@ async def _get(http: httpx.AsyncClient, path: str) -> dict:
 
 
 async def fetch(cfg: dict) -> dict:
+    """Une réponse imprévue (adresse mal écrite, contenu d'un autre type…) ne dit rien des services : toute
+    erreur devient une OPNsenseError, donc un état inconnu et non une panne."""
+    try:
+        return await _fetch(cfg)
+    except OPNsenseError:
+        raise
+    except Exception as e:
+        raise OPNsenseError(f"lecture impossible ({e.__class__.__name__})") from e
+
+
+async def _fetch(cfg: dict) -> dict:
     if not cfg["opnsense_url"] or not cfg["opnsense_key"] or not cfg["opnsense_secret"]:
         raise OPNsenseError("pare-feu OPNsense non configuré (Paramètres → Intégrations)")
     async with httpx.AsyncClient(base_url=cfg["opnsense_url"], verify=bool(cfg["opnsense_verify_tls"]),
@@ -121,36 +132,44 @@ async def fetch(cfg: dict) -> dict:
                                  timeout=REQUEST_TIMEOUT, follow_redirects=False) as http:
         svc = await _get(http, "/api/core/service/search?rowCount=-1")
         services = {}
-        for row in svc.get("rows") or []:
+        rows = svc.get("rows")
+        for row in rows if isinstance(rows, list) else []:
             if isinstance(row, dict) and row.get("id"):
                 services[str(row["id"])] = row
-        gateways, denied = {}, False
+        # un pare-feu en marche a toujours des services : liste vide = service interne en cours de
+        # redémarrage (mise à jour…), et non tous les services arrêtés
+        if not services:
+            raise OPNsenseError("liste des services vide")
+        # passerelles illisibles (droit manquant, erreur) : les services, eux, restent surveillés
+        gateways, denied, error = {}, False, None
         try:
-            gw = await _get(http, "/api/routes/gateway/status")
+            items = (await _get(http, "/api/routes/gateway/status")).get("items")
+            for row in items if isinstance(items, list) else []:
+                if isinstance(row, dict) and row.get("name"):
+                    gateways[str(row["name"])] = row
+            if not gateways:
+                error = "liste des passerelles vide"
         except OPNsenseError as e:
-            if e.status != 403:
-                raise
-            gw, denied = {}, True    # clé sans le droit « passerelles » : les services restent lisibles
-        for row in gw.get("items") or []:
-            if isinstance(row, dict) and row.get("name"):
-                gateways[str(row["name"])] = row
-    return {"services": services, "gateways": gateways, "gateways_denied": denied}
+            denied, error = e.status == 403, str(e)
+    return {"services": services, "gateways": gateways, "gateways_denied": denied, "gateways_error": error}
 
 
 opnsense = OPNsenseClient()
 
 
-def describe(target: str, data: dict) -> tuple[bool, float | None, str]:
+def describe(target: str, data: dict) -> tuple[bool | None, float | None, str]:
     if target.startswith(GW_PREFIX):
         name = target[len(GW_PREFIX):]
         g = data["gateways"].get(name)
         if not g and data.get("gateways_denied"):
             return False, None, "Passerelles illisibles : droit « System: Gateways » manquant pour la clé d'API"
+        if not g and data.get("gateways_error"):
+            return None, None, f"API OPNsense indisponible : {data['gateways_error']}"
         if not g:
             return False, None, f"Passerelle {name} introuvable sur le pare-feu"
         status = str(g.get("status") or "").lower()
         delay, loss = _ms(g.get("delay")), g.get("loss")
-        parts = [g.get("status_translated") or status or "?"]
+        parts = [str(g.get("status_translated") or status or "?")]
         if delay is not None:
             parts.append(f"{delay} ms")
         if loss not in (None, "", "~"):
