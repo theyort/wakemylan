@@ -32,6 +32,7 @@ EXTRA_KEYS = [
     "moniteurs", "ignorés", "{0} / {1} en ligne", "{0}/{1} en ligne",
     "obligatoire", "facultatif", "actif", "active", "inactive", "jamais", "7 j", "30 j", "{0} j {1} h",
     "{0} : hors ligne", "{0} : de nouveau en ligne", "{0} : fonctionne partiellement",
+    "seconde", "secondes", "minute", "minutes", "heure", "heures", "jour", "jours",
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
 ]
 

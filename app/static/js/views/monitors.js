@@ -1,4 +1,4 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, misleading, stateWords } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, exactDuration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, misleading, stateWords } from '../store.js';
 import { gapLimit } from '../components.js';
 import { t, tn, own } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
@@ -264,6 +264,7 @@ export const PushHelp = {
     },
   },
   methods: {
+    exactDuration,
     async copy(text, ev) {
       try { await navigator.clipboard.writeText(text); toast('Copié', 'up'); }
       catch (e) {                                   // http sur le réseau local : pas d'API presse-papiers
@@ -286,9 +287,9 @@ export const PushHelp = {
   </div>
   <div v-else class="push-help">
     <p v-if="tooShort" class="note" style="margin:0 0 10px">⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne
-      suffirait pas. Choisissez un délai d'au moins 180 s, ou gardez la boucle ci-dessous toujours active.</p>
+      suffirait pas. Choisissez un délai d'au moins 3 minutes, ou gardez la boucle ci-dessous toujours active.</p>
     <p class="muted small" style="margin:0 0 10px">La machine surveillée appelle ce lien régulièrement. Sans appel pendant
-      <b>{{ m.interval }} s</b>, elle est considérée hors ligne. Lien secret : ne le partagez pas.</p>
+      <b>{{ exactDuration(m.interval) }}</b>, elle est considérée hors ligne. Lien secret : ne le partagez pas.</p>
     <div class="chips" style="margin-bottom:10px">
       <button type="button" class="chip" :class="{ active: os === 'linux' }" @click="os = 'linux'">Linux / macOS</button>
       <button type="button" class="chip" :class="{ active: os === 'windows' }" @click="os = 'windows'">Windows</button>
@@ -328,12 +329,12 @@ export const MonitorDetail = {
                      cls: 'muted', sub: t('moyenne 24 h : {0}', ms(m.avg_latency_24h)) });
       } else if (m.type === 'push') {
         tiles.push({ k: 'beat', static: true, text: true, label: 'Dernier battement', n: ago(m.last_push), cls: 'muted',
-                     sub: t('délai maximal : {0}', duration(m.interval)), title: m.last_push ? dateTime(m.last_push) : '' });
+                     sub: t('délai maximal : {0}', exactDuration(m.interval)), title: m.last_push ? dateTime(m.last_push) : '' });
       } else tiles.push(this.stateTile);
       tiles.push(up('24', 'Disponibilité 24 h', m.uptime_24h), up('168', 'Disponibilité 7 j', m.uptime_7d),
                  up('720', 'Disponibilité 30 j', m.uptime_30d));
       tiles.push({ k: 'check', static: true, text: true, label: 'Dernière vérification', n: m.last_check ? ago(m.last_check) : '—',
-                   cls: 'muted', sub: t('toutes les {0}', duration(m.interval)), title: m.last_check ? dateTime(m.last_check) : '' });
+                   cls: 'muted', sub: t('toutes les {0}', exactDuration(m.interval)), title: m.last_check ? dateTime(m.last_check) : '' });
       if (m.type !== 'group' && (m.wol_enabled || wl.length)) {
         tiles.push({ k: 'wol', label: 'Réveils WoL', n: wl.length, cls: wl.length ? 'info' : 'muted', static: !wl.length,
                      sub: wl.length ? t('{0} réussi(s)', wl.filter(w => w.result === 1).length) : 'aucun réveil', title: 'Voir les réveils' });
@@ -387,7 +388,7 @@ export const MonitorDetail = {
     },
   },
   methods: {
-    statusOf, ago, dateTime, pct, ms, duration, can, monitorTarget, groupRule, isGateway, misleading, stateWords,
+    statusOf, ago, dateTime, pct, ms, duration, exactDuration, can, monitorTarget, groupRule, isGateway, misleading, stateWords,
     pick(k) {
       if (/^\d+$/.test(k)) this.hours = Number(k);
       else this.$refs[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -522,7 +523,7 @@ export const MonitorDetail = {
         <dl class="kv">
           <dt>Adresse MAC</dt><dd class="mono">{{ m.wol_mac }}</dd>
           <dt>Déclenchement</dt><dd>après {{ m.wol_after }} échec(s) consécutif(s)</dd>
-          <dt>Délai entre réveils</dt><dd>{{ duration(m.wol_cooldown) }}</dd>
+          <dt>Délai entre réveils</dt><dd>{{ exactDuration(m.wol_cooldown) }}</dd>
           <dt>Tentatives max.</dt><dd>{{ m.wol_max_attempts }} (avant de renoncer jusqu'au prochain retour en ligne)</dd>
           <dt>Plage horaire</dt><dd>{{ m.wol_window_start ? m.wol_window_start + ' – ' + m.wol_window_end : 'à toute heure' }}</dd>
           <dt>État actuel</dt><dd>{{ m.fails || 0 }} échec(s) consécutif(s) · {{ m.wol_attempts || 0 }} tentative(s) en cours</dd>
@@ -730,7 +731,7 @@ export const MonitorForm = {
   },
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
-    deviceLabel, can, statusOf, isUpdates, misleading, own,
+    deviceLabel, can, statusOf, isUpdates, misleading, own, exactDuration,
     async loadOpn() {
       this.opnError = '';
       try { this.opn = { peers: [], updates: null, missing: [], ...await api('/opnsense/targets') }; } catch (e) { this.opnError = e.message; }
@@ -920,8 +921,8 @@ export const MonitorForm = {
               <span class="hint">Liste indisponible : saisissez l'identifiant (préfixe gw: pour une passerelle).</span></label>
           </template>
           <p v-if="misleading(f)" class="note">⚠ {{ misleading(f) }}</p>
-          <label v-if="isPeer" class="field"><span>Déconnecté après (minutes sans échange)</span>
-            <input type="number" v-model.number="f.config.max_age" min="3" max="10080" required>
+          <label v-if="isPeer" class="field"><span>Déconnecté après (sans échange)</span>
+            <duration-input v-model="f.config.max_age" :min="3" :max="10080" :base="60"></duration-input>
             <span class="hint">Un tunnel WireGuard n'échange rien tant qu'il ne sert pas : un pair inactif paraît alors déconnecté.
               Pour un site distant, réglez <b>Keepalive interval</b> à 25 sur le pair ; pour un téléphone, augmentez plutôt ce délai.</span></label>
         </template>
@@ -1065,10 +1066,10 @@ export const MonitorForm = {
     <fieldset>
       <legend>Fréquence</legend>
       <div class="form-grid">
-        <label class="field"><span>{{ f.type === 'push' ? 'Délai maximal sans battement (s)' : 'Intervalle (s)' }}</span>
-          <input type="number" v-model.number="f.interval" min="10" max="86400" required>
-          <span v-if="f.type === 'push'" class="hint">Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.</span>
-          <span v-else-if="f.interval < usual.interval" class="hint">Conseillé pour ce type : {{ usual.interval }} s ou plus.</span></label>
+        <label class="field"><span>{{ f.type === 'push' ? 'Délai maximal sans battement' : 'Intervalle' }}</span>
+          <duration-input v-model="f.interval" :min="10" :max="86400"></duration-input>
+          <span v-if="f.type === 'push'" class="hint">Hors ligne si la machine n'a pas appelé le lien depuis ce délai. Au moins 3 minutes avec une tâche planifiée.</span>
+          <span v-else-if="f.interval < usual.interval" class="hint">Conseillé pour ce type : {{ exactDuration(usual.interval) }} ou plus.</span></label>
         <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
         <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="120" step="0.1" required></label>
       </div>
@@ -1084,7 +1085,7 @@ export const MonitorForm = {
             <label class="field"><span>Adresse MAC à réveiller</span>
               <input type="text" class="mono" v-model="f.wol_mac" placeholder="aa:bb:cc:dd:ee:ff" required></label>
             <label class="field"><span>Après N échecs consécutifs</span><input type="number" v-model.number="f.wol_after" min="1" max="100" required></label>
-            <label class="field"><span>Délai entre deux réveils (s)</span><input type="number" v-model.number="f.wol_cooldown" min="30" max="86400" required>
+            <label class="field"><span>Délai entre deux réveils</span><duration-input v-model="f.wol_cooldown" :min="30" :max="86400"></duration-input>
               <span class="hint">Laisser le temps à la machine de démarrer.</span></label>
             <label class="field"><span>Tentatives maximum</span><input type="number" v-model.number="f.wol_max_attempts" min="1" max="50" required></label>
           </div>

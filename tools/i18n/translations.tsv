@@ -185,7 +185,7 @@ Délai d'attente (s)	Timeout (s)	Zeitlimit (s)	Timeout (s)	Tiempo de espera (s)
 Délai dépassé ({0} s)	Timed out ({0} s)	Zeitüberschreitung ({0} s)	Tempo scaduto ({0} s)	Tiempo agotado ({0} s)
 Délai dépassé en contactant {0}	Timed out while contacting {0}	Zeitüberschreitung beim Kontaktieren von {0}	Tempo scaduto contattando {0}	Tiempo agotado al contactar con {0}
 Délai dépassé ou trop d'essais : reconnectez-vous	Timed out or too many attempts: sign in again	Zeit abgelaufen oder zu viele Versuche: Bitte erneut anmelden	Tempo scaduto o troppi tentativi: accedi di nuovo	Tiempo agotado o demasiados intentos: vuelva a iniciar sesión
-Délai entre deux réveils (s)	Delay between two wake-ups (s)	Abstand zwischen zwei Weckversuchen (s)	Intervallo tra due risvegli (s)	Intervalo entre dos despertares (s)
+Délai entre deux réveils	Delay between two wake-ups	Abstand zwischen zwei Weckversuchen	Intervallo tra due risvegli	Intervalo entre dos despertares
 Délai entre réveils	Delay between wake-ups	Abstand zwischen Weckversuchen	Intervallo tra i risvegli	Intervalo entre despertares
 Déplier	Expand	Aufklappen	Espandi	Desplegar
 Déposer ici : appareil non branché (racine)	Drop here: unconnected device (root)	Hier ablegen: nicht verbundenes Gerät (Wurzel)	Rilascia qui: dispositivo non collegato (radice)	Suelte aquí: dispositivo sin conexión (raíz)
@@ -248,7 +248,7 @@ Historique	History	Verlauf	Cronologia	Historial
 Historique des moniteurs (jours)	Monitor history (days)	Monitorverlauf (Tage)	Cronologia dei monitor (giorni)	Historial de monitores (días)
 Hors ligne	Offline	Offline	Offline	Desconectado
 Hors ligne = groupe en défaut	Offline = group down	Offline = Gruppe gestört	Offline = gruppo in guasto	Desconectado = grupo en fallo
-Hors ligne après (s)	Offline after (s)	Offline nach (s)	Offline dopo (s)	Desconectado tras (s)
+Hors ligne après	Offline after	Offline nach	Offline dopo	Desconectado tras
 Hors ligne si aucune réponse ne contient ce texte.	Offline if no answer contains this text.	Offline, wenn keine Antwort diesen Text enthält.	Offline se nessuna risposta contiene questo testo.	Desconectado si ninguna respuesta contiene este texto.
 Hors ligne si le mot-clé est	Offline if the keyword is	Offline, wenn das Schlüsselwort	Offline se la parola chiave è	Desconectado si la palabra clave está
 IP{0}	IP{0}	IP{0}	IP{0}	IP{0}
@@ -271,10 +271,10 @@ Indiquez une cible (IP / nom d'hôte) ou un appareil	Enter a target (IP / host n
 Interface	Interface	Oberfläche	Interfaccia	Interfaz
 Interface réseau	Network interface	Netzwerkschnittstelle	Interfaccia di rete	Interfaz de red
 Interface surveillée	Monitored interface	Überwachte Schnittstelle	Interfaccia monitorata	Interfaz supervisada
-Conseillé pour ce type : {0} s ou plus.	Recommended for this type: {0} s or more.	Für diesen Typ empfohlen: {0} s oder mehr.	Consigliato per questo tipo: {0} s o più.	Recomendado para este tipo: {0} s o más.
-Intervalle (s)	Interval (s)	Intervall (s)	Intervallo (s)	Intervalo (s)
-Intervalle des instantanés (s)	Snapshot interval (s)	Snapshot-Intervall (s)	Intervallo delle istantanee (s)	Intervalo de instantáneas (s)
-Intervalle entre deux scans (s)	Interval between two scans (s)	Intervall zwischen zwei Scans (s)	Intervallo tra due scansioni (s)	Intervalo entre dos escaneos (s)
+Conseillé pour ce type : {0} ou plus.	Recommended for this type: {0} or more.	Für diesen Typ empfohlen: {0} oder mehr.	Consigliato per questo tipo: {0} o più.	Recomendado para este tipo: {0} o más.
+Intervalle	Interval	Intervall	Intervallo	Intervalo
+Intervalle des instantanés	Snapshot interval	Snapshot-Intervall	Intervallo delle istantanee	Intervalo de instantáneas
+Intervalle entre deux scans	Interval between two scans	Intervall zwischen zwei Scans	Intervallo tra due scansioni	Intervalo entre dos escaneos
 J'ai conservé mes codes	I have saved my codes	Ich habe meine Codes gesichert	Ho conservato i miei codici	He guardado mis códigos
 Jeton d'accès (facultatif)	Access token (optional)	Zugriffstoken (optional)	Token di accesso (facoltativo)	Token de acceso (opcional)
 Jeton d'application	Application token	Anwendungstoken	Token dell'applicazione	Token de aplicación
@@ -849,7 +849,7 @@ Clic droit : ne garder que celui-ci	Right-click: keep only this one	Rechtsklick:
 Console	Console	Konsole	Console	Consola
 Copié	Copied	Kopiert	Copiato	Copiado
 Disposition automatique	Automatic layout	Automatische Anordnung	Disposizione automatica	Disposición automática
-Délai maximal sans battement (s)	Maximum time without heartbeat (s)	Maximale Zeit ohne Heartbeat (s)	Tempo massimo senza battito (s)	Tiempo máximo sin latido (s)
+Délai maximal sans battement	Maximum time without heartbeat	Maximale Zeit ohne Heartbeat	Tempo massimo senza battito	Tiempo máximo sin latido
 Effacer l'affichage	Clear view	Anzeige leeren	Svuota la vista	Vaciar la vista
 En direct	Live	Live	In diretta	En directo
 Enceinte / multimédia	Speaker / multimedia	Lautsprecher / Multimedia	Altoparlante / multimedia	Altavoz / multimedia
@@ -1775,7 +1775,7 @@ Appareil {0} invalide : {1}	Invalid device {0}: {1}	Ungültiges Gerät {0}: {1}	
 Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille. Un appareil n'est jamais hors ligne avant deux scans manqués.	At least 2 to 3 scan intervals, so that a sleeping phone is not counted as offline. A device is never offline before two missed scans.	Mindestens 2 bis 3 Scan-Intervalle, damit ein Telefon im Ruhezustand nicht als offline gilt. Ein Gerät ist nie vor zwei verpassten Scans offline.	Almeno 2 o 3 intervalli di scansione, per non considerare offline un telefono in standby. Un dispositivo non è mai offline prima di due scansioni mancate.	Al menos 2 o 3 intervalos de escaneo, para no contar como desconectado un teléfono en reposo. Un dispositivo nunca pasa a desconectado antes de dos escaneos fallidos.
 Ce moniteur n'a pas encore de lien : il ne peut recevoir aucun battement.	This monitor has no link yet: it cannot receive any heartbeat.	Dieser Monitor hat noch keinen Link: Er kann keinen Heartbeat empfangen.	Questo monitor non ha ancora un link: non può ricevere alcun heartbeat.	Este monitor aún no tiene enlace: no puede recibir ningún latido.
 Ces appareils ne sont pas dans les mêmes groupes de machines : seul un administrateur peut les fusionner	These devices are not in the same machine groups: only an administrator can merge them	Diese Geräte sind nicht in denselben Gerätegruppen: Nur ein Administrator kann sie zusammenführen	Questi dispositivi non sono negli stessi gruppi di macchine: solo un amministratore può unirli	Estos dispositivos no están en los mismos grupos de máquinas: solo un administrador puede fusionarlos
-Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.	E.g. 300: offline if the machine has not called the link for 5 min. At least 180 with a scheduled task.	Z. B. 300: offline, wenn das Gerät den Link seit 5 Min. nicht aufgerufen hat. Mindestens 180 bei einer geplanten Aufgabe.	Es. 300: offline se la macchina non ha chiamato il link da 5 min. Almeno 180 con un'attività pianificata.	Ej. 300: desconectado si la máquina no ha llamado al enlace desde hace 5 min. Al menos 180 con una tarea programada.
+Hors ligne si la machine n'a pas appelé le lien depuis ce délai. Au moins 3 minutes avec une tâche planifiée.	Offline if the machine has not called the link for this long. At least 3 minutes with a scheduled task.	Offline, wenn das Gerät den Link in dieser Zeit nicht aufgerufen hat. Mindestens 3 Minuten bei einer geplanten Aufgabe.	Offline se la macchina non ha chiamato il link entro questo tempo. Almeno 3 minuti con un'attività pianificata.	Desconectado si la máquina no ha llamado al enlace en este tiempo. Al menos 3 minutos con una tarea programada.
 Groupe « {0} » : adresse MAC invalide	Group “{0}”: invalid MAC address	Gruppe „{0}“: ungültige MAC-Adresse	Gruppo «{0}»: indirizzo MAC non valido	Grupo «{0}»: dirección MAC no válida
 Groupe « {0} » invalide : {1}	Invalid group “{0}”: {1}	Ungültige Gruppe „{0}“: {1}	Gruppo «{0}» non valido: {1}	Grupo «{0}» no válido: {1}
 Générer le lien	Generate the link	Link erzeugen	Genera il link	Generar el enlace
@@ -1791,7 +1791,7 @@ Toutes les {0} s (boucle à lancer au démarrage de la machine)	Every {0} s (loo
 Un groupe coché couvre aussi tous ses membres.	A ticked group also covers all its members.	Eine ausgewählte Gruppe umfasst auch alle ihre Mitglieder.	Un gruppo selezionato copre anche tutti i suoi membri.	Un grupo marcado cubre también a todos sus miembros.
 WoL impossible : aucune interface réseau	WoL not possible: no network interface	WoL nicht möglich: keine Netzwerkschnittstelle	WoL impossibile: nessuna interfaccia di rete	WoL imposible: ninguna interfaz de red
 état des services	service status	Dienststatus	stato dei servizi	estado de los servicios
-⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne suffirait pas. Choisissez un délai d'au moins 180 s, ou gardez la boucle ci-dessous toujours active.	⚠ Very short delay: a scheduled task runs at most once a minute and would not be enough. Choose a delay of at least 180 s, or keep the loop below always running.	⚠ Sehr kurze Frist: Eine geplante Aufgabe läuft höchstens einmal pro Minute und würde nicht ausreichen. Wählen Sie eine Frist von mindestens 180 s oder lassen Sie die Schleife unten ständig laufen.	⚠ Intervallo molto breve: un'attività pianificata viene eseguita al massimo una volta al minuto e non basterebbe. Scegli un intervallo di almeno 180 s o mantieni sempre attivo il ciclo qui sotto.	⚠ Plazo muy corto: una tarea programada se ejecuta como máximo una vez por minuto y no bastaría. Elija un plazo de al menos 180 s o mantenga siempre activo el bucle de abajo.
+⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne suffirait pas. Choisissez un délai d'au moins 3 minutes, ou gardez la boucle ci-dessous toujours active.	⚠ Very short delay: a scheduled task runs at most once a minute and would not be enough. Choose a delay of at least 3 minutes, or keep the loop below always running.	⚠ Sehr kurze Frist: Eine geplante Aufgabe läuft höchstens einmal pro Minute und würde nicht ausreichen. Wählen Sie eine Frist von mindestens 3 Minuten oder lassen Sie die Schleife unten ständig laufen.	⚠ Intervallo molto breve: un'attività pianificata viene eseguita al massimo una volta al minuto e non basterebbe. Scegli un intervallo di almeno 3 minuti o mantieni sempre attivo il ciclo qui sotto.	⚠ Plazo muy corto: una tarea programada se ejecuta como máximo una vez por minuto y no bastaría. Elija un plazo de al menos 3 minutos o mantenga siempre activo el bucle de abajo.
 ignorés	ignored	ignoriert	ignorati	ignorados
 , créez un utilisateur dédié avec les seuls droits ci-dessous, puis une clé d'API (bouton	, create a dedicated user with only the privileges below, then an API key (	, legen Sie einen eigenen Benutzer nur mit den folgenden Rechten an, dann einen API-Schlüssel (Schaltfläche	, crea un utente dedicato con i soli privilegi seguenti, poi una chiave API (pulsante	, cree un usuario dedicado solo con los privilegios siguientes y luego una clave de API (botón
 : inutile ici, ce droit permet d'installer des mises à jour et d'éteindre le pare-feu.	: not needed here, this privilege allows installing updates and shutting down the firewall.	: hier unnötig, dieses Recht erlaubt es, Updates zu installieren und die Firewall auszuschalten.	: inutile qui, questo privilegio permette di installare aggiornamenti e di spegnere il firewall.	: aquí no hace falta, este privilegio permite instalar actualizaciones y apagar el cortafuegos.
@@ -1807,7 +1807,7 @@ Ce service est le programme qui teste la passerelle : il reste en marche même s
 Disponible	Available	Verfügbar	Disponibile	Disponible
 Dernier échange il y a {0}	Last handshake {0} ago	Letzter Austausch vor {0}	Ultimo scambio {0} fa	Último intercambio hace {0}
 Droits facultatifs absents : {0}.	Optional privileges missing: {0}.	Fehlende optionale Rechte: {0}.	Privilegi facoltativi mancanti: {0}.	Privilegios opcionales ausentes: {0}.
-Déconnecté après (minutes sans échange)	Disconnected after (minutes without handshake)	Getrennt nach (Minuten ohne Austausch)	Disconnesso dopo (minuti senza scambio)	Desconectado tras (minutos sin intercambio)
+Déconnecté après (sans échange)	Disconnected after (without handshake)	Getrennt nach (ohne Austausch)	Disconnesso dopo (senza scambio)	Desconectado tras (sin intercambio)
 Délai sans échange invalide	Invalid delay without handshake	Ungültige Dauer ohne Austausch	Intervallo senza scambio non valido	Plazo sin intercambio no válido
 Illisibles	Unreadable	Nicht lesbar	Illeggibili	Ilegibles
 Le délai sans échange doit être entre 3 et 10080 minutes	The delay without handshake must be between 3 and 10080 minutes	Die Dauer ohne Austausch muss zwischen 3 und 10080 Minuten liegen	L'intervallo senza scambio deve essere compreso tra 3 e 10080 minuti	El plazo sin intercambio debe estar entre 3 y 10080 minutos
@@ -1847,3 +1847,14 @@ version installée : {0}	installed version: {0}	installierte Version: {0}	versio
 🔴 {0} : mises à jour illisibles	🔴 {0}: updates unreadable	🔴 {0}: Updates nicht lesbar	🔴 {0}: aggiornamenti illeggibili	🔴 {0}: actualizaciones ilegibles
 🟠 {0} : mise à jour disponible	🟠 {0}: update available	🟠 {0}: Update verfügbar	🟠 {0}: aggiornamento disponibile	🟠 {0}: actualización disponible
 🟢 {0} : à jour	🟢 {0}: up to date	🟢 {0}: aktuell	🟢 {0}: aggiornato	🟢 {0}: al día
+Unité de durée	Time unit	Zeiteinheit	Unità di tempo	Unidad de tiempo
+Durée trop courte : {0} au minimum.	Too short: {0} at least.	Zu kurz: mindestens {0}.	Durata troppo breve: almeno {0}.	Duración demasiado corta: {0} como mínimo.
+Durée trop longue : {0} au maximum.	Too long: {0} at most.	Zu lang: höchstens {0}.	Durata troppo lunga: al massimo {0}.	Duración demasiado larga: {0} como máximo.
+seconde	second	Sekunde	secondo	segundo
+secondes	seconds	Sekunden	secondi	segundos
+minute	minute	Minute	minuto	minuto
+minutes	minutes	Minuten	minuti	minutos
+heure	hour	Stunde	ora	hora
+heures	hours	Stunden	ore	horas
+jour	day	Tag	giorno	día
+jours	days	Tage	giorni	días

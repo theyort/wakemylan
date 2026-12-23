@@ -4,6 +4,7 @@ Chaque test correspond à un point de la revue corrigé dans la 0.30.2. Aucune d
 rien n'est envoyé hors de cette machine."""
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -24,7 +25,10 @@ os.environ["WAKEMYLAN_DATA_DIR"] = str(DATA)
 from fastapi import HTTPException                                              # noqa: E402
 
 from app import mfa                                                            # noqa: E402
+from app.api import MonitorIn                                                  # noqa: E402
 from app.auth import LoginGuard                                                # noqa: E402
+from app.checks import clean_config                                            # noqa: E402
+from app.config import SETTING_RANGES                                          # noqa: E402
 
 with socket.socket() as _s:
     _s.bind(("127.0.0.1", 0))
@@ -103,6 +107,31 @@ def raw(c, method, path, text, **headers):
 
 
 # ----------------------------------------------------------------------------------------- essais de mot de passe
+def duration_tests():
+    print("Durées des formulaires : mêmes limites que le serveur")
+    src = "".join((ROOT / "app/static/js/views" / f).read_text() for f in ("monitors.js", "settings.js"))
+    form = {name: (int(lo), int(hi), int(base or 1)) for name, lo, hi, base in re.findall(
+        r'<duration-input v-model="[\w.]*?(\w+)" :min="(\d+)" :max="(\d+)"(?: :base="(\d+)")?></duration-input>', src)}
+    bounds = {}
+    for name in ("interval", "wol_cooldown"):
+        meta = {type(m).__name__: m for m in MonitorIn.model_fields[name].metadata}
+        bounds[name] = (meta["Ge"].ge, meta["Le"].le, 1)
+    for name in ("scan_interval", "offline_after", "influx_interval"):
+        bounds[name] = (*SETTING_RANGES[name], 1)
+
+    def accepted(minutes):
+        try:
+            clean_config("opnsense", {"max_age": minutes})
+            return True
+        except ValueError:
+            return False
+    lo, hi, base = form.get("max_age", (0, 0, 0))
+    bounds["max_age"] = (lo, hi, 60) if [accepted(x) for x in (lo - 1, lo, hi, hi + 1)] == [False, True, True, False] else None
+    check("limites identiques pour chaque durée", form == bounds, (form, bounds))
+    seconds = re.findall(r"<span>([^<>{}]*) \(s\)</span>", src)
+    check("seul le délai d'attente se saisit encore en secondes", seconds == ["Délai d'attente"], seconds)
+
+
 def guard_tests():
     print("Essais de mot de passe depuis une adresse partagée")
     g, ip = LoginGuard(), "192.0.2.7"
@@ -245,6 +274,7 @@ def secret_tests(admin, op):
 
 def main():
     guard_tests()
+    duration_tests()
     with Server():
         admin = client()
         admin.post("/auth/setup", json={"username": "admin", "password": "mot-de-passe-1"})

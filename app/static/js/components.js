@@ -1,6 +1,6 @@
 // Composants partagés.
-import { STATUS, dateTime, ms, duration, store } from './store.js';
-import { locale, tx, dtf } from './i18n.js';
+import { STATUS, dateTime, ms, duration, exactDuration, store } from './store.js';
+import { locale, t, tx, dtf } from './i18n.js';
 
 const TICK_DAY = { day: '2-digit', month: '2-digit' };
 const TICK_HOUR = { hour: '2-digit', minute: '2-digit' };
@@ -18,6 +18,49 @@ export const Beats = {
     tip(b) { return b ? `${dateTime(b.ts)}\n${stateLabel(b.status, this.words)}${b.latency != null ? ' · ' + ms(b.latency) : ''}\n${b.msg || ''}` : ''; },
   },
   template: `<div class="beats" :class="{ big }"><span v-for="(b, i) in slots" :key="i" class="beat" :class="cls(b)" :title="tip(b)"></span></div>`,
+};
+
+// Durée saisie en « nombre + unité » (8 heures). La valeur échangée avec le formulaire, comme `min` et `max`, reste un
+// nombre entier dans l’unité enregistrée : la seconde, ou celle donnée par `base` (60 = la minute).
+const UNITS = [[1, 'seconde', 'secondes'], [60, 'minute', 'minutes'], [3600, 'heure', 'heures'], [86400, 'jour', 'jours']];
+
+export const DurationInput = {
+  props: { modelValue: {}, min: { type: Number, required: true }, max: { type: Number, required: true }, base: { type: Number, default: 1 } },
+  emits: ['update:modelValue'],
+  data: () => ({ n: '', unit: 60 }),
+  computed: {
+    // un jour n’est proposé que si la limite permet d’en saisir au moins deux
+    units() { return UNITS.filter(([s]) => s >= this.base && 2 * s <= this.max * this.base); },
+    one() { return this.n !== '' && new Intl.PluralRules(locale()).select(Number(this.n)) === 'one'; },
+  },
+  watch: { modelValue(v) { if (v !== this.last) this.read(v); } },     // changée ailleurs que dans ce champ
+  created() { this.read(this.modelValue); },
+  mounted() { this.check(); },
+  updated() { this.check(); },
+  methods: {
+    // (le nombre saisi n’est jamais corrigé en quittant le champ : on choisit souvent l’unité juste après)
+    // valeur reçue : affichée dans la plus grande unité qui tombe juste
+    read(v) {
+      this.last = v;
+      if (typeof v !== 'number') { this.n = ''; return; }
+      const s = v * this.base, fit = this.units.filter(([u]) => s >= u && s % u === 0).pop() || this.units[0];
+      this.unit = fit[0]; this.n = s / fit[0];
+    },
+    write() {
+      this.last = typeof this.n === 'number' ? Math.round(this.n * this.unit / this.base) : '';
+      this.$emit('update:modelValue', this.last);
+    },
+    check() {
+      const v = this.last, limit = x => exactDuration(x * this.base);
+      this.$refs.n.setCustomValidity(typeof v !== 'number' ? '' : v < this.min ? t('Durée trop courte : {0} au minimum.', limit(this.min))
+        : v > this.max ? t('Durée trop longue : {0} au maximum.', limit(this.max)) : '');
+    },
+  },
+  template: `<div class="duration">
+    <input ref="n" type="number" v-model.number="n" min="0" :step="unit === base ? 1 : 'any'" inputmode="decimal" required @input="write">
+    <select v-model="unit" aria-label="Unité de durée" @change="write">
+      <option v-for="u in units" :key="u[0]" :value="u[0]">{{ $t(one ? u[1] : u[2]) }}</option>
+    </select></div>`,
 };
 
 export const StatusBadge = {

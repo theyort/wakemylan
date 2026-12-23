@@ -308,6 +308,13 @@ export function duration(s) {
   return `${Math.floor(s / 86400)} j ${Math.floor((s % 86400) / 3600)} h`;
 }
 
+/** Durée réglée par l’utilisateur, sans arrondi : 28800 -> « 8 h », 5400 -> « 90 min », 90 -> « 90 s ». */
+export function exactDuration(s) {
+  s = Number(s) || 0;
+  const [n, unit] = [[86400, 'j'], [3600, 'h'], [60, 'min']].find(([n]) => s >= n && s % n === 0) || [1, 's'];
+  return n === 86400 && s === n ? '24 h' : `${s / n} ${unit}`;
+}
+
 export function pct(v) {
   if (v === null || v === undefined) return '—';
   const p = v * 100;

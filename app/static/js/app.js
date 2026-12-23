@@ -1,6 +1,6 @@
 import { api, store, connectWs, disconnectWs, loadAll, can, ROLES, toast, clearPrivate } from './store.js';
 import { setupI18n, browserLang, rememberLang, localizeComponent, tx, t, LANGS } from './i18n.js';
-import { Beats, StatusBadge, LatencyChart, StateTimeline, StateLog, BeatGaps } from './components.js';
+import { Beats, StatusBadge, LatencyChart, StateTimeline, StateLog, BeatGaps, DurationInput } from './components.js';
 import { StatusStrip, uiPrefs } from './ui.js';
 import Login from './views/auth.js';
 import { MfaWizard, MfaSetupPage } from './views/mfa.js';
@@ -178,5 +178,6 @@ app.component('latency-chart', LatencyChart);
 app.component('state-timeline', StateTimeline);
 app.component('state-log', StateLog);
 app.component('beat-gaps', BeatGaps);
+app.component('duration-input', DurationInput);
 app.use(router);
 app.mount('#app');

@@ -313,11 +313,11 @@ export default {
                 <option value="">Automatique (route par défaut)</option>
                 <option v-for="i in interfaces" :key="i.name" :value="i.name" :disabled="!i.up">{{ i.name }} — {{ i.ip || 'pas d\\'adresse' }}</option>
               </select></label>
-            <label class="field"><span>Intervalle entre deux scans (s)</span>
-              <input type="number" v-model.number="s.scan_interval" min="30" required>
+            <label class="field"><span>Intervalle entre deux scans</span>
+              <duration-input v-model="s.scan_interval" :min="30" :max="86400"></duration-input>
               <span class="hint">Scan ARP actif de tout le sous-réseau.</span></label>
-            <label class="field"><span>Hors ligne après (s)</span>
-              <input type="number" v-model.number="s.offline_after" min="60" required>
+            <label class="field"><span>Hors ligne après</span>
+              <duration-input v-model="s.offline_after" :min="60" :max="2592000"></duration-input>
               <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille. Un appareil n'est jamais hors ligne avant deux scans manqués.</span></label>
           </div>
           <div class="form" style="margin-top:14px">
@@ -439,8 +439,8 @@ export default {
                       :placeholder="secrets.influx_password ? '•••••••• (enregistré)' : 'facultatif'">
                     <span class="hint" v-if="secrets.influx_password"><a href="#" @click.prevent="clearSecret('influx_password')" style="color:var(--down)">Effacer le mot de passe enregistré</a></span></label>
                 </template>
-                <label class="field"><span>Intervalle des instantanés (s)</span>
-                  <input type="number" v-model.number="s.influx_interval" min="10" required>
+                <label class="field"><span>Intervalle des instantanés</span>
+                  <duration-input v-model="s.influx_interval" :min="10" :max="86400"></duration-input>
                   <span class="hint">État de chaque machine, des groupes et du réseau. Les moniteurs et les réveils WoL sont envoyés en continu.</span></label>
                 <label class="field"><span>Préfixe des mesures</span>
                   <input type="text" v-model.trim="s.influx_prefix" pattern="[A-Za-z0-9_]{1,32}" required>

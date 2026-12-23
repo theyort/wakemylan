@@ -184,6 +184,9 @@ input[type=text], input[type=password], input[type=number], input[type=time], in
   padding: 8px 11px; width: 100%; min-width: 0; }
 input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 0; border-color: var(--accent); }
 textarea { min-height: 80px; resize: vertical; }
+.duration { display: flex; gap: 6px; }
+.duration input { flex: 1 1 0; min-width: 0; }
+.duration select { flex: none; width: auto; }
 .check { display: flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 500; }
 .check input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 0; }

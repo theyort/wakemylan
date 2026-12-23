@@ -1163,7 +1163,7 @@
  "Conseil : utilisez un compte dédié en lecture seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.": [
   "monitors.js"
  ],
- "Conseillé pour ce type : {0} s ou plus.": [
+ "Conseillé pour ce type : {0} ou plus.": [
   "monitors.js"
  ],
  "Conservation des données": [
@@ -1439,6 +1439,12 @@
  "Durée des sessions (jours)": [
   "settings.js"
  ],
+ "Durée trop courte : {0} au minimum.": [
+  "components.js"
+ ],
+ "Durée trop longue : {0} au maximum.": [
+  "components.js"
+ ],
  "Début": [
   "components.js",
   "maintenances.js"
@@ -1460,7 +1466,7 @@
   "omada.py",
   "store.js"
  ],
- "Déconnecté après (minutes sans échange)": [
+ "Déconnecté après (sans échange)": [
   "monitors.js"
  ],
  "Déconnexion": [
@@ -1514,7 +1520,7 @@
  "Délai dépassé ou trop d'essais : reconnectez-vous": [
   "api.py"
  ],
- "Délai entre deux réveils (s)": [
+ "Délai entre deux réveils": [
   "monitors.js"
  ],
  "Délai entre réveils": [
@@ -1523,7 +1529,7 @@
  "Délai maximal": [
   "components.js"
  ],
- "Délai maximal sans battement (s)": [
+ "Délai maximal sans battement": [
   "monitors.js"
  ],
  "Délai sans échange invalide": [
@@ -1766,9 +1772,6 @@
  "Español": [
   "i18n.js",
   "i18n.py"
- ],
- "Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.": [
-  "monitors.js"
  ],
  "Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.": [
   "maintenances.js"
@@ -2038,7 +2041,7 @@
  "Hors ligne = groupe en défaut": [
   "monitors.js"
  ],
- "Hors ligne après (s)": [
+ "Hors ligne après": [
   "settings.js"
  ],
  "Hors ligne depuis plus de (jours)": [
@@ -2048,6 +2051,9 @@
   "monitors.js"
  ],
  "Hors ligne si l'horloge du serveur s'écarte davantage (0 = pas de limite).": [
+  "monitors.js"
+ ],
+ "Hors ligne si la machine n'a pas appelé le lien depuis ce délai. Au moins 3 minutes avec une tâche planifiée.": [
   "monitors.js"
  ],
  "Hors ligne si le mot-clé est": [
@@ -2220,13 +2226,13 @@
  "Interroge le serveur de temps et contrôle le décalage d'horloge.": [
   "monitors.js"
  ],
- "Intervalle (s)": [
+ "Intervalle": [
   "monitors.js"
  ],
- "Intervalle des instantanés (s)": [
+ "Intervalle des instantanés": [
   "settings.js"
  ],
- "Intervalle entre deux scans (s)": [
+ "Intervalle entre deux scans": [
   "settings.js"
  ],
  "Intégrations": [
@@ -4596,6 +4602,9 @@
  "Une page de statut se consulte": [
   "statuspages.js"
  ],
+ "Unité de durée": [
+  "components.js"
+ ],
  "User-Agent": [
   "checks.py",
   "notify.py"
@@ -5297,11 +5306,17 @@
  "groupe {0} ({1})": [
   "api.py"
  ],
+ "heure": [
+  "extra"
+ ],
  "heure de la page n": [
   "components.js"
  ],
  "heure invalide : {0}": [
   "maintenance.py"
+ ],
+ "heures": [
+  "extra"
  ],
  "hors ligne : {0}": [
   "extra"
@@ -5366,6 +5381,12 @@
  "jeudi": [
   "extra"
  ],
+ "jour": [
+  "extra"
+ ],
+ "jours": [
+  "extra"
+ ],
  "jusqu'au {0}": [
   "status.js"
  ],
@@ -5413,6 +5434,12 @@
   "logs.js"
  ],
  "mercredi": [
+  "extra"
+ ],
+ "minute": [
+  "extra"
+ ],
+ "minutes": [
   "extra"
  ],
  "mis à jour": [
@@ -5617,6 +5644,12 @@
  ],
  "scrypt$": [
   "auth.py"
+ ],
+ "seconde": [
+  "extra"
+ ],
+ "secondes": [
+  "extra"
  ],
  "select, textarea, input:not([type=checkbox])": [
   "livemap.js",
@@ -6342,7 +6375,7 @@
  "⚠ Ces copies contiennent toute la base (comptes, jetons, mots de passe de connexion) : réservez l'accès à cet emplacement.": [
   "settings.js"
  ],
- "⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne suffirait pas. Choisissez un délai d'au moins 180 s, ou gardez la boucle ci-dessous toujours active.": [
+ "⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne suffirait pas. Choisissez un délai d'au moins 3 minutes, ou gardez la boucle ci-dessous toujours active.": [
   "monitors.js"
  ],
  "⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée. Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.": [

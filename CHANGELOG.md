@@ -4,6 +4,16 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.32.0 — 23 décembre 2026
+**Durées plus simples à saisir** : un nombre et une unité, par exemple « 8 heures », au lieu d'un total en secondes.
+- **Moniteurs** : intervalle, délai maximal sans battement (Push HTTP), délai entre deux réveils, et délai sans échange
+  d'un pair WireGuard.
+- **Paramètres** : intervalle entre deux scans, « Hors ligne après », et intervalle des instantanés InfluxDB.
+- Une durée trop courte ou trop longue est refusée avec la limite écrite de la même façon. La fiche d'un moniteur affiche
+  sa fréquence sans l'arrondir : « toutes les 90 s », « toutes les 8 h ».
+- Rien ne change dans les réglages enregistrés, ni dans l'API, les exports et le schéma de la base. Mêmes bibliothèques
+  que dans la 0.31.0.
+
 ## 0.31.0 — 23 décembre 2026
 **OPNsense : pairs WireGuard et mises à jour**, et fréquences proposées selon le type de moniteur.
 - **Pairs WireGuard** : un moniteur par pair, connecté si le dernier échange date de moins de 5 min ; ce délai se règle
