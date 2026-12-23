@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import re
 import secrets
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Query, Depends, HTTPException, Request, Response
@@ -19,7 +19,7 @@ from . import __version__
 from . import access
 from . import backup, maintenance, notify
 from .checks import DNS_TYPES, SECRET_CONFIG_KEYS, clean_config as clean_check_config
-from .access import ROLES, Scope, get_scope, in_marks, require_admin, require_operator
+from .access import ROLES, Scope, get_scope, in_marks, redact, require_admin, require_operator
 from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
                    require_user,
@@ -44,6 +44,7 @@ STARTED = time.time()
 HISTORY_POINTS = 1500          # points au plus renvoyés pour le graphique d'un moniteur
 _status_cache: dict[str, tuple[float, bytes]] = {}  # page de statut publique : jeton -> (heure, JSON encodé)
 _status_locks: dict[str, asyncio.Lock] = {}          # un seul calcul à la fois par page
+_status_generation = 0
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -130,7 +131,10 @@ async def auth_login(body: Credentials, request: Request, response: Response):
         # mot de passe correct : on attend maintenant le code à 6 chiffres (ou un code de secours)
         return {"ok": False, "mfa_required": True, "challenge": mfa.new_challenge(u["id"])}
     must_setup = mfa_required_for(u["role"])
-    token, age = await create_session(u["id"], mfa_setup=must_setup)
+    # mot de passe changé pendant le calcul du hachage : l'ancien n'ouvre plus de session
+    token, age = await create_session(u["id"], mfa_setup=must_setup, pw_hash=u["pw_hash"])
+    if not token:
+        raise HTTPException(401, "Identifiant ou mot de passe incorrect")
     _set_cookie(response, request, token, age)
     return {"ok": True, "mfa_setup_required": must_setup}
 
@@ -260,7 +264,8 @@ async def dashboard(scope: Scope = Depends(get_scope), user=Depends(require_user
         "SELECT e.id, e.device_id, e.ts, e.type, e.detail, COALESCE(d.name, d.hostname, d.ip, d.mac) AS label "
         f"FROM device_events e JOIN devices d ON d.id = e.device_id WHERE {we} ORDER BY e.ts DESC LIMIT 30", pe)
     nz = lambda r: {k: (v or 0) for k, v in r.items()}
-    return {"devices": nz(d), "monitors": nz(m), "wol_24h": nz(w), "events": events, "scan": discovery.status(),
+    return {"devices": nz(d), "monitors": nz(m), "wol_24h": nz(w), "events": events,
+            "scan": redact(scope, "scan", discovery.status()),
             "backup_alert": user["role"] == "admin" and offsite.alert()}
 
 
@@ -343,7 +348,7 @@ async def device_links(scope: Scope = Depends(get_scope)):
         return {"enabled": True, "error": str(e), "links": [], "aps": []}
     ids = {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all(
         "SELECT id, mac FROM devices UNION ALL SELECT device_id, mac FROM device_macs")}
-    links, aps = [], {}
+    links, aps, hidden = [], {}, {}
     for mac, c in clients.items():
         did = ids.get(mac)
         if not c.get("_online") or did is None or not scope.device(did):
@@ -353,11 +358,14 @@ async def device_links(scope: Scope = Depends(get_scope)):
         up_name = (c.get("apName") if wireless else (c.get("switchName") or c.get("gatewayName"))) or None
         rssi = c.get("rssi") if isinstance(c.get("rssi"), (int, float)) else None
         up_id = ids.get(up_mac) if up_mac else None
-        if up_id is not None and not scope.device(up_id):
-            up_id = None
+        if up_mac and not scope.all and (up_id is None or not scope.device(up_id)):
+            # borne ou switch hors du périmètre : le lien reste visible, sans dire à quoi (ni MAC, ni nom)
+            up_id, up_name = None, None
+            up_mac = hidden.setdefault(up_mac, f"hors-perimetre-{len(hidden) + 1}")
         if up_mac and up_id is None:
             aps.setdefault(up_mac, {"key": up_mac, "name": up_name, "wireless": wireless})
         links.append({"id": did, "wireless": wireless, "up_id": up_id, "up_key": up_mac or None, "up_name": up_name,
+                      **({"up_hidden": True} if up_mac in hidden.values() else {}),
                       "ssid": c.get("ssid") if wireless else None, "rssi": rssi if wireless else None,
                       "port": c.get("port") if not wireless else None})
     return {"enabled": True, "links": links, "aps": list(aps.values())}
@@ -417,8 +425,13 @@ async def merge_device(did: int, body: MergeIn, user=Depends(require_operator), 
             if any(json.loads(r["config"] or "{}").get(k) for k in SECRET_CONFIG_KEYS):
                 raise HTTPException(403, "Un moniteur de ces appareils utilise un mot de passe enregistré : "
                                          "seul un administrateur peut les fusionner")
+        # les groupes de machines décident de qui voit quoi : réservés aux administrateurs, ici aussi
+        if await db.one("SELECT 1 FROM machine_group_members WHERE device_id=? AND group_id NOT IN "
+                        "(SELECT group_id FROM machine_group_members WHERE device_id=?)", (body.other, did)):
+            raise HTTPException(403, "Ces appareils ne sont pas dans les mêmes groupes de machines : "
+                                     "seul un administrateur peut les fusionner")
     moved = await _merge(a, b)
-    access.invalidate()
+    await _groups_changed()                           # membres et périmètres modifiés : relus par les pages ouvertes
     audit.info("Appareils fusionnés par « %s » : %s ajoutée à %s", user["username"], b["mac"], a["mac"])
     for mid in moved:
         await hub.publish("monitor", await _monitor_full(mid))
@@ -442,11 +455,17 @@ async def _merge(a: dict, b: dict) -> list[int]:
                  "SELECT group_id, ? FROM machine_group_members WHERE device_id=?", (did, oid))
     await db.run("UPDATE devices SET parent_id=? WHERE parent_id=? AND id<>?", (did, oid, did))
     newer = (b["last_seen"] or 0) > (a["last_seen"] or 0)
-    parent = a["parent_id"] if a["parent_id"] not in (None, oid) else (b["parent_id"] if b["parent_id"] != did else None)
+    parent = None                                     # celui de la fiche gardée, sinon celui de l'autre, sans boucle
+    for p in (a["parent_id"], b["parent_id"]):
+        if p not in (None, oid) and did not in await _ancestors(p):
+            parent = p
+            break
+    pos = {k: v[k] for x, y in POSITION_COLS.values() for v in (a if a[x] is not None else b,) for k in (x, y)}
     notes = a["notes"] or b["notes"]
     if a["notes"] and b["notes"] and a["notes"].strip() != b["notes"].strip():
-        notes = a["notes"].rstrip() + "\n" + b["notes"]
+        notes = (a["notes"].rstrip() + "\n" + b["notes"])[:backup.MAX_NOTES]
     await db.update("devices", did, {
+        **pos,
         "name": a["name"] or b["name"], "notes": notes, "icon": a["icon"] or b["icon"], "port": a["port"] or b["port"],
         "hostname": a["hostname"] or b["hostname"], "vendor": a["vendor"] or b["vendor"], "parent_id": parent,
         "known": int(a["known"] or b["known"]), "favorite": int(a["favorite"] or b["favorite"]),
@@ -521,7 +540,7 @@ DEVICE_TYPES_ICONS = ("router", "switch", "ap", "server", "nas", "pc", "laptop",
 
 class DevicePatch(BaseModel):
     name: str | None = Field(None, max_length=100)
-    notes: str | None = Field(None, max_length=2000)
+    notes: str | None = Field(None, max_length=backup.MAX_NOTES)
     icon: str | None = Field(None, max_length=32)    # type d'appareil (schéma réseau) ; vide = deviné
     map_x: float | None = Field(None, ge=-100000, le=100000)
     map_y: float | None = Field(None, ge=-100000, le=100000)
@@ -555,7 +574,7 @@ async def patch_device(did: int, body: DevicePatch, user=Depends(require_operato
         if k in data:
             data[k] = int(data[k])
     if "parent_id" in data:
-        data["parent_id"] = await _check_parent(did, data["parent_id"])
+        data["parent_id"] = await _check_parent(did, data["parent_id"], scope)
     if "port" in data:
         data["port"] = (data["port"] or "").strip() or None
     await db.update("devices", did, data)
@@ -564,20 +583,26 @@ async def patch_device(did: int, body: DevicePatch, user=Depends(require_operato
     return row
 
 
-async def _check_parent(did: int, parent_id: int | None) -> int | None:
+async def _check_parent(did: int, parent_id: int | None, scope: Scope) -> int | None:
     """Refuse un parent inexistant ou qui créerait une boucle dans la topologie."""
     if not parent_id:
         return None
-    seen, cur = {did}, parent_id
-    while cur:
-        if cur in seen:
-            raise HTTPException(400, "Ce choix créerait une boucle dans la topologie du réseau")
-        seen.add(cur)
-        row = await db.one("SELECT parent_id FROM devices WHERE id=?", (cur,))
-        if row is None:
-            raise HTTPException(400, "Appareil parent introuvable")
-        cur = row["parent_id"]
+    if not scope.device(parent_id) and parent_id != (await db.one("SELECT parent_id FROM devices WHERE id=?", (did,)))["parent_id"]:
+        raise HTTPException(400, "Appareil parent introuvable")      # hors du périmètre : même réponse qu'un inconnu
+    if not await db.one("SELECT 1 FROM devices WHERE id=?", (parent_id,)):
+        raise HTTPException(400, "Appareil parent introuvable")
+    if did in await _ancestors(parent_id):
+        raise HTTPException(400, "Ce choix créerait une boucle dans la topologie du réseau")
     return parent_id
+
+
+async def _ancestors(did: int | None) -> set[int]:
+    """L'appareil et tout ce qui est au-dessus de lui dans la topologie."""
+    out: set[int] = set()
+    while did and did not in out:
+        out.add(did)
+        did = (await db.one("SELECT parent_id FROM devices WHERE id=?", (did,)) or {}).get("parent_id")
+    return out
 
 
 @_atomic
@@ -623,10 +648,18 @@ async def ack_devices(body: AckIn, scope: Scope = Depends(get_scope)):
     return {"ok": True, "updated": len(rows)}
 
 
+async def _wake(mac: str, trigger: str, monitor_id: int | None = None, broadcast: str | None = None) -> dict:
+    """Réveil demandé depuis l'interface : une erreur si rien n'a pu partir."""
+    r = await wake(mac, trigger, monitor_id, broadcast)
+    if not r["via"] and not r["raw"]:
+        raise HTTPException(503, "Réveil non envoyé : le serveur n'a aucune interface réseau disponible")
+    return r
+
+
 @api.post("/devices/{did}/wake", dependencies=[Depends(require_operator)])
 async def wake_device(did: int, user=Depends(require_user), scope: Scope = Depends(get_scope)):
     d = await _scoped_device(did, scope)
-    return await wake(d["mac"], f"manuel ({user['username']})")
+    return await _wake(d["mac"], f"manuel ({user['username']})")
 
 
 @api.post("/scan", dependencies=[Depends(require_operator)])
@@ -782,6 +815,7 @@ async def _save_monitor_members(gid: int, members: list | None):
         await db.run("UPDATE monitors SET parent_id=NULL WHERE id=?", (x,))
     for x, required in wanted.items():
         await db.run("UPDATE monitors SET parent_id=?, group_required=? WHERE id=?", (gid, int(required), x))
+    maintenance.invalidate()
 
 
 @_atomic
@@ -803,12 +837,31 @@ async def _monitor_stats(mid: int | None = None) -> dict[int, dict]:
             f"AVG(latency) AS l FROM heartbeats WHERE ts > ?{one} GROUP BY monitor_id", (now - 86400, *p)):
         out.setdefault(r["monitor_id"], {}).update(uptime_24h=r["u"], avg_latency_24h=r["l"])
     for label, days in (("uptime_7d", 7), ("uptime_30d", 30)):
-        since = time.strftime("%Y-%m-%d", time.localtime(now - days * 86400))
         for r in await db.all(
                 "SELECT monitor_id, CASE WHEN SUM(up + down) > 0 THEN 1.0 * SUM(up) / SUM(up + down) END AS u "
-                f"FROM monitor_daily WHERE day > ?{one} GROUP BY monitor_id", (since, *p)):
+                f"FROM monitor_daily WHERE day >= ?{one} GROUP BY monitor_id", (_last_days(days, now)[0], *p)):
             out.setdefault(r["monitor_id"], {})[label] = r["u"]
+    for r in await db.all(f"SELECT id, interval FROM monitors WHERE type='push'{one.replace('monitor_id', 'id')}", p):
+        if r["id"] in out:
+            out[r["id"]]["uptime_24h"] = await _push_uptime(r["id"], now - 86400, r["interval"])
     return out
+
+
+def _last_days(n: int, now: float) -> list[str]:
+    """Les n derniers jours, aujourd'hui compris (AAAA-MM-JJ), du plus ancien au plus récent. Par le calendrier :
+    en retirant n fois 24 h, un jour manquerait ou serait compté deux fois au changement d'heure."""
+    today = date.fromtimestamp(now)
+    return [(today - timedelta(days=i)).isoformat() for i in range(n - 1, -1, -1)]
+
+
+async def _push_uptime(mid: int, since: float, interval: int) -> float | None:
+    """Disponibilité d'un Push HTTP en temps, et non en nombre de battements : une machine qui en envoie un par
+    minute avec un délai d'une heure ne compterait sinon qu'un échec pour soixante succès."""
+    r = await db.one(
+        "SELECT SUM(CASE WHEN status IN (1,2,4) THEN d END) AS up, SUM(CASE WHEN status IN (0,1,2,4) THEN d END) AS n FROM "
+        "(SELECT status, min(COALESCE(LEAD(ts) OVER (ORDER BY ts), ?) - ts, ?) AS d FROM heartbeats "
+        "WHERE monitor_id=? AND ts > ?)", (time.time(), max(10, interval) * 2.5 + 30, mid, since))
+    return (r["up"] or 0) / r["n"] if r["n"] else None
 
 
 _NO_STATS = {"uptime_24h": None, "avg_latency_24h": None, "uptime_7d": None, "uptime_30d": None}
@@ -854,12 +907,15 @@ async def monitor_types():
     return MONITOR_TYPES
 
 
-def _check_monitor_scope(body: MonitorIn, scope: Scope):
-    """Un utilisateur limité à certains groupes ne surveille / réveille que ses machines."""
+def _check_monitor_scope(body: MonitorIn, scope: Scope, old: dict | None = None):
+    """Un utilisateur limité à certains groupes ne surveille / réveille que ses machines. old : le moniteur
+    modifié, dont la cible et le groupe, choisis par un compte sans restriction, sont conservés."""
     if scope.all:
         return
     if not body.device_id or not scope.device(body.device_id):
         raise HTTPException(403, "Vous ne pouvez surveiller que les machines de vos groupes")
+    # la cible libre sert à la place d'un appareil sans adresse : elle ne peut pas viser une autre machine
+    body.target = old["target"] if old and old["device_id"] == body.device_id else None
     if body.wol_mac and not scope.mac(body.wol_mac):
         raise HTTPException(403, "Cette adresse MAC n'appartient pas à une machine de vos groupes")
     if body.parent_id and not scope.monitor(body.parent_id):
@@ -876,22 +932,22 @@ async def monitors(scope: Scope = Depends(get_scope), user=Depends(require_user)
     w, p = _where(scope, "id", scope.monitors)
     ids = await db.all(f"SELECT id FROM monitors WHERE {w} ORDER BY name COLLATE NOCASE", p)
     stats = await _monitor_stats()                   # une passe pour tous (au lieu de 3 requêtes par moniteur)
-    return [_hide_token(await _monitor_full(r["id"], stats), user) for r in ids]
+    return [_hide_token(await _monitor_full(r["id"], stats), user, scope) for r in ids]
 
 
-def _hide_token(m: dict, user) -> dict:
+def _hide_token(m: dict, user, scope: Scope) -> dict:
     """Le jeton d'un webhook permet d'envoyer de faux battements : réservé aux opérateurs. De même pour
     un mot de passe ou un jeton écrit dans l'adresse d'une sonde HTTP (https://compte:secret@…, ?token=…)."""
     if m and ROLES.get(user["role"], 0) < ROLES["operator"]:
         m.pop("push_token", None)
         m["target"] = mask_url(m.get("target"))
-    return m
+    return redact(scope, "monitor", m)
 
 
 @api.get("/monitors/{mid}")
 async def monitor(mid: int, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     await _scoped_monitor(mid, scope)
-    m = _hide_token(await _monitor_full(mid), user)
+    m = _hide_token(await _monitor_full(mid), user, scope)
     m["wol_log"] = await db.all("SELECT * FROM wol_log WHERE monitor_id=? ORDER BY ts DESC LIMIT 50", (mid,))
     m.update(await _state_since(mid))
     return m
@@ -953,6 +1009,7 @@ async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope), use
     mid = await db.insert("monitors", data)
     await _save_monitor_notifiers(mid, body.notifiers)
     await _save_monitor_members(mid, body.members)
+    maintenance.invalidate()                          # une maintenance sur un groupe couvre ses membres
     runner.poke(body.parent_id)
     access.invalidate()
     if body.enabled:
@@ -963,9 +1020,12 @@ async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope), use
 @api.put("/monitors/{mid}", dependencies=[Depends(require_operator)])
 async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_scope), user=Depends(require_user)):
     await _scoped_monitor(mid, scope)
-    _check_monitor_scope(body, scope)
-    await _check_group_links(mid, body)
     old = await db.one("SELECT parent_id, type, target, device_id, config, enabled FROM monitors WHERE id=?", (mid,))
+    if not scope.all:                                 # groupe de moniteurs et importance : non proposés à un compte limité
+        body.parent_id = None
+        body.model_fields_set.difference_update(("parent_id", "group_required"))
+    _check_monitor_scope(body, scope, old)
+    await _check_group_links(mid, body)
     old_parent = old["parent_id"]
     await _keep_secrets(mid, body, user)
     data = _monitor_data(body)
@@ -985,6 +1045,7 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     await _save_monitor_members(mid, body.members)
     if body.type != "group":                          # ce n'est plus un groupe : on libère ses membres
         await db.run("UPDATE monitors SET parent_id=NULL WHERE parent_id=?", (mid,))
+    maintenance.invalidate()
     runner.poke(old_parent)
     runner.poke(body.parent_id)
     access.invalidate()
@@ -1120,7 +1181,7 @@ async def wake_monitor(mid: int, user=Depends(require_user), scope: Scope = Depe
     m = await db.one("SELECT wol_mac FROM monitors WHERE id=?", (mid,))
     if not m["wol_mac"] or not scope.mac(m["wol_mac"]):
         raise HTTPException(400, "Aucune adresse MAC configurée pour ce moniteur")
-    return await wake(m["wol_mac"], f"manuel ({user['username']})", mid)
+    return await _wake(m["wol_mac"], f"manuel ({user['username']})", mid)
 
 
 # =========================================================================
@@ -1155,18 +1216,22 @@ class WakeIn(BaseModel):
 async def wol_send(body: WakeIn, user=Depends(require_user), scope: Scope = Depends(get_scope)):
     if not scope.mac(body.mac):
         raise HTTPException(403, "Cette adresse MAC n'appartient pas à une machine de vos groupes")
-    return await wake(body.mac, f"manuel ({user['username']})", broadcast=body.broadcast or None)
+    return await _wake(body.mac, f"manuel ({user['username']})", broadcast=body.broadcast or None)
 
 
 @api.get("/wol/log")
 async def wol_log(limit: int = Query(200, ge=1, le=1000), scope: Scope = Depends(get_scope)):
     w, p = _where(scope, "w.mac", scope.macs)
-    return await db.all(
+    rows = await db.all(
         "SELECT w.*, m.name AS monitor_name, COALESCE(d.name, d.hostname, d.ip) AS device_label, d.id AS device_id "
         "FROM wol_log w LEFT JOIN monitors m ON m.id = w.monitor_id "
         "LEFT JOIN devices d ON d.id = COALESCE((SELECT id FROM devices WHERE mac = w.mac), "
         "(SELECT device_id FROM device_macs WHERE mac = w.mac)) "
         f"WHERE {w} ORDER BY w.ts DESC LIMIT ?", (*p, min(limit, 1000)))
+    for r in rows:
+        if not scope.monitor(r["monitor_id"]):        # moniteur d'une autre machine, qui réveille celle-ci
+            r["monitor_name"] = None
+    return rows
 
 
 # =========================================================================
@@ -1209,93 +1274,39 @@ def _check_secret_anchor(clean: dict, secrets_: tuple, anchors: tuple, norm, mes
         clean[k] = ""
 
 
-def _clean_settings(values: dict) -> dict:
-    """Convertit les valeurs reçues ; un secret vide signifie « inchangé », null signifie « effacer »."""
-    clean = {}
-    for k, v in values.items():
-        if k not in DEFAULT_SETTINGS:
-            continue
-        if k in SECRET_SETTINGS:
-            if v is None:
-                clean[k] = ""
-            elif v != "":
-                if not encodable(str(v)):
-                    raise HTTPException(400, f"Valeur invalide pour {k}")
-                clean[k] = str(v)
-            continue
-        try:
-            v = normalize_setting(k, v)
-        except (TypeError, ValueError, OverflowError) as e:
-            raise HTTPException(400, f"Valeur invalide pour {k}" if str(e) == k else f"Valeur invalide : {e}")
-        clean[k] = v
+def check_values(clean: dict) -> dict:
+    """Valeurs déjà converties (normalize_setting) : mises en forme et refusées selon les mêmes règles à la
+    saisie et à l'import d'une sauvegarde. Seuls les paramètres présents sont vérifiés."""
     if "backup_copy_mode" in clean and clean["backup_copy_mode"] not in ("", *TARGETS):
         raise HTTPException(400, "Emplacement de copie des sauvegardes invalide")
-    for k in ("backup_smb_path", "backup_smb_username", "backup_usb_path"):
+    for k in ("backup_smb_path", "backup_smb_username", "backup_usb_path", "omada_client_id", "omada_site", "opnsense_key"):
         if k in clean:
             clean[k] = clean[k].strip()
-    # le mot de passe enregistré n'est jamais envoyé à un autre serveur que celui pour lequel il a été saisi
-    if clean.get("backup_smb_path") and db.setting("backup_smb_password") and "backup_smb_password" not in clean:
-        def server(path):
-            try:
-                return parse_smb(path)[:2]
-            except CopyError:
-                return None
-        if server(clean["backup_smb_path"]) != server(db.setting("backup_smb_path")):
-            raise HTTPException(400, "Le serveur de partage a changé : saisissez de nouveau son mot de passe")
-    if "omada_url" in clean:
-        clean["omada_url"] = clean["omada_url"].strip().rstrip("/")
-        if clean["omada_url"] and not clean["omada_url"].startswith(("http://", "https://")):
-            raise HTTPException(400, "L'adresse du contrôleur Omada doit commencer par https:// ou http://")
-    if "opnsense_url" in clean:
-        clean["opnsense_url"] = clean["opnsense_url"].strip().rstrip("/")
-        if clean["opnsense_url"] and not clean["opnsense_url"].startswith(("http://", "https://")):
-            raise HTTPException(400, "L'adresse du pare-feu OPNsense doit commencer par https:// ou http://")
-    for k in ("omada_client_id", "omada_site", "opnsense_key"):
+    for k, message in (("omada_url", "L'adresse du contrôleur Omada doit commencer par https:// ou http://"),
+                       ("opnsense_url", "L'adresse du pare-feu OPNsense doit commencer par https:// ou http://"),
+                       ("public_url", "L'adresse publique doit commencer par http:// ou https://")):
         if k in clean:
-            clean[k] = clean[k].strip()
+            clean[k] = clean[k].strip().rstrip("/")
+            if clean[k] and not clean[k].startswith(("http://", "https://")):
+                raise HTTPException(400, message)
     if clean.get("influx_version", "2") not in ("1", "2"):
         raise HTTPException(400, "Version d'InfluxDB invalide")
     url = clean.get("influx_url", "")
     if url and not url.startswith(("http://", "https://")):
         raise HTTPException(400, "L'URL InfluxDB doit commencer par http:// ou https://")
-    if "public_url" in clean:
-        clean["public_url"] = clean["public_url"].strip().rstrip("/")
-        if clean["public_url"] and not clean["public_url"].startswith(("http://", "https://")):
-            raise HTTPException(400, "L'adresse publique doit commencer par http:// ou https://")
     for k in URL_SETTINGS:
         if clean.get(k) and not valid_http_url(clean[k]):
             raise HTTPException(400, "Adresse invalide : vérifiez le nom d'hôte et le port")
-    _check_secret_anchor(clean, ("omada_client_secret",), ("omada_url",), _origin,
-                         "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
-    _check_secret_anchor(clean, ("opnsense_secret",), ("opnsense_url",), _origin,
-                         "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API")
-    _check_secret_anchor(clean, ("influx_token", "influx_password"), ("influx_url",), _origin,
-                         "L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe")
-    _check_secret_anchor(clean, ("mqtt_password",), ("mqtt_host", "mqtt_port"), str,
-                         "Le serveur MQTT a changé : saisissez de nouveau son mot de passe")
     if clean.get("influx_interval", 60) < 10:
         raise HTTPException(400, "L'intervalle d'export InfluxDB doit être d'au moins 10 s")
     if clean.get("influx_prefix") is not None and not re.fullmatch(r"[A-Za-z0-9_]{1,32}", clean["influx_prefix"]):
         raise HTTPException(400, "Préfixe InfluxDB : lettres, chiffres et _ uniquement (32 max.)")
-    return clean
-
-
-@api.put("/settings", dependencies=[Depends(require_admin)])
-async def put_settings(values: dict, request: Request):
-    clean = _clean_settings(values)
     if clean.get("scan_interval", 60) < 30:
         raise HTTPException(400, "L'intervalle de scan doit être d'au moins 30 s")
     if clean.get("offline_after", 60) < 60:
         raise HTTPException(400, "Le délai hors ligne doit être d'au moins 60 s")
     if not 0 <= clean.get("backup_keep", 7) <= 365:
         raise HTTPException(400, "Le nombre de sauvegardes conservées doit être entre 0 et 365")
-    if clean.get("backup_copy_mode"):
-        try:
-            offsite.target(offsite.config(clean))
-        except CopyError as e:
-            raise HTTPException(400, str(e))
-        if clean.get("backup_keep", db.setting("backup_keep")) < 1:
-            raise HTTPException(400, "La copie des sauvegardes demande au moins une sauvegarde quotidienne conservée")
     if "notify_lang" in clean and clean["notify_lang"] not in i18n.LANGS:
         raise HTTPException(400, "Langue non prise en charge")
     for k in ("mqtt_base_topic", "mqtt_discovery_prefix"):
@@ -1320,6 +1331,59 @@ async def put_settings(values: dict, request: Request):
         if any(r not in ROLES for r in roles):
             raise HTTPException(400, "Rôle inconnu dans la MFA obligatoire")
         clean["mfa_required_roles"] = ",".join(r for r in ROLES if r in roles)
+    return clean
+
+
+def _clean_settings(values: dict) -> dict:
+    """Convertit les valeurs reçues ; un secret vide signifie « inchangé », null signifie « effacer »."""
+    clean = {}
+    for k, v in values.items():
+        if k not in DEFAULT_SETTINGS:
+            continue
+        if k in SECRET_SETTINGS:
+            if v is None:
+                clean[k] = ""
+            elif v != "":
+                if not encodable(str(v)):
+                    raise HTTPException(400, f"Valeur invalide pour {k}")
+                clean[k] = str(v)
+            continue
+        try:
+            v = normalize_setting(k, v)
+        except (TypeError, ValueError, OverflowError) as e:
+            raise HTTPException(400, f"Valeur invalide pour {k}" if str(e) == k else f"Valeur invalide : {e}")
+        clean[k] = v
+    check_values(clean)
+    # le mot de passe enregistré n'est jamais envoyé à un autre serveur que celui pour lequel il a été saisi
+    if clean.get("backup_smb_path") and db.setting("backup_smb_password") and "backup_smb_password" not in clean:
+        def server(path):
+            try:
+                return parse_smb(path)[:2]
+            except CopyError:
+                return None
+        if server(clean["backup_smb_path"]) != server(db.setting("backup_smb_path")):
+            raise HTTPException(400, "Le serveur de partage a changé : saisissez de nouveau son mot de passe")
+    _check_secret_anchor(clean, ("omada_client_secret",), ("omada_url",), _origin,
+                         "Le contrôleur Omada a changé : saisissez de nouveau le secret de l'application")
+    _check_secret_anchor(clean, ("opnsense_secret",), ("opnsense_url",), _origin,
+                         "Le pare-feu OPNsense a changé : saisissez de nouveau le secret de la clé d'API")
+    _check_secret_anchor(clean, ("influx_token", "influx_password"), ("influx_url",), _origin,
+                         "L'adresse d'InfluxDB a changé : saisissez de nouveau son jeton ou son mot de passe")
+    _check_secret_anchor(clean, ("mqtt_password",), ("mqtt_host", "mqtt_port"), str,
+                         "Le serveur MQTT a changé : saisissez de nouveau son mot de passe")
+    return clean
+
+
+@api.put("/settings", dependencies=[Depends(require_admin)])
+async def put_settings(values: dict, request: Request):
+    clean = _clean_settings(values)
+    if clean.get("backup_copy_mode"):
+        try:
+            offsite.target(offsite.config(clean))
+        except CopyError as e:
+            raise HTTPException(400, str(e))
+        if clean.get("backup_keep", db.setting("backup_keep")) < 1:
+            raise HTTPException(400, "La copie des sauvegardes demande au moins une sauvegarde quotidienne conservée")
     iface_changed = "interface" in clean and clean["interface"] != db.setting("interface")
     changed = {k for k, v in clean.items() if db.setting(k) != v}
     await db.save_settings(clean)
@@ -1515,7 +1579,7 @@ async def wake_group(gid: int, user=Depends(require_user), scope: Scope = Depend
     devs = await db.all("SELECT d.id, d.mac FROM devices d JOIN machine_group_members m ON m.device_id = d.id "
                         "WHERE m.group_id=? AND d.is_self=0 AND d.online=0", (gid,))
     for d in devs:
-        await wake(d["mac"], f"groupe {g['name']} ({user['username']})")
+        await _wake(d["mac"], f"groupe {g['name']} ({user['username']})")
     return {"sent": len(devs)}
 
 
@@ -1575,9 +1639,10 @@ async def _close_without_mfa():
             await hub.drop_user(u["id"])
 
 
-async def _admin_count(exclude: int | None = None) -> int:
-    r = await db.one("SELECT COUNT(*) AS n FROM users WHERE role='admin' AND id<>?", (exclude or 0,))
-    return r["n"]
+async def _last_admin(uid: int) -> bool:
+    """Vrai si ce compte est le seul administrateur (à appeler dans la transaction qui le modifie)."""
+    return bool(await db.one("SELECT 1 FROM users WHERE id=? AND role='admin' AND NOT EXISTS "
+                             "(SELECT 1 FROM users WHERE role='admin' AND id<>?)", (uid, uid)))
 
 
 @api.get("/users", dependencies=[Depends(require_admin)])
@@ -1602,12 +1667,9 @@ async def create_user(body: UserIn, request: Request):
 
 
 @api.put("/users/{uid}")
-async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
-    u = await db.one("SELECT id, role FROM users WHERE id=?", (uid,))
-    if not u:
+async def update_user(uid: int, body: UserIn, request: Request, me=Depends(require_admin)):
+    if not await db.one("SELECT id FROM users WHERE id=?", (uid,)):
         raise HTTPException(404, "Utilisateur introuvable")
-    if u["role"] == "admin" and body.role != "admin" and await _admin_count(exclude=uid) == 0:
-        raise HTTPException(400, "Impossible de retirer le rôle du dernier administrateur")
     data = {"role": body.role, "all_devices": int(body.all_devices or body.role == "admin")}
     if body.username and body.username != (await db.one("SELECT username FROM users WHERE id=?", (uid,)))["username"]:
         if await db.one("SELECT id FROM users WHERE username=? AND id<>?", (body.username, uid)):
@@ -1615,12 +1677,17 @@ async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
         data["username"] = body.username
     if body.password:
         data["pw_hash"] = await hash_password(body.password)
-    await db.update("users", uid, data)
-    await _save_user_groups(uid, body)
-    if body.password and uid != me["id"]:
-        # mot de passe réinitialisé par un administrateur : on ferme les sessions ouvertes
-        await db.run("DELETE FROM sessions WHERE user_id=?", (uid,))
-        await hub.drop_user(uid)
+    async with db.transaction():
+        # vérifié et écrit d'un bloc : deux administrateurs qui se rétrogradent en même temps n'en laissent pas zéro
+        if body.role != "admin" and await _last_admin(uid):
+            raise HTTPException(400, "Impossible de retirer le rôle du dernier administrateur")
+        await db.update("users", uid, data)
+        await _save_user_groups(uid, body)
+    if body.password:
+        # mot de passe changé : les sessions ouvertes sont fermées (sauf celle qui sert à changer le sien)
+        mine = request.cookies.get(COOKIE) if uid == me["id"] else None
+        await db.run("DELETE FROM sessions WHERE user_id=? AND token IS NOT ?", (uid, token_hash(mine) if mine else None))
+        await hub.drop_user(uid, keep_token=mine)
     hub.set_role(uid, body.role)
     access.invalidate()
     await hub.publish("auth_changed", {}, user_id=uid)
@@ -1633,12 +1700,12 @@ async def update_user(uid: int, body: UserIn, me=Depends(require_admin)):
 async def delete_user(uid: int, me=Depends(require_admin)):
     if uid == me["id"]:
         raise HTTPException(400, "Vous ne pouvez pas supprimer votre propre compte")
-    u = await db.one("SELECT role FROM users WHERE id=?", (uid,))
-    if not u:
+    if not await db.one("SELECT 1 FROM users WHERE id=?", (uid,)):
         raise HTTPException(404, "Utilisateur introuvable")
-    if u["role"] == "admin" and await _admin_count(exclude=uid) == 0:
-        raise HTTPException(400, "Impossible de supprimer le dernier administrateur")
-    await db.run("DELETE FROM users WHERE id=?", (uid,))
+    async with db.transaction():
+        if await _last_admin(uid):
+            raise HTTPException(400, "Impossible de supprimer le dernier administrateur")
+        await db.run("DELETE FROM users WHERE id=?", (uid,))
     access.invalidate()
     await hub.drop_user(uid)
     audit.warning("Utilisateur %s supprimé par « %s »", uid, me["username"])
@@ -1701,7 +1768,8 @@ async def notifiers(user=Depends(require_operator)):
     if user["role"] != "admin":
         # un opérateur choisit seulement les canaux de ses moniteurs : ni configuration (sujet ntfy,
         # numéro, adresse de webhook…) ni liste des moniteurs reliés
-        return await db.all("SELECT id, name, type, enabled FROM notifiers ORDER BY name COLLATE NOCASE")
+        return await db.all("SELECT id, name, type, enabled, all_monitors, on_monitor FROM notifiers "
+                            "ORDER BY name COLLATE NOCASE")
     rows = await db.all("SELECT * FROM notifiers ORDER BY name COLLATE NOCASE")
     links = await db.all("SELECT notifier_id, monitor_id FROM monitor_notifiers")
     for r in rows:
@@ -1981,7 +2049,7 @@ async def _status_block(mid: int, period: int, now: float) -> dict:
             if r:
                 up_total, checks_total = up_total + r["up"], checks_total + checks
     else:
-        days = [time.strftime("%Y-%m-%d", time.localtime(now - i * 86400)) for i in range(period - 1, -1, -1)]
+        days = _last_days(period, now)
         daily = {d["day"]: d for d in await db.all(
             "SELECT day, up, down, maint, lat_sum, lat_n FROM monitor_daily WHERE monitor_id=? AND day >= ?",
             (mid, days[0]))}
@@ -1992,10 +2060,15 @@ async def _status_block(mid: int, period: int, now: float) -> dict:
                            "lat": round(d["lat_sum"] / d["lat_n"], 2) if d and d["lat_n"] else None})
             if d:
                 up_total, checks_total = up_total + d["up"], checks_total + checks
-    h24 = await db.one("SELECT AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u "
-                       "FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - 86400))
-    return {"bucket": size, "blocks": blocks, "uptime": (up_total / checks_total) if checks_total else None,
-            "uptime_24h": h24["u"], "has_latency": any(b["lat"] is not None for b in blocks)}
+    total = (up_total / checks_total) if checks_total else None
+    m = await db.one("SELECT type, interval FROM monitors WHERE id=?", (mid,))
+    if m and m["type"] == "push":
+        u24 = await _push_uptime(mid, now - 86400, m["interval"])
+        total = await _push_uptime(mid, starts[0], m["interval"]) if starts else total
+    else:
+        u24 = (await db.one("SELECT AVG(CASE WHEN status IN (1,2,4) THEN 1.0 WHEN status=0 THEN 0.0 END) AS u "
+                            "FROM heartbeats WHERE monitor_id=? AND ts > ?", (mid, now - 86400)))["u"]
+    return {"bucket": size, "blocks": blocks, "uptime": total, "uptime_24h": u24, "has_latency": any(b["lat"] is not None for b in blocks)}
 
 
 @api.get("/status-pages/preview", dependencies=[Depends(require_admin)])
@@ -2016,27 +2089,35 @@ async def status_pages():
     return [await _status_page_full(r) for r in await db.all("SELECT * FROM status_pages ORDER BY title")]
 
 
+def _status_changed():
+    """À appeler APRÈS l'écriture : une visite pendant celle-ci remettrait l'ancienne page en cache, et un calcul
+    commencé avant ne doit pas y ranger son résultat (génération)."""
+    global _status_generation
+    _status_generation += 1
+    _status_cache.clear()
+
+
 @api.post("/status-pages", dependencies=[Depends(require_admin)])
 async def create_status_page(body: StatusPageIn):
-    _status_cache.clear()                       # un ancien lien ne doit plus fonctionner
     pid = await _save_status_page(body, None)
+    _status_changed()
     return await _status_page_full(await db.one("SELECT * FROM status_pages WHERE id=?", (pid,)))
 
 
 @api.put("/status-pages/{pid}", dependencies=[Depends(require_admin)])
 async def update_status_page(pid: int, body: StatusPageIn):
-    _status_cache.clear()                       # un ancien lien ne doit plus fonctionner
     if not await db.one("SELECT id FROM status_pages WHERE id=?", (pid,)):
         raise HTTPException(404, "Page de statut introuvable")
     await _save_status_page(body, pid)
+    _status_changed()
     return await _status_page_full(await db.one("SELECT * FROM status_pages WHERE id=?", (pid,)))
 
 
 @api.post("/status-pages/{pid}/regenerate", dependencies=[Depends(require_admin)])
 async def regenerate_status_page(pid: int):
     """Nouveau lien secret : l'ancien cesse immédiatement de fonctionner."""
-    _status_cache.clear()
     await db.run("UPDATE status_pages SET token=? WHERE id=?", (secrets.token_urlsafe(18), pid))
+    _status_changed()
     row = await db.one("SELECT * FROM status_pages WHERE id=?", (pid,))
     if not row:
         raise HTTPException(404, "Page de statut introuvable")
@@ -2045,8 +2126,8 @@ async def regenerate_status_page(pid: int):
 
 @api.delete("/status-pages/{pid}", dependencies=[Depends(require_admin)])
 async def delete_status_page(pid: int):
-    _status_cache.clear()                       # un ancien lien ne doit plus fonctionner
     await db.run("DELETE FROM status_pages WHERE id=?", (pid,))
+    _status_changed()
     return {"ok": True}
 
 
@@ -2067,12 +2148,14 @@ async def public_status(token: str):
         hit = _status_cache.get(token)
         if hit and time.time() - hit[0] < 30:
             return Response(hit[1], media_type="application/json")
+        gen = _status_generation
         data = await _public_status(token)          # lien inconnu : 404, jamais mis en cache
         body = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         if len(_status_cache) > 100:
             _status_cache.clear()
             _status_locks.clear()
-        _status_cache[token] = (time.time(), body)
+        if gen == _status_generation:
+            _status_cache[token] = (time.time(), body)
     return Response(body, media_type="application/json")
 
 
@@ -2105,7 +2188,7 @@ async def _public_status(token: str):
     sts = [m["status"] for m in monitors if m["status"] != -1]
     overall = ("unknown" if not sts else "down" if all(s == 0 for s in sts) else
                "partial" if 0 in sts or 4 in sts else "maintenance" if 3 in sts else "pending" if 2 in sts else "up")
-    ids = {r["monitor_id"] for r in rows}
+    ids = await maintenance.with_groups([r["monitor_id"] for r in rows])     # une maintenance sur un groupe les couvre
     maints = []
     for mt in await db.all("SELECT * FROM maintenances WHERE active=1"):
         full = await _maintenance_full(mt)
@@ -2224,7 +2307,7 @@ async def mfa_setup(user=Depends(require_user)):
 
 
 @api.post("/auth/mfa/enable")
-async def mfa_enable(body: MfaCode, request: Request, user=Depends(require_user)):
+async def mfa_enable(body: MfaCode, request: Request, response: Response, user=Depends(require_user)):
     u = await db.one("SELECT totp_pending, totp_enabled FROM users WHERE id=?", (user["id"],))
     if u["totp_enabled"]:
         raise HTTPException(400, "La MFA est déjà active")
@@ -2239,8 +2322,10 @@ async def mfa_enable(body: MfaCode, request: Request, user=Depends(require_user)
     # les autres sessions de ce compte sont fermées ; la session courante devient complète
     token = request.cookies.get(COOKIE)
     await db.run("DELETE FROM sessions WHERE user_id=? AND token != ?", (user["id"], token_hash(token)))
-    await db.run("UPDATE sessions SET mfa_setup=0, expires=? WHERE token=?",
-                 (time.time() + int(db.setting("session_days")) * 86400, token_hash(token)))
+    age = int(db.setting("session_days")) * 86400
+    await db.run("UPDATE sessions SET mfa_setup=0, expires=? WHERE token=?", (time.time() + age, token_hash(token)))
+    _set_cookie(response, request, token, age)       # celui de la configuration forcée ne durait que 30 minutes
+    await hub.drop_user(user["id"], keep_token=token)
     audit.info("MFA activée par « %s »", user["username"])
     return {"ok": True, "recovery_codes": codes}
 
@@ -2327,7 +2412,7 @@ async def regenerate_push_token(mid: int, scope: Scope = Depends(get_scope), use
     return m
 
 
-_last_push_call: dict[int, float] = {}
+_last_push_call: dict[int, tuple[float, bool, float]] = {}     # moniteur -> (heure, résultat, heure du précédent)
 
 
 @public.api_route("/push/{token}", methods=["GET", "POST"])
@@ -2341,10 +2426,13 @@ async def push(token: str, status: str = "up", msg: str | None = None, ping: flo
     if not m["enabled"]:
         return {"ok": False, "detail": "Moniteur en pause"}
     now = time.time()
-    if now - _last_push_call.get(m["id"], 0) < 2:   # au plus un battement toutes les 2 s
-        raise HTTPException(429, "Trop de battements : un toutes les 2 secondes au maximum")
-    _last_push_call[m["id"]] = now
     ok = status.lower() not in ("down", "0", "false", "ko", "error")
+    # au plus un battement toutes les 2 s, plus un de résultat différent : une tâche qui signale son départ puis
+    # échoue aussitôt ne doit pas perdre son échec
+    last, last_ok, before = _last_push_call.get(m["id"], (0, ok, 0))
+    if now - last < 2 and (ok == last_ok or now - before < 2):
+        raise HTTPException(429, "Trop de battements : un toutes les 2 secondes au maximum")
+    _last_push_call[m["id"]] = (now, ok, last)
     text = (msg or "").strip()[:200] or ("Battement reçu" if ok else "Problème signalé par la machine")
     latency = round(ping, 2) if ping is not None and 0 <= ping < 3_600_000 else None
     await db.run("UPDATE monitors SET last_push=? WHERE id=?", (now, m["id"]))
@@ -2369,7 +2457,7 @@ async def set_topology(body: TopologyIn, scope: Scope = Depends(get_scope)):
         for did in ids:
             # contrôle de boucle sur l'état en cours : un appareil sélectionné ne peut pas devenir
             # l'ancêtre de son propre parent (cas d'un switch et de ses appareils sélectionnés ensemble)
-            parent = await _check_parent(did, body.parent_id)
+            parent = await _check_parent(did, body.parent_id, scope)
             await db.run("UPDATE devices SET parent_id=? WHERE id=?", (parent, did))
     rows = []
     for did in ids:

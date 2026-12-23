@@ -1,4 +1,5 @@
 import { api, store, can, deviceLabel, shortHost, ipKey, toast, groupColor, GROUP_COLORS, freeGroupColor } from '../store.js';
+import { tn } from '../i18n.js';
 import { UI_COMPONENTS, loadPrefs, savePrefs } from '../ui.js';
 import { ICONS, guessType } from './diagram.js';
 
@@ -49,10 +50,10 @@ export const GroupsList = {
     typeOf(d) { return guessType(d, this.gatewayId); },
     pctOn(g) { return g.devs.length ? 100 * g.online / g.devs.length : 0; },
     async wake(g) {
-      if (!confirm(`Envoyer un Wake-on-LAN aux ${g.sleeping} machine(s) hors ligne du groupe « ${g.name} » ?`)) return;
+      if (!confirm(tn`Envoyer un Wake-on-LAN aux ${g.sleeping} machine(s) hors ligne du groupe « ${g.name} » ?`)) return;
       try {
         const r = await api(`/groups/${g.id}/wake`, { method: 'POST' });
-        toast(`${r.sent} paquet(s) magique(s) envoyé(s) au groupe ${g.name}`, 'up');
+        toast(tn`${r.sent} paquet(s) magique(s) envoyé(s) au groupe ${g.name}`, 'up');
       } catch (e) { toast(e.message, 'down'); }
     },
   },
@@ -135,7 +136,7 @@ export const GroupsList = {
 export const GroupForm = {
   props: ['id'],
   data: () => ({ f: { name: '', color: GROUP_COLORS[0], description: '' }, members: new Set(), q: '',
-                 onlySelected: false, error: '', saving: false, GROUP_COLORS }),
+                 onlySelected: false, error: '', saving: false, ready: false, GROUP_COLORS }),
   computed: {
     devices() {
       const q = this.q.trim().toLowerCase();
@@ -145,9 +146,15 @@ export const GroupForm = {
         .sort((a, b) => ipKey(a.ip) - ipKey(b.ip));
     },
   },
-  created() {
-    const g = this.id && store.groups[this.id];
-    if (this.id && !g) { this.error = 'Groupe introuvable'; return; }
+  async created() {
+    let g = null;
+    if (this.id) {
+      // relu sur le serveur : les machines ont pu changer depuis le chargement de la page (fusion, autre administrateur)
+      try { g = (await api('/groups')).find(x => x.id === Number(this.id)); } catch (e) { this.error = e.message; return; }
+      if (!g) { this.error = 'Groupe introuvable'; return; }
+      store.groups[g.id] = g;
+    }
+    this.ready = true;
     if (g) {
       this.f = { name: g.name, color: g.color || GROUP_COLORS[0], description: g.description || '' };
       this.members = new Set(g.device_ids);
@@ -188,7 +195,7 @@ export const GroupForm = {
       this.saving = false;
     },
     async remove() {
-      if (!confirm(`Supprimer le groupe « ${this.f.name} » ? Les machines ne sont pas supprimées, et les utilisateurs limités à ce groupe n'y auront plus accès.`)) return;
+      if (!confirm(tn`Supprimer le groupe « ${this.f.name} » ? Les machines ne sont pas supprimées, et les utilisateurs limités à ce groupe n'y auront plus accès.`)) return;
       await api(`/groups/${this.id}`, { method: 'DELETE' });
       delete store.groups[this.id];
       this.$router.push('/groups');
@@ -248,7 +255,7 @@ export const GroupForm = {
     <div v-if="error" class="error-box">{{ error }}</div>
     <div class="form-foot">
       <router-link to="/groups" class="btn">Annuler</router-link>
-      <button class="btn primary" :disabled="saving">Enregistrer</button>
+      <button class="btn primary" :disabled="saving || !ready">Enregistrer</button>
     </div>
   </form>`,
   setup() { return { store }; },

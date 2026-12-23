@@ -342,7 +342,14 @@ def sync(target, files: list[Path], keep: int, stop: threading.Event) -> dict:
     local = {p.name: p for p in files if DAILY_RE.fullmatch(p.name)}
     with target:
         remote = target.list()
-        wanted = sorted(set(remote) | set(local), reverse=True)[:keep]      # le nom porte la date
+        # le nom porte la date ; datée du futur (horloge fausse un jour), une copie compte comme la plus ancienne
+        tomorrow = time.strftime("wakemylan-%Y-%m-%d.db", time.localtime(time.time() + 86400))
+        order = lambda n: (n <= tomorrow, n)
+        wanted = sorted(set(remote) | set(local), key=order, reverse=True)[:keep]
+        # copies en trop retirées d'abord : elles libèrent de la place. La plus récente reste jusqu'à la fin
+        latest = max(remote, key=order, default=None)
+        for name in set(remote) - set(wanted) - {latest}:
+            target.delete(name)
         copied = []
         for name in wanted:
             if name not in local:
@@ -356,8 +363,8 @@ def sync(target, files: list[Path], keep: int, stop: threading.Event) -> dict:
                     raise
                 continue                            # sauvegarde locale supprimée entre-temps
             copied.append(name)
-        for name in set(remote) - set(wanted):
-            target.delete(name)
+        if latest and latest not in wanted:
+            target.delete(latest)
         return {"copied": copied, "files": sorted(target.list(), reverse=True)}
 
 

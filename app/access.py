@@ -91,11 +91,22 @@ def visible(scope: Scope, kind: str, data) -> bool:
         return scope.device(data.get("device_id"))
     if kind in ("heartbeat", "wol_exhausted"):
         return scope.monitor(data.get("monitor_id"))
-    if kind in ("monitor", "monitor_state", "monitor_deleted"):
+    if kind in ("monitor", "monitor_state"):              # (monitor_deleted : un simple numéro, comme device_deleted)
         return scope.monitor(data.get("id"))
     if kind == "wol":
         return scope.mac(data.get("mac"))
     return True
+
+
+def redact(scope: Scope, kind: str, data):
+    """Donnée visible par ce périmètre, sans les détails d'une machine qui n'en fait pas partie."""
+    if scope.all or not isinstance(data, dict):
+        return data
+    if kind == "monitor" and data.get("wol_mac") and not scope.mac(data["wol_mac"]):
+        return {**data, "wol_mac": None}                  # MAC d'une autre machine, choisie par un administrateur
+    if kind == "scan":
+        return {**data, "interface": None, "omada_error": None, "omada_clients": None}
+    return data
 
 
 # --- dépendances FastAPI -------------------------------------------------------

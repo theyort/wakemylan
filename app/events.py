@@ -55,31 +55,38 @@ class EventHub:
         if held is not None:
             held.append((kind, data, user_id, roles))
             return
-        from .access import scope_for, visible
+        from .access import redact, scope_for, visible
         for listener in (self.listeners if kind != "logs" else ()):   # en tâche de fond, sans le journal
             t = asyncio.create_task(listener(kind, data))
             self._tasks.add(t)
             t.add_done_callback(self._tasks.discard)
         if not self.clients:
             return
-        msg = json.dumps({"type": kind, "data": data})
         # le jeton d'un moniteur Push permet d'envoyer des battements : jamais transmis à un lecteur
         # (ni un secret écrit dans l'adresse d'une sonde HTTP)
-        msg_viewer = msg
+        for_viewer = data
         if kind == "monitor" and isinstance(data, dict) and (data.get("push_token") or "@" in str(data.get("target"))
                                                              or "?" in str(data.get("target"))):
             from .netutil import mask_url
-            msg_viewer = json.dumps({"type": kind, "data": {**data, "push_token": None,
-                                                            "target": mask_url(data.get("target"))}})
-        targets = []
+            for_viewer = {**data, "push_token": None, "target": mask_url(data.get("target"))}
+        texts: dict[int, str] = {}                  # encodé une seule fois par version de la donnée
+
+        def encoded(value) -> str:
+            if id(value) not in texts:
+                texts[id(value)] = json.dumps({"type": kind, "data": value})
+            return texts[id(value)]
+        targets, kept = [], []
         for ws, uid in list(self.clients.items()):
             if user_id is not None and uid != user_id:
                 continue
             if roles is not None and self.roles.get(ws) not in roles:
                 continue
             try:
-                if visible(await scope_for(uid), kind, data):
-                    targets.append((ws, msg_viewer if self.roles.get(ws) == "viewer" else msg))
+                scope = await scope_for(uid)
+                if visible(scope, kind, data):
+                    value = redact(scope, kind, for_viewer if self.roles.get(ws) == "viewer" else data)
+                    kept.append(value)               # gardée en vie : son id() sert de clé
+                    targets.append((ws, encoded(value)))
             except Exception:
                 log.exception("Périmètre de l'utilisateur %s illisible", uid)
         if not targets:

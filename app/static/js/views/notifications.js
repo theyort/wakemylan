@@ -1,5 +1,5 @@
 import { api, can, ago, toast } from '../store.js';
-import { t } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 import ScheduleEditor, { scheduleLabel } from '../components/schedule-editor.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
@@ -31,7 +31,7 @@ const blank = (type = 'ntfy') => ({
 });
 export default {
   components: { ...UI_COMPONENTS, ScheduleEditor },
-  data: () => ({ list: [], f: null, error: '', busy: false, testing: false, CATEGORIES, LABELS, q: '', filter: 'all' }),
+  data: () => ({ list: [], f: null, opened: 0, error: '', busy: false, testing: false, CATEGORIES, LABELS, q: '', filter: 'all' }),
   created() { this.load(); },
   computed: {
     // canaux regroupés par catégorie de service (catégories vides masquées)
@@ -66,7 +66,7 @@ export default {
     },
     async load() { this.list = await api('/notifiers'); },
     edit(n) {
-      this.error = '';
+      this.error = ''; this.opened++;            // nouvelle grille horaire à chaque ouverture
       if (!n) { this.f = blank(); return; }
       const { secrets_set, ...config } = n.config;
       this.f = { ...n, enabled: !!n.enabled, all_monitors: !!n.all_monitors, on_monitor: !!n.on_monitor,
@@ -94,7 +94,7 @@ export default {
       this.testing = false;
     },
     async remove(n) {
-      if (!confirm(`Supprimer le canal « ${n.name} » ?`)) return;
+      if (!confirm(tn`Supprimer le canal « ${n.name} » ?`)) return;
       await api(`/notifiers/${n.id}`, { method: 'DELETE' });
       if (this.f?.id === n.id) this.f = null;
       this.load();
@@ -125,8 +125,8 @@ export default {
             <div class="info">
               <div class="t">{{ n.name }} <span class="badge" v-text="LABELS[n.type] || n.type"></span>
                 <span v-if="!n.enabled" class="badge">désactivé</span></div>
-              <div class="s">{{ events(n) }} ·
-                {{ n.all_monitors ? 'tous les moniteurs' : (n.monitors.length + ' moniteur(s)') }} ·
+              <div v-if="n.config" class="s">{{ events(n) }} ·
+                {{ n.all_monitors ? 'tous les moniteurs' : ((n.monitors?.length || 0) + ' moniteur(s)') }} ·
                 <span :class="{ 'sched-badge': n.schedule }">🕒 {{ scheduleLabel(n.schedule) }}</span>
                 <template v-if="n.last_sent"> · dernier envoi {{ ago(n.last_sent) }}</template></div>
               <div v-if="n.last_error" class="s" style="color:var(--down)">{{ n.last_error }}</div>
@@ -266,7 +266,7 @@ export default {
 
         <fieldset>
           <legend>Plages horaires d'envoi</legend>
-          <schedule-editor :key="f.id || 'new'" v-model="f.schedule"></schedule-editor>
+          <schedule-editor :key="opened" v-model="f.schedule"></schedule-editor>
         </fieldset>
 
         <div v-if="error" class="error-box">{{ error }}</div>

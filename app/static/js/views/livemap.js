@@ -3,7 +3,7 @@
 // signal), zones par sous-réseau ou par groupe, mini-carte, recherche et panneau de détails.
 // Les positions épinglées à la souris sont enregistrées (colonnes live_x / live_y), à part du schéma.
 import { api, store, can, deviceLabel, ago, groupColor, statusOf, toast } from '../store.js';
-import { tx } from '../i18n.js';
+import { tx, own } from '../i18n.js';
 import { TYPES, ICONS, guessType } from './diagram.js';
 import { loadPrefs, savePrefs } from '../ui.js';
 import { SOURCES, sourceOf, subnetOf } from './devices.js';
@@ -104,7 +104,7 @@ export default {
       if (this.prefs.zones === 'subnet' && keys.length < 2) return [];       // un seul réseau : rien à distinguer
       return keys.map((k, i) => {
         const g = k.startsWith('g') ? store.groups[k.slice(1)] : null;
-        return { key: k, ids: members[k], label: g ? g.name : k, color: g ? groupColor(g) : ZONE_COLORS[i % ZONE_COLORS.length] };
+        return { key: k, ids: members[k], label: own(g ? g.name : k), color: g ? groupColor(g) : ZONE_COLORS[i % ZONE_COLORS.length] };
       });
     },
     zoneShapes() {
@@ -124,7 +124,7 @@ export default {
       const e = this.sel && this.edges.find(x => x.b === this.sel.id && x.kind !== 'implicit');
       if (!e) return null;
       const n = this.nodeById[e.a];
-      return n ? { label: n.d ? deviceLabel(n.d) : n.ghost.name || tx('Borne Omada'), id: n.d?.id } : null;
+      return n ? { label: own(n.d ? deviceLabel(n.d) : n.ghost.name || tx('Borne Omada')), id: n.d?.id } : null;
     },
     selMonitors() { return this.sel?.d ? Object.values(store.monitors).filter(m => m.device_id === this.sel.d.id) : []; },
     downMonitored() {
@@ -590,7 +590,7 @@ export default {
       </div>
 
       <div v-if="sel" class="lm-panel card">
-        <div class="t"><b>{{ sel.d ? deviceLabel(sel.d) : (sel.ghost.name || 'Borne Omada') }}</b>
+        <div class="t"><b>{{ sel.d ? deviceLabel(sel.d) : (sel.ghost.name || $tx('Borne Omada')) }}</b>
           <button class="btn ghost icon sm" @click="selId = null" title="Fermer">✕</button></div>
         <template v-if="sel.d">
           <div><span class="badge" :class="sel.d.online ? 'up' : 'down'">{{ sel.d.online ? 'En ligne' : 'Hors ligne' }}</span>

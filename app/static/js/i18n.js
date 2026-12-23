@@ -116,6 +116,17 @@ export function t(key, params) {
   return s;
 }
 
+// Texte à afficher tel quel (nom choisi par l'utilisateur, phrase déjà traduite) : tx() ne traduit que les
+// chaînes simples et laisse passer cet objet.
+export const own = s => (typeof s === 'string' ? new String(s) : s);
+
+/** Phrase contenant des noms : tn`${m.name} : en pause`. La phrase est traduite, les noms ne le sont pas. */
+export function tn(parts, ...names) {
+  const key = parts.reduce((s, p, i) => s + (i ? `{${i - 1}}` : '') + p, '');
+  const found = lang === 'fr' ? undefined : dict[key.replace(/\s+/g, ' ').trim()];
+  return own((found ?? key).replace(/\{(\d+)\}/g, (_, i) => String(names[i] ?? '')));
+}
+
 // ------------------------------------------------------------------ modèles Vue
 const TRANSLATABLE_ATTRS = new Set(['title', 'placeholder', 'aria-label', 'label']);
 const isText = s => /[A-Za-zÀ-ÿ]{2,}/.test(s);
@@ -132,7 +143,7 @@ function translateTag(tag) {
 
 // valeurs saisies par l'utilisateur (noms, notes…) : jamais traduites
 // (et les champs purement techniques du journal : chemins, clients, modules — inutile de les passer aux motifs)
-const USER_DATA = /(\.(name|title|hostname|username|notes|description|mac|ip|target|device_name|device_ip|monitor_name|device_label)\b|\.http\.(path|client|user|method)\b|\be\.logger\b|deviceLabel\(|shortHost\()/;
+const USER_DATA = /(\.(name|title|hostname|username|notes|description|mac|ip|target|device_name|device_ip|monitor_name|device_label)\b|\.http\.(path|client|user|method)\b|\be\.logger\b|deviceLabel\(|shortHost\(|nodeLabel\(|parentName\(|\bname\()/;
 
 function translateText(chunk, exprs) {
   // chunk : texte où chaque {{ expr }} est remplacé par {n}
@@ -185,4 +196,4 @@ export function localizeComponent(comp) {
 
 // boîtes de dialogue natives traduites
 const nativeConfirm = window.confirm.bind(window);
-window.confirm = msg => nativeConfirm(tx(String(msg)));
+window.confirm = msg => nativeConfirm(String(tx(msg)));

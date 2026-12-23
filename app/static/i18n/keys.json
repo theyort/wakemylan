@@ -55,9 +55,6 @@
  "(à laisser décoché si le pare-feu utilise son certificat auto-signé)": [
   "settings.js"
  ],
- "*/{0} * * * * curl -fsS -m 10 --retry 3 \"{1}\" > /dev/null 2>&1": [
-  "monitors.js"
- ],
  "+ Ajouter": [
   "dashboard.js",
   "devices.js",
@@ -413,7 +410,7 @@
  "Appareil (facultatif)": [
   "notifications.js"
  ],
- "Appareil : adresse MAC invalide ({0})": [
+ "Appareil : adresse MAC invalide": [
   "backup.py"
  ],
  "Appareil connu": [
@@ -440,7 +437,13 @@
  "Appareil {0} : MAC secondaires invalides": [
   "backup.py"
  ],
- "Appareil {0} : adresse MAC secondaire invalide ({1})": [
+ "Appareil {0} : adresse MAC invalide": [
+  "backup.py"
+ ],
+ "Appareil {0} : adresse MAC secondaire invalide": [
+  "backup.py"
+ ],
+ "Appareil {0} invalide : {1}": [
   "backup.py"
  ],
  "Appareils": [
@@ -493,7 +496,7 @@
  "Attribué à aucun utilisateur restreint": [
   "groups.js"
  ],
- "Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.": [
+ "Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille. Un appareil n'est jamais hors ligne avant deux scans manqués.": [
   "settings.js"
  ],
  "Au-delà, il faut se reconnecter.": [
@@ -808,6 +811,9 @@
  "Ce groupe de moniteurs ne fait pas partie de votre périmètre": [
   "api.py"
  ],
+ "Ce moniteur n'a pas encore de lien : il ne peut recevoir aucun battement.": [
+  "monitors.js"
+ ],
  "Ce moniteur vient d'être supprimé.": [
   "monitors.js"
  ],
@@ -816,6 +822,9 @@
  ],
  "Certificat TLS invalide": [
   "checks.py"
+ ],
+ "Ces appareils ne sont pas dans les mêmes groupes de machines : seul un administrateur peut les fusionner": [
+  "api.py"
  ],
  "Ces copies sont sur la même carte SD que la base : pour les protéger d'une panne de la carte, activez leur copie automatique vers un partage réseau ou une clé USB (Paramètres, section Sauvegarde).": [
   "help.js"
@@ -1695,7 +1704,7 @@
   "i18n.js",
   "i18n.py"
  ],
- "Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.": [
+ "Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.": [
   "monitors.js"
  ],
  "Exemple : une plage « chaque nuit de 23:00 à 07:00 » pour un PC que vous éteignez le soir.": [
@@ -1845,7 +1854,13 @@
  "Groupe vide : ajoutez des moniteurs": [
   "monitors.py"
  ],
+ "Groupe « {0} » : adresse MAC invalide": [
+  "backup.py"
+ ],
  "Groupe « {0} » : membres invalides": [
+  "backup.py"
+ ],
+ "Groupe « {0} » invalide : {1}": [
   "backup.py"
  ],
  "Groupes": [
@@ -1860,6 +1875,9 @@
  ],
  "Générer": [
   "settings.js"
+ ],
+ "Générer le lien": [
+  "monitors.js"
  ],
  "Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.": [
   "monitors.js"
@@ -2589,6 +2607,9 @@
  "Maintenance introuvable": [
   "api.py"
  ],
+ "Maintenance terminée : en attente d'un battement": [
+  "monitors.py"
+ ],
  "Maintenance {0}": [
   "components.js"
  ],
@@ -2596,7 +2617,8 @@
   "backup.py"
  ],
  "Maintenances": [
-  "maintenances.js"
+  "maintenances.js",
+  "status.js"
  ],
  "Maintenances et pages de statut": [
   "help.js"
@@ -2726,6 +2748,9 @@
  ],
  "Moniteur introuvable": [
   "api.py"
+ ],
+ "Moniteur « {0} » : adresse MAC invalide": [
+  "backup.py"
  ],
  "Moniteur « {0} » invalide : {1}": [
   "backup.py"
@@ -3238,7 +3263,7 @@
   "logs.js",
   "monitors.js"
  ],
- "Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni alerte ni réveil.": [
+ "Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni alerte ni réveil. Choisir un groupe de moniteurs couvre aussi tous ses membres.": [
   "help.js"
  ],
  "Pendant une maintenance, les moniteurs concernés ne sont pas vérifiés, n'envoient aucune alerte et le watchdog ne réveille pas la machine. Ces périodes ne comptent pas dans la disponibilité.": [
@@ -3674,6 +3699,9 @@
  "Réveil manuel": [
   "wol.js"
  ],
+ "Réveil non envoyé : le serveur n'a aucune interface réseau disponible": [
+  "api.py"
+ ],
  "Réveil rapide": [
   "wol.js"
  ],
@@ -3823,7 +3851,13 @@
   "help.js",
   "settings.js"
  ],
+ "Sauvegarde invalide : elle contient un nombre ou un texte illisible": [
+  "backup.py"
+ ],
  "Sauvegarde invalide : « settings »": [
+  "backup.py"
+ ],
+ "Sauvegarde invalide : « {0} » contient un nom ou une description illisible": [
   "backup.py"
  ],
  "Sauvegarde invalide : « {0} » doit être une liste d'objets": [
@@ -4271,10 +4305,19 @@
  "Toutes les machines sont en ligne": [
   "groups.js"
  ],
+ "Toutes les {0} h (cron : crontab -e)": [
+  "monitors.js"
+ ],
  "Toutes les {0} min (cron : crontab -e)": [
   "monitors.js"
  ],
  "Toutes les {0} min (tâche planifiée, invite de commandes administrateur)": [
+  "monitors.js"
+ ],
+ "Toutes les {0} s (boucle PowerShell à lancer au démarrage de la machine)": [
+  "monitors.js"
+ ],
+ "Toutes les {0} s (boucle à lancer au démarrage de la machine)": [
   "monitors.js"
  ],
  "Traductions indisponibles": [
@@ -4360,6 +4403,9 @@
  ],
  "Un appareil ne peut pas être branché sur lui-même": [
   "api.py"
+ ],
+ "Un groupe coché couvre aussi tous ses membres.": [
+  "maintenances.js"
  ],
  "Un groupe de moniteurs représente un service complet : il est en panne si un membre obligatoire l'est, et partiellement en ligne selon le nombre de membres facultatifs disponibles.": [
   "help.js"
@@ -4655,6 +4701,9 @@
  "WoL hors plage horaire": [
   "extra"
  ],
+ "WoL impossible : aucune interface réseau": [
+  "monitors.py"
+ ],
  "Zones": [
   "livemap.js"
  ],
@@ -4840,9 +4889,6 @@
  ],
  "de la colonne API keys) : reportez ici la clé et le secret du fichier téléchargé.": [
   "settings.js"
- ],
- "de nouveau en ligne": [
-  "store.js"
  ],
  "de {0} à {1}": [
   "maintenance.py"
@@ -5074,13 +5120,11 @@
  "fonctionne": [
   "settings.js"
  ],
- "fonctionne partiellement": [
-  "store.js"
- ],
  "github.com/theyort/wakemylan ↗": [
   "about.js"
  ],
  "groupe": [
+  "maintenances.js",
   "monitors.js"
  ],
  "groupe {0} ({1})": [
@@ -5088,9 +5132,6 @@
  ],
  "heure invalide : {0}": [
   "maintenance.py"
- ],
- "hors ligne": [
-  "store.js"
  ],
  "hors ligne : {0}": [
   "extra"
@@ -5100,6 +5141,9 @@
  ],
  "identifiant du contrôleur introuvable ({0})": [
   "omada.py"
+ ],
+ "ignorés": [
+  "extra"
  ],
  "il n": [
   "status-common.js"
@@ -5555,6 +5599,12 @@
  "watchdog (tentative {0}/{1})": [
   "monitors.py"
  ],
+ "while ($true) { try { Invoke-RestMethod -Uri \"{0}\" } catch {}; Start-Sleep -Seconds {1} }": [
+  "monitors.js"
+ ],
+ "while true; do curl -fsS -m 10 \"{0}\" > /dev/null 2>&1; sleep {1}; done": [
+  "monitors.js"
+ ],
  "{0} % protégés par la MFA": [
   "users.js"
  ],
@@ -5580,16 +5630,20 @@
   "extra"
  ],
  "{0} : de nouveau en ligne": [
-  "extra"
+  "extra",
+  "store.js"
  ],
  "{0} : en pause": [
+  "i18n.js",
   "monitors.js"
  ],
  "{0} : fonctionne partiellement": [
-  "extra"
+  "extra",
+  "store.js"
  ],
  "{0} : hors ligne": [
-  "extra"
+  "extra",
+  "store.js"
  ],
  "{0} : réponse inattendue ({1})": [
   "probes.py"
@@ -5633,6 +5687,9 @@
  ],
  "{0} code(s) de secours restant(s)": [
   "settings.js"
+ ],
+ "{0} curl -fsS -m 10 --retry 3 \"{1}\" > /dev/null 2>&1": [
+  "monitors.js"
  ],
  "{0} depuis le battement précédent (maximum {1})": [
   "components.js"
@@ -5795,9 +5852,6 @@
  "{0} — mot-clé « {1} » introuvable": [
   "checks.py"
  ],
- "{0} — état des services": [
-  "status.js"
- ],
  "{0}/{1} en ligne": [
   "extra"
  ],
@@ -5914,6 +5968,9 @@
  ],
  "écriture impossible": [
   "settings.js"
+ ],
+ "état des services": [
+  "status.js"
  ],
  "état jusqu": [
   "components.js"
@@ -6071,6 +6128,9 @@
  ],
  "⚠ Ces copies contiennent toute la base (comptes, jetons, mots de passe de connexion) : réservez l'accès à cet emplacement.": [
   "settings.js"
+ ],
+ "⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne suffirait pas. Choisissez un délai d'au moins 180 s, ou gardez la boucle ci-dessous toujours active.": [
+  "monitors.js"
  ],
  "⚠ Le Wake-on-LAN réveille une machine éteinte ou en veille. Il ne peut rien contre une machine plantée. Si vous éteignez volontairement cette machine, utilisez la plage horaire ou mettez le moniteur en pause.": [
   "monitors.js"

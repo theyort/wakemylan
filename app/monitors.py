@@ -240,6 +240,7 @@ class MonitorRunner:
         self.unsaved: dict[int, dict] = {}           # état constaté que la base n'a pas pu enregistrer
         self._db_failing: float | None = None        # premier échec d'écriture de la série en cours
         self._db_alerted = False
+        self._writing: set[asyncio.Task] = set()     # résultats en cours d'enregistrement (voir _process)
 
     async def _state(self, m) -> dict:
         """État en mémoire d'un moniteur, reconstitué depuis la base après un redémarrage ou une
@@ -250,7 +251,8 @@ class MonitorRunner:
             return self.state[mid]
         # dernier état établi (en ligne, hors ligne, partiel), donc le dernier annoncé : les alertes comparent
         # à lui, et non au dernier battement, qui peut n'être qu'un essai en cours (en attente)
-        st = {"fails": 0, "wol_attempts": 0, "exhausted": False, "settled": m["status"]}
+        # since : début de la surveillance (démarrage, reprise, changement de type) — voir _push_watch
+        st = {"fails": 0, "wol_attempts": 0, "exhausted": False, "settled": m["status"], "since": time.time()}
         if m["status"] in (PENDING, MAINTENANCE):
             r = await db.one("SELECT status FROM heartbeats WHERE monitor_id=? AND status IN (0, 1, 4) "
                              "ORDER BY ts DESC LIMIT 1", (mid,))
@@ -288,6 +290,8 @@ class MonitorRunner:
             t.cancel()
         await asyncio.gather(*self.tasks.values(), return_exceptions=True)
         self.tasks.clear()
+        if self._writing:                            # état écrit : son alerte doit partir avant l'arrêt
+            await asyncio.wait(set(self._writing), timeout=10)
 
     def reload(self, mid: int, keep_state: bool = False, delay: float = 0.5):
         """(Re)lance la boucle d'un moniteur après création / modification. keep_state : modification qui
@@ -338,6 +342,7 @@ class MonitorRunner:
         if mt:
             # déjà en maintenance : un battement par intervalle, mais un contrôle chaque minute au plus
             # pour reprendre vite la surveillance à la fin (ou à la suppression) de la maintenance
+            (await self._state(m))["since"] = time.time()
             wait = max(10, int(m["interval"])) - (time.time() - (m["last_check"] or 0))
             if m["status"] == MAINTENANCE and wait > 1:
                 await self._sleep(mid, min(60, wait))
@@ -400,7 +405,14 @@ class MonitorRunner:
     async def _process(self, m, ok, latency, msg, received=False):
         # un battement Push (requête HTTP) et la boucle du moniteur peuvent arriver en même temps :
         # traitement un par un, avec l'état le plus récent
-        msg = clip(msg)
+        # à part, et mené au bout même si la boucle du moniteur est annulée (modification, arrêt du service) :
+        # sinon l'état serait enregistré sans que son alerte parte, ni maintenant ni au cycle suivant
+        t = asyncio.create_task(self._process_one(m, ok, latency, clip(msg), received))
+        self._writing.add(t)
+        t.add_done_callback(self._writing.discard)
+        await asyncio.shield(t)
+
+    async def _process_one(self, m, ok, latency, msg, received):
         async with self.locks.setdefault(m["id"], asyncio.Lock()):
             cur = await db.one("SELECT status FROM monitors WHERE id=?", (m["id"],))
             if not cur:
@@ -455,11 +467,20 @@ class MonitorRunner:
 
         hb = {"monitor_id": mid, "ts": now, "status": status, "latency": latency, "msg": msg}
         values = {"status": status, "last_check": now, "last_latency": latency, "last_msg": msg}
+        # Push HTTP : battements reçus plus souvent que le délai demandé. Un seul par délai compte dans le total du
+        # jour, comme un seul échec par délai : sinon une longue panne pèserait bien moins que son temps réel
+        counted = True
+        if received and status == UP:
+            counted = now - st.get("counted", 0) >= int(m["interval"]) * 0.9
+            if counted:
+                st["counted"] = now
         try:
             async with db.transaction():            # mesure, total du jour et état : écrits ensemble
                 await db.insert("heartbeats", {**hb, "received": 1} if received else hb)
-                await record_daily(mid, now, status, latency)
+                await record_daily(mid, now, status, latency, counted)
                 await db.update("monitors", mid, values)
+        except sqlite3.IntegrityError:               # moniteur supprimé pendant sa vérification
+            return
         except sqlite3.Error as e:
             # carte SD pleine ou passée en lecture seule : l'état est gardé en mémoire, l'alerte part quand même
             self.unsaved[mid] = values
@@ -530,12 +551,19 @@ class MonitorRunner:
         secondes, un échec est compté (puis un nouveau à chaque intervalle tant que rien n'arrive)."""
         mid, now, interval = m["id"], time.time(), max(10, int(m["interval"]))
         st = await self._state(m)
+        if m["status"] == MAINTENANCE:               # maintenance finie : dernier état établi, en attendant un battement
+            msg = "Maintenance terminée : en attente d'un battement"
+            await db.update("monitors", mid, {"status": st["settled"], "last_msg": msg})
+            await hub.publish("monitor_state", {"id": mid, "status": st["settled"], "msg": msg})
+            self.poke(m.get("parent_id"))
+            return
         # délai de grâce après le démarrage mesuré avec l'horloge monotone (l'heure du Pi peut faire
         # un bond à la synchronisation NTP qui suit le démarrage)
         if time.monotonic() - self.started_mono < interval:
             await self._sleep(mid, interval - (time.monotonic() - self.started_mono))
             return
-        last = max(m["last_push"] or 0, m["created_at"] or 0)
+        # (repris après une pause, sorti d'une maintenance, converti en Push : un délai complet pour donner signe de vie)
+        last = max(m["last_push"] or 0, m["created_at"] or 0, st.get("since", 0))
         if st["fails"]:
             last = max(last, st.get("last_fail", 0))
         deadline = last + interval
@@ -569,7 +597,7 @@ class MonitorRunner:
         mid, now = m["id"], time.time()
         # l'état établi avant la maintenance reste la référence des alertes à sa fin
         settled = (await self._state(m))["settled"]
-        self.state[mid] = {"fails": 0, "wol_attempts": 0, "exhausted": False, "settled": settled}
+        self.state[mid] = {"fails": 0, "wol_attempts": 0, "exhausted": False, "settled": settled, "since": now}
         msg = clip(f"Maintenance : {mt['title']}")
         hb = {"monitor_id": mid, "ts": now, "status": MAINTENANCE, "latency": None, "msg": msg}
         async with db.transaction():
@@ -628,11 +656,14 @@ class MonitorRunner:
                                 f"{st['wol_attempts']} paquet(s) Wake-on-LAN envoyé(s) à {m['wol_mac']} sans réponse.",
                                 "high", m["id"], notify.link_for(f"/monitors/{m['id']}"))
             return msg + " — tentatives WoL épuisées"
+        n = st["wol_attempts"] + 1
+        r = await wake(m["wol_mac"], f"watchdog (tentative {n}/{m['wol_max_attempts']})", m["id"])
+        if not r["via"] and not r["raw"]:            # serveur sans réseau : rien n'est parti, l'essai n'est pas compté
+            return msg + " — WoL impossible : aucune interface réseau"
         # la tentative précédente n'a pas suffi
-        await self._write("UPDATE wol_log SET result=0 WHERE monitor_id=? AND result IS NULL", (m["id"],))
-        st["wol_attempts"] += 1
+        await self._write("UPDATE wol_log SET result=0 WHERE monitor_id=? AND result IS NULL AND ts < ?", (m["id"], now))
+        st["wol_attempts"] = n
         st["wol_ts"] = now
-        await wake(m["wol_mac"], f"watchdog (tentative {st['wol_attempts']}/{m['wol_max_attempts']})", m["id"])
         notify.dispatch("wol", f"⚡ Réveil de {m['name']}",
                         f"Wake-on-LAN envoyé à {m['wol_mac']} (tentative {st['wol_attempts']}/{m['wol_max_attempts']}).",
                         "normal", m["id"], notify.link_for(f"/monitors/{m['id']}"))
@@ -649,9 +680,14 @@ def clip(msg) -> str:
     return msg if len(msg) <= MAX_MSG else msg[:MAX_MSG - 1] + "…"
 
 
-async def record_daily(mid: int, ts: float, status: int, latency: float | None):
-    """Agrégat journalier (historique 90 jours de la page de statut, au-delà de la rétention des pulsations)."""
+async def record_daily(mid: int, ts: float, status: int, latency: float | None, counted: bool = True):
+    """Agrégat journalier (historique 90 jours de la page de statut, au-delà de la rétention des pulsations).
+    counted=False : seul le temps de réponse est ajouté, pas la disponibilité."""
     day = time.strftime("%Y-%m-%d", time.localtime(ts))
+    if not counted:
+        if latency is None:
+            return
+        status = -1
     up, down, maint = int(status in (UP, PENDING, PARTIAL)), int(status == DOWN), int(status == MAINTENANCE)
     await db.run(
         "INSERT INTO monitor_daily(monitor_id, day, up, down, maint, lat_sum, lat_n) VALUES(?,?,?,?,?,?,?) "

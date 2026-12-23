@@ -184,13 +184,16 @@ async def setup_required() -> bool:
     return (await db.one("SELECT COUNT(*) AS n FROM users"))["n"] == 0
 
 
-async def create_session(user_id: int, mfa_setup: bool = False) -> tuple[str, int]:
-    """mfa_setup : session limitée à la configuration de la MFA imposée (30 min)."""
+async def create_session(user_id: int, mfa_setup: bool = False, pw_hash: str | None = None) -> tuple[str | None, int]:
+    """mfa_setup : session limitée à la configuration de la MFA imposée (30 min). pw_hash : session ouverte
+    seulement si le mot de passe du compte est encore celui-là (None sinon)."""
     token = secrets.token_urlsafe(32)
     max_age = 1800 if mfa_setup else int(db.setting("session_days")) * 86400
-    await db.insert("sessions", {"token": token_hash(token), "user_id": user_id, "expires": time.time() + max_age,
-                                 "mfa_setup": int(mfa_setup)})
-    return token, max_age
+    _, created = await db.execute(
+        "INSERT INTO sessions(token, user_id, expires, mfa_setup) SELECT ?, id, ?, ? FROM users "
+        "WHERE id=? AND (? IS NULL OR pw_hash=?)",
+        (token_hash(token), time.time() + max_age, int(mfa_setup), user_id, pw_hash, pw_hash))
+    return (token if created else None), max_age
 
 
 def mfa_required_for(role: str) -> bool:

@@ -76,7 +76,7 @@ export default {
     <div class="card card-pad">
       <h2>Maintenances et pages de statut</h2>
       <p>Pendant une maintenance (ponctuelle, quotidienne ou hebdomadaire), les moniteurs concernés ne déclenchent ni
-        alerte ni réveil.</p>
+        alerte ni réveil. Choisir un groupe de moniteurs couvre aussi tous ses membres.</p>
       <p>Une page de statut publique montre l'état et la disponibilité des moniteurs choisis, via un lien secret, sans
         compte ni adresse IP affichée.</p>
       <div class="help-links"><router-link to="/maintenances">→ Maintenances</router-link>

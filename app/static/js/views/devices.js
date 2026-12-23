@@ -1,5 +1,5 @@
 import { TYPES, ICONS, guessType } from './diagram.js';
-import { tx, t, dtf } from '../i18n.js';
+import { tx, t, tn, own, dtf } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs } from '../ui.js';
 import { api, store, can, deviceLabel, shortHost, ago, dateTime, ipKey, toast, EVENT_INFO, statusOf, groupColor, pct, ms, MONITOR_LABELS } from '../store.js';
 
@@ -76,18 +76,19 @@ export const DevicesList = {
         if (by === 'subnet') { const s = subnetOf(d.ip); s ? add(s, s, ipKey(d.ip.replace(/\.\d+$/, '.0')), d) : add('~', 'Sans adresse IPv4', Infinity, d); }
         else if (by === 'group') {
           if (!d.groups?.length) add('~', 'Sans groupe', LAST, d);
-          for (const gid of d.groups || []) { const g = store.groups[gid]; if (g) add('g' + gid, g.name, g.name.toLowerCase(), d, { gid, color: groupColor(g) }); }
+          for (const gid of d.groups || []) { const g = store.groups[gid]; if (g) add('g' + gid, own(g.name), g.name.toLowerCase(), d, { gid, color: groupColor(g) }); }
         } else if (by === 'link') {
           const l = this.linkOf[d.id];
           if (!l) add('~', 'Non connecté au contrôleur', LAST, d);
           else {
-            const name = l.up_name || (l.up_id && store.devices[l.up_id] ? deviceLabel(store.devices[l.up_id]) : l.up_key)
+            // borne hors du périmètre du compte : ni nom ni adresse
+            const name = own(l.up_name || (l.up_id && store.devices[l.up_id] ? deviceLabel(store.devices[l.up_id]) : l.up_hidden ? null : l.up_key))
               || (l.wireless ? 'Borne inconnue' : 'Réseau filaire');
             add((l.wireless ? 'w:' : 'f:') + (l.up_key || name), name, (l.wireless ? '0' : '1') + name.toLowerCase(), d, { wireless: l.wireless });
           }
         }
         else if (by === 'type') { const t = this.typeOf(d); add(t, TYPES[t], t === 'other' ? LAST : tx(TYPES[t]).toLowerCase(), d, { type: t }); }
-        else if (by === 'vendor') { const v = d.vendor || ''; add(v || '~', v || 'Fabricant inconnu', v ? v.toLowerCase() : LAST, d); }
+        else if (by === 'vendor') { const v = d.vendor || ''; add(v || '~', v ? own(v) : 'Fabricant inconnu', v ? v.toLowerCase() : LAST, d); }
         else if (by === 'source') { const s = sourceOf(d); add(s || '-', SOURCES[s][0], Object.keys(SOURCES).indexOf(s), d); }
       }
       return Object.values(secs).sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
@@ -177,10 +178,10 @@ export const DevicesList = {
       this.$router.replace({ query });
     },
     async wakeGroup(g = this.currentGroup, n = this.sleeping) {
-      if (!confirm(`Envoyer un Wake-on-LAN aux ${n} machine(s) hors ligne du groupe « ${g.name} » ?`)) return;
+      if (!confirm(tn`Envoyer un Wake-on-LAN aux ${n} machine(s) hors ligne du groupe « ${g.name} » ?`)) return;
       try {
         const r = await api(`/groups/${g.id}/wake`, { method: 'POST' });
-        toast(`${r.sent} paquet(s) magique(s) envoyé(s) au groupe ${g.name}`, 'up');
+        toast(tn`${r.sent} paquet(s) magique(s) envoyé(s) au groupe ${g.name}`, 'up');
       } catch (e) { toast(e.message, 'down'); }
     },
     sort(k) { if (this.sortKey === k) this.sortDir *= -1; else { this.sortKey = k; this.sortDir = 1; } },
@@ -200,7 +201,8 @@ export const DevicesList = {
     async loadPurgePreview() {
       const p = this.purge;
       if (!p || !(p.days >= 1)) return;
-      p.preview = await api(`/devices/random-purge?days=${p.days}`);
+      const days = p.days, preview = await api(`/devices/random-purge?days=${days}`);
+      if (days === p.days) p.preview = preview;      // sinon : réponse d'une durée tapée avant celle-ci
     },
     daysChanged() {
       this.loadPurgePreview();
@@ -244,7 +246,7 @@ export const DevicesList = {
       <h1>Réseau</h1>
       <span class="muted" v-if="scan && scan.interface">{{ scan.interface.name }} · {{ scan.interface.network }}</span>
       <span v-if="scan && scan.omada_error" class="small" style="color:var(--down)" :title="scan.omada_error">⚠ Omada : {{ scan.omada_error }}</span>
-      <span v-else-if="scan && scan.omada_sync" class="muted small" title="Clients lus sur le contrôleur Omada chaque minute">Omada : {{ scan.omada_clients }} client(s) connecté(s)</span>
+      <span v-else-if="scan && scan.omada_sync && scan.omada_clients != null" class="muted small" title="Clients lus sur le contrôleur Omada chaque minute">Omada : {{ scan.omada_clients }} client(s) connecté(s)</span>
       <div class="actions" v-if="can('operator')">
         <button v-if="currentGroup" class="btn" @click="wakeGroup()" :disabled="!sleeping"><i class="i-power"></i> Réveiller le groupe ({{ sleeping }})</button>
         <button v-if="counts.new" class="btn" @click="ackAll">✓ Tout marquer connu</button>

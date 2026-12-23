@@ -261,7 +261,8 @@ async def _send(ntype, cfg, title, message, priority, event, link):
                 payload["message_thread_id"] = int(cfg["thread_id"])
             r = await c.post(TELEGRAM_URL.format(token=cfg["bot_token"]), json=payload)
         elif ntype == "discord":
-            embed = {"title": title[:256], "description": message[:4000], "color": DISCORD_COLORS.get(event, 0x64748B)}
+            embed = {"title": _plain_discord(title)[:256], "description": _plain_discord(message)[:4000],
+                     "color": DISCORD_COLORS.get(event, 0x64748B)}
             if link:
                 embed["url"] = link
             payload = {"embeds": [embed], "allowed_mentions": {"parse": []}}
@@ -289,8 +290,9 @@ async def _send(ntype, cfg, title, message, priority, event, link):
             r = await c.post(cfg["url"], headers=headers, json={
                 "app": "WakeMyLAN", "event": event, "title": title, "message": message, "priority": priority,
                 "link": link, "ts": time.time(),
-                # champ « text » : compris tel quel par Slack, Mattermost, Rocket.Chat…
-                "text": f"{title}\n{message}"})
+                # champ « text » : compris tel quel par Slack, Mattermost, Rocket.Chat… (& < > échappés, sinon
+                # <adresse|mot> y deviendrait un lien)
+                "text": html.escape(f"{title}\n{message}", quote=False)})
         else:
             raise NotifyError("type de canal inconnu")
     if r.status_code >= 300:
@@ -384,22 +386,29 @@ async def _dispatch(event, title, message, priority, monitor_id, link):
 RETRY_DELAYS = (30, 120, 600)          # nouvelles tentatives après une panne réseau (≈ 12 min en tout)
 
 
-# état d'un moniteur pour lequel une alerte reste vraie : 0 hors ligne, 1 en ligne, 4 partiel
-_STILL_TRUE = {"monitor_down": (0, 4), "monitor_up": (1, 4)}
+# état établi qui rend une alerte périmée : 1 en ligne, 0 hors ligne
+_OPPOSITE = {"monitor_down": 1, "monitor_up": 0}
 
 
 async def _outdated(event, monitor_id) -> bool:
-    """Un nouvel essai d'une alerte « hors ligne » ne doit pas arriver après le « rétabli » (et
-    inversement) : l'alerte n'est réessayée que si l'état du moniteur la justifie encore."""
-    if event not in _STILL_TRUE or monitor_id is None:
+    """Un nouvel essai d'une alerte « hors ligne » ne doit pas arriver après le « rétabli » (et inversement).
+    Une maintenance qui commence ou un essai en cours ne la rendent pas fausse : comme l'état établi ne change
+    pas, aucune autre alerte ne partirait ensuite."""
+    if event not in _OPPOSITE or monitor_id is None:
         return False
     try:
-        row = await db.one("SELECT status FROM monitors WHERE id=?", (monitor_id,))
+        row = await db.one("SELECT status, enabled FROM monitors WHERE id=?", (monitor_id,))
         from .monitors import runner                  # import local : monitors importe ce module
-        row = row and runner.unsaved.get(monitor_id, row)
+        settled = runner.state.get(monitor_id, {}).get("settled", row and row["status"])
     except Exception:
         return False
-    return not row or row["status"] not in _STILL_TRUE[event]
+    return not row or not row["enabled"] or settled == _OPPOSITE[event]
+
+
+def _plain_discord(text: str) -> str:
+    """Texte affiché tel quel par Discord : il peut venir du serveur surveillé, dont [un mot](adresse) deviendrait
+    un lien dans une alerte à laquelle on fait confiance."""
+    return re.sub(r"([\\*_~|`\[\]<>])", r"\\\1", text)
 
 
 async def _send_retry(n, title, message, priority, event, link, monitor_id=None):

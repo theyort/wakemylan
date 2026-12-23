@@ -38,6 +38,6 @@ USER 1000:1000
 VOLUME ["/data"]
 EXPOSE 8088
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/auth/state' % os.environ.get('WAKEMYLAN_PORT', '8088'), timeout=4)" || exit 1
+  CMD python -c "import os,urllib.request as u; h=os.environ.get('WAKEMYLAN_HOST') or '0.0.0.0'; h={'0.0.0.0':'127.0.0.1','::':'127.0.0.1'}.get(h,h); u.urlopen('http://%s:%s/api/auth/state' % ('[%s]' % h if ':' in h else h, os.environ.get('WAKEMYLAN_PORT') or '8088'), timeout=4)" || exit 1
 
 CMD ["python", "-m", "app.main"]

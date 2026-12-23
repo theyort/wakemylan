@@ -1,7 +1,7 @@
 import { api, store, can, ROLES, toast, duration, ago } from '../store.js';
 import { LANGS, currentLang, rememberLang } from '../i18n.js';
 import { UI_COMPONENTS, uiPrefs, getTheme, setTheme, downloadBlob } from '../ui.js';
-import { t } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 
 // onglets réservés à l’administrateur ; les autres rôles ne voient que les options d’affichage et leur compte
 const TABS = [
@@ -162,7 +162,7 @@ export default {
       this.importError = ''; this.importResult = null;
       let data;
       try { data = JSON.parse(await file.text()); } catch (e) { this.importError = "Ce fichier n'est pas un JSON valide"; return; }
-      if (!confirm(`Importer « ${file.name} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.`)) return;
+      if (!confirm(tn`Importer « ${file.name} » ? Les éléments existants (même nom / même MAC) seront mis à jour, rien ne sera supprimé.`)) return;
       this.importing = true;
       try {
         const r = await api('/backup/import', { method: 'POST', body: data });
@@ -176,7 +176,10 @@ export default {
     async save() {
       this.error = '';
       try {
-        await api('/settings', { method: 'PUT', body: this.s });
+        // seulement ce qui a changé ici : un réglage modifié entre-temps ailleurs (autre onglet, autre administrateur,
+        // purge des MAC aléatoires de la page Réseau) n'est pas remis à son ancienne valeur
+        const old = JSON.parse(this.saved), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        await api('/settings', { method: 'PUT', body: Object.fromEntries(Object.entries(this.s).filter(([k, v]) => !same(v, old[k]))) });
         await this.load();
         toast('Paramètres enregistrés', 'up');
       } catch (e) { this.error = e.message; }
@@ -311,7 +314,7 @@ export default {
               <span class="hint">Scan ARP actif de tout le sous-réseau.</span></label>
             <label class="field"><span>Hors ligne après (s)</span>
               <input type="number" v-model.number="s.offline_after" min="60" required>
-              <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille.</span></label>
+              <span class="hint">Au moins 2 à 3 intervalles de scan, pour ne pas compter comme hors ligne un téléphone en veille. Un appareil n'est jamais hors ligne avant deux scans manqués.</span></label>
           </div>
           <div class="form" style="margin-top:14px">
             <label class="check"><input type="checkbox" v-model="s.passive_listen"> Écoute passive du trafic ARP (détection instantanée entre deux scans)</label>

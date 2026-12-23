@@ -29,7 +29,7 @@ EXTRA_KEYS = [
     "dégradé", "tentatives WoL épuisées", "WoL hors plage horaire", "{0} ms", "il y a {0} min", "il y a {0} h",
     "il y a {0} j", "en {0}",
     "chaque jour", "chaque {0}", "{0} (MAC aléatoire)", "{0} (fabricant inconnu)",
-    "moniteurs", "{0} / {1} en ligne", "{0}/{1} en ligne",
+    "moniteurs", "ignorés", "{0} / {1} en ligne", "{0}/{1} en ligne",
     "obligatoire", "facultatif", "actif", "active", "inactive", "jamais", "7 j", "30 j", "{0} j {1} h",
     "{0} : hors ligne", "{0} : de nouveau en ligne", "{0} : fonctionne partiellement",
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",

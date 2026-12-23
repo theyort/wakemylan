@@ -10,6 +10,19 @@ set -euo pipefail
 
 DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
+
+# réglage effectif du service : celui du fichier complémentaire (systemctl edit), sinon la valeur par défaut
+setting() {
+  local v
+  v=$(systemctl show -p Environment --value wakemylan 2>/dev/null | xargs -r -n1 printf '%s\n' 2>/dev/null | sed -n "s|^$1=||p" | tail -n 1) || true
+  printf '%s' "${v:-$2}"
+}
+# adresse où l'interface répond depuis cette machine
+local_url() {
+  local host; host=$(setting WAKEMYLAN_HOST 0.0.0.0)
+  case "$host" in 0.0.0.0|::) host=127.0.0.1 ;; *:*) host="[$host]" ;; esac
+  printf 'http://%s:%s' "$host" "$(setting WAKEMYLAN_PORT 8088)"
+}
 run() { echo "  \$ $*"; [ "$DRY" = 1 ] || "$@"; }
 
 OLD="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -71,10 +84,11 @@ fi
 
 echo "5. Vérification"
 if [ "$DRY" = 1 ]; then
-  echo "  \$ curl http://127.0.0.1:8088/api/auth/state"
+  echo "  \$ curl $(local_url)/api/auth/state"
 else
+  URL=$(local_url)
   for _ in $(seq 1 20); do
-    if V=$(curl -fsS http://127.0.0.1:8088/api/auth/state 2>/dev/null); then
+    if V=$(curl -fsS "$URL/api/auth/state" 2>/dev/null); then
       echo "  ✓ WakeMyLAN répond : $V"
       systemctl is-active --quiet wakemylan && echo "  ✓ service wakemylan actif"
       [ -f "$NEW/data/wakemylan.db" ] && echo "  ✓ base renommée : data/wakemylan.db"

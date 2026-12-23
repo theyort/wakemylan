@@ -1,6 +1,6 @@
 import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, stateWords } from '../store.js';
 import { gapLimit } from '../components.js';
-import { t } from '../i18n.js';
+import { t, tn, own } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
 
 // ======================================================================= liste
@@ -79,7 +79,7 @@ export const MonitorsList = {
           while (root.parent_id && store.monitors[root.parent_id]) root = store.monitors[root.parent_id];
           if (!inList.has(m.id) || placed.has(m.id)) continue;
           placed.add(m.id);
-          if (root.type === 'group') add('g' + root.id, root.name, '0' + root.name.toLowerCase(), m, { icon: MONITOR_ICONS.group });
+          if (root.type === 'group') add('g' + root.id, own(root.name), '0' + root.name.toLowerCase(), m, { icon: MONITOR_ICONS.group });
           else add('~', 'Moniteurs indépendants', LAST, m);
         }
       } else {
@@ -88,7 +88,7 @@ export const MonitorsList = {
           else if (by === 'type') add(m.type, MONITOR_LABELS[m.type] || m.type, (MONITOR_LABELS[m.type] || m.type).toLowerCase(), m, { icon: MONITOR_ICONS[m.type] });
           else if (by === 'device') {
             const label = shortHost(m.device_name) || m.device_ip;
-            label ? add('d' + m.device_id, label, label.toLowerCase(), m) : add('~', 'Sans appareil associé', LAST, m);
+            label ? add('d' + m.device_id, own(label), label.toLowerCase(), m) : add('~', 'Sans appareil associé', LAST, m);
           }
         }
       }
@@ -110,7 +110,8 @@ export const MonitorsList = {
   },
   mounted() { refreshMonitors().catch(() => {}); },
   // modifications non enregistrées : confirmation avant d'ouvrir un autre moniteur ou de quitter la page
-  beforeRouteUpdate() { return this.mayLeave(); },
+  // (un simple changement de filtre laisse le formulaire ouvert : rien à confirmer)
+  beforeRouteUpdate(to, from) { return (to.path === from.path && to.query.clone === from.query.clone) || this.mayLeave(); },
   beforeRouteLeave() { return this.mayLeave(); },
   methods: {
     statusOf, pct, ms, can, monitorTarget,
@@ -233,18 +234,26 @@ export const PushHelp = {
   computed: {
     base() { return (store.publicUrl || location.origin).replace(/\/$/, ''); },
     url() { return `${this.base}/api/push/${this.m.push_token}`; },
-    every() { return Math.max(1, Math.floor(this.m.interval / 3 / 60)); },     // 3 battements par délai
+    // 3 battements par délai : un appel en retard ou perdu ne compte pas comme une panne
+    every() { return Math.floor(this.m.interval / 3); },
+    // une tâche planifiée passe au mieux une fois par minute : en dessous, il faut une boucle
+    tooShort() { return this.every < 60; },
     commands() {
-      const u = this.url, n = this.every;
+      const u = this.url, s = this.every, n = Math.floor(s / 60), h = Math.floor(n / 60);
+      const cron = h ? [t('Toutes les {0} h (cron : crontab -e)', h), `0 */${h} * * *`] : [t('Toutes les {0} min (cron : crontab -e)', n), `*/${n} * * * *`];
       return {
         linux: [
           ['Test immédiat', `curl -fsS -m 10 "${u}"`],
-          [`Toutes les ${n} min (cron : crontab -e)`, `*/${n} * * * * curl -fsS -m 10 --retry 3 "${u}" > /dev/null 2>&1`],
+          this.tooShort
+            ? [t('Toutes les {0} s (boucle à lancer au démarrage de la machine)', s), `while true; do curl -fsS -m 10 "${u}" > /dev/null 2>&1; sleep ${s}; done`]
+            : [cron[0], `${cron[1]} curl -fsS -m 10 --retry 3 "${u}" > /dev/null 2>&1`],
           ['Signaler un problème', `curl -fsS -m 10 "${u}?status=down&msg=Disque%20plein"`],
         ],
         windows: [
           ['Test immédiat (PowerShell)', `Invoke-RestMethod -Uri "${u}"`],
-          [`Toutes les ${n} min (tâche planifiée, invite de commandes administrateur)`,
+          this.tooShort
+            ? [t('Toutes les {0} s (boucle PowerShell à lancer au démarrage de la machine)', s), `while ($true) { try { Invoke-RestMethod -Uri "${u}" } catch {}; Start-Sleep -Seconds ${s} }`]
+            : [t('Toutes les {0} min (tâche planifiée, invite de commandes administrateur)', n),
            `schtasks /create /tn "WakeMyLAN" /sc minute /mo ${n} /ru SYSTEM /f /tr "powershell -NoProfile -WindowStyle Hidden -Command Invoke-RestMethod -Uri '${u}'"`],
         ],
         other: [
@@ -265,13 +274,19 @@ export const PushHelp = {
       }
     },
     async regenerate() {
-      if (!confirm("Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.")) return;
+      if (this.m.push_token && !confirm("Générer un nouveau lien ? L'ancien cessera immédiatement de fonctionner : il faudra mettre à jour la machine surveillée.")) return;
       this.$emit('updated', await api(`/monitors/${this.m.id}/push-token`, { method: 'POST' }));
       toast('Nouveau lien généré', 'up');
     },
   },
   template: `
-  <div class="push-help">
+  <div v-if="!m.push_token" class="push-help">
+    <p class="note" style="margin:0 0 10px">Ce moniteur n'a pas encore de lien : il ne peut recevoir aucun battement.</p>
+    <button v-if="can('operator')" type="button" class="btn sm" @click="regenerate">Générer le lien</button>
+  </div>
+  <div v-else class="push-help">
+    <p v-if="tooShort" class="note" style="margin:0 0 10px">⚠ Délai très court : une tâche planifiée passe au mieux une fois par minute et ne
+      suffirait pas. Choisissez un délai d'au moins 180 s, ou gardez la boucle ci-dessous toujours active.</p>
     <p class="muted small" style="margin:0 0 10px">La machine surveillée appelle ce lien régulièrement. Sans appel pendant
       <b>{{ m.interval }} s</b>, elle est considérée hors ligne. Lien secret : ne le partagez pas.</p>
     <div class="chips" style="margin-bottom:10px">
@@ -349,8 +364,10 @@ export const MonitorDetail = {
     id: { immediate: true, handler() { this.states = null; this.history = []; this.load(); } },
     hours() { this.states = null; this.loadHistory(); },
     'm.last_push'(v, old) { if (v && old && this.m.type === 'push') this.loadGaps(); },
-    'm.last_check'(v, old) {
-      if (!old || !v || !this.m) return;
+    // reconnexion : ce qui n'est pas dans la mémoire commune (historique, réveils, « depuis ») est relu aussi
+    'store.syncs'() { this.load(); },
+    'm.last_check'(v) {
+      if (!v || !this.m || !this.full) return;       // (toute première vérification comprise)
       const last = this.m.beats?.at(-1), prev = this.m.beats?.at(-2);
       // changement d’état en direct : la durée affichée repart de cette vérification
       const kind = s => [1, 2, 4].includes(s) ? 1 : s;
@@ -407,7 +424,7 @@ export const MonitorDetail = {
       catch (e) { toast(e.message, 'down'); }
     },
     async remove() {
-      if (!confirm(`Supprimer le moniteur « ${this.m.name} » et son historique ?`)) return;
+      if (!confirm(tn`Supprimer le moniteur « ${this.m.name} » et son historique ?`)) return;
       await api(`/monitors/${this.id}`, { method: 'DELETE' });
       this.$router.push('/monitors');
     },
@@ -473,7 +490,7 @@ export const MonitorDetail = {
       </div>
     </div>
 
-    <div v-if="m.type === 'push' && m.push_token" class="card" style="margin-bottom:16px">
+    <div v-if="m.type === 'push' && (m.push_token || can('operator'))" class="card" style="margin-bottom:16px">
       <div class="card-head"><h2>Lien Push HTTP</h2>
         <span class="muted small" style="margin-left:auto">{{ m.last_push ? 'dernier battement ' + ago(m.last_push) : 'en attente du premier battement' }}</span></div>
       <div class="card-pad"><push-help :m="m" @updated="full = $event"></push-help></div>
@@ -575,6 +592,8 @@ const EMPTY = {
   wol_window_start: '', wol_window_end: '',
 };
 
+const PUSH_INTERVAL = 300;
+
 export const MonitorForm = {
   components: { PushHelp },
   props: ['id', 'embedded'],
@@ -635,6 +654,10 @@ export const MonitorForm = {
     'f.type'(t, old) {
       if (this.loading) return;          // chargement d'un moniteur existant : sa configuration est gardée telle quelle
       if (t === 'group' && !this.id && old) this.f.retries = 0;     // les membres ont déjà leurs propres essais
+      // Push : 5 min par défaut, soit plusieurs appels d'une tâche planifiée à la minute dans chaque délai
+      const usual = EMPTY.interval;
+      if (!this.id && t === 'push' && this.f.interval === usual) this.f.interval = PUSH_INTERVAL;
+      else if (!this.id && old === 'push' && this.f.interval === PUSH_INTERVAL) this.f.interval = usual;
       const def = CONFIG_DEFAULTS[t] || {};
       // le port, la base et la sécurité sont propres à chaque service : on reprend les valeurs par défaut
       const own = old && old !== t ? ['port', 'database', 'query', 'security', 'password_set'] : [];
@@ -708,18 +731,18 @@ export const MonitorForm = {
         this.f.enabled = !!m.enabled;
         if (!wasDirty) this.snap = this.snapshot();
         else { const s = JSON.parse(this.snap); s[0].enabled = this.f.enabled; this.snap = JSON.stringify(s); }
-        toast(m.enabled ? `${m.name} : surveillance reprise` : `${m.name} : en pause`, 'up');
+        toast(m.enabled ? tn`${m.name} : surveillance reprise` : tn`${m.name} : en pause`, 'up');
       } catch (e) { toast(e.message, 'down'); }
     },
     clone() { this.$router.push({ path: '/monitors/new', query: { clone: this.id } }); },
     async remove() {
-      if (!confirm(`Supprimer le moniteur « ${this.f.name} » et son historique ?`)) return;
+      if (!confirm(tn`Supprimer le moniteur « ${this.f.name} » et son historique ?`)) return;
       try {
         await api(`/monitors/${this.id}`, { method: 'DELETE' });
         delete store.monitors[this.id];
         refreshMonitors().catch(() => {});
         this.snap = null;
-        toast(`${this.f.name} supprimé`, 'up');
+        toast(tn`${this.f.name} supprimé`, 'up');
         this.$router.push('/monitors');
       } catch (e) { toast(e.message, 'down'); }
     },
@@ -869,7 +892,7 @@ export const MonitorForm = {
           </template>
         </template>
         <template v-else-if="f.type === 'push'">
-          <push-help v-if="id && pushToken" :m="{ ...f, id: Number(id), push_token: pushToken }" @updated="pushToken = $event.push_token"></push-help>
+          <push-help v-if="id && (pushToken || store.monitors[id]?.type === 'push')" :m="{ ...f, id: Number(id), push_token: pushToken }" @updated="pushToken = $event.push_token"></push-help>
           <p v-else class="note">Après l'enregistrement, la fiche du moniteur affichera le lien secret et les commandes à
             reporter sur la machine (curl pour Linux, PowerShell pour Windows).</p>
         </template>
@@ -1010,7 +1033,7 @@ export const MonitorForm = {
       <div class="form-grid">
         <label class="field"><span>{{ f.type === 'push' ? 'Délai maximal sans battement (s)' : 'Intervalle (s)' }}</span>
           <input type="number" v-model.number="f.interval" min="10" max="86400" required>
-          <span v-if="f.type === 'push'" class="hint">Ex. 180 : hors ligne si la machine n'a pas appelé le lien depuis 3 min.</span></label>
+          <span v-if="f.type === 'push'" class="hint">Ex. 300 : hors ligne si la machine n'a pas appelé le lien depuis 5 min. Au moins 180 avec une tâche planifiée.</span></label>
         <label class="field"><span>Nouveaux essais avant « hors ligne »</span><input type="number" v-model.number="f.retries" min="0" max="20" required></label>
         <label v-if="f.type !== 'push'" class="field"><span>Délai d'attente (s)</span><input type="number" v-model.number="f.timeout" min="0.2" max="120" step="0.1" required></label>
       </div>

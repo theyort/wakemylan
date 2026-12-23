@@ -40,9 +40,9 @@ else
 fi
 
 FS=$(blkid -o value -s TYPE "$DEV"); ID=$(blkid -o value -s UUID "$DEV")
-current=$(findmnt -nro TARGET -S "$DEV" | head -1 || true)
+current=$(findmnt -nvo TARGET -S "$DEV" | head -1 || true)
 if [ -n "$current" ] && [ "$current" != "$WHERE" ]; then
-  echo "La clé est déjà montée sur $current : démontez-la d'abord (sudo umount \"$current\"), puis relancez." >&2; exit 1
+  echo "La clé est déjà montée sur $current : démontez-la d'abord (sudo umount $DEV), puis relancez." >&2; exit 1
 fi
 
 # compte qui fait tourner WakeMyLAN : celui du service, sinon 1000 (image Docker)
@@ -81,7 +81,12 @@ systemctl start mnt-wakemylan.mount
 
 if [ -z "$OPTS" ]; then                                  # format Linux : dossier réservé à WakeMyLAN
   name=$(hostname -s | sed 's/[^A-Za-z0-9_-]/-/g' | cut -c1-40)
-  install -d -m 700 -o "$OWNER_UID" -g "$OWNER_GID" "$WHERE/wakemylan-$name"
+  dir="$WHERE/wakemylan-$name"
+  # un lien posé sur la clé ferait changer le propriétaire et les droits d'un dossier du système
+  if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -d "$dir" ]; }; then
+    echo "Abandon : $dir existe déjà sur la clé et n'est pas un dossier. Supprimez-le, puis relancez." >&2; exit 1
+  fi
+  install -d -m 700 -o "$OWNER_UID" -g "$OWNER_GID" "$dir"
 fi
 
 echo "✓ Clé $DEV ($FS) montée sur $WHERE"

@@ -1,5 +1,5 @@
 import { api, store, ROLES, ago, toast, groupColor } from '../store.js';
-import { t } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 import { UI_COMPONENTS } from '../ui.js';
 
 const ROLE_CLS = { admin: 'info', operator: 'up', viewer: '' };
@@ -37,7 +37,7 @@ export default {
   async created() { await this.load(); },
   methods: {
     async resetMfa(u) {
-      if (!confirm(`Réinitialiser la vérification en deux étapes de « ${u.username} » ? Ses sessions seront fermées ; il pourra se reconnecter avec son seul mot de passe (et devra reconfigurer la MFA si elle est obligatoire).`)) return;
+      if (!confirm(tn`Réinitialiser la vérification en deux étapes de « ${u.username} » ? Ses sessions seront fermées ; il pourra se reconnecter avec son seul mot de passe (et devra reconfigurer la MFA si elle est obligatoire).`)) return;
       try { await api(`/users/${u.id}/mfa/reset`, { method: 'POST' }); toast('MFA réinitialisée', 'up'); await this.load(); }
       catch (e) { toast(e.message, 'down'); }
     },
@@ -74,14 +74,14 @@ export default {
                      all_devices: this.f.all_devices, group_ids: this.f.group_ids };
       try {
         await api(this.isNew ? '/users' : `/users/${this.editing}`, { method: this.isNew ? 'POST' : 'PUT', body });
-        toast(this.isNew ? `Utilisateur ${this.f.username} créé` : 'Utilisateur enregistré', 'up');
+        toast(this.isNew ? tn`Utilisateur ${this.f.username} créé` : 'Utilisateur enregistré', 'up');
         this.editing = null;
         await this.load();
       } catch (e) { this.error = e.message; }
       this.saving = false;
     },
     async remove(u) {
-      if (!confirm(`Supprimer l'utilisateur « ${u.username} » ? Ses sessions ouvertes seront fermées.`)) return;
+      if (!confirm(tn`Supprimer l'utilisateur « ${u.username} » ? Ses sessions ouvertes seront fermées.`)) return;
       try {
         await api(`/users/${u.id}`, { method: 'DELETE' });
         if (this.editing === u.id) this.editing = null;

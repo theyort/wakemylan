@@ -1,4 +1,5 @@
 import { api, store, toast, statusOf } from '../store.js';
+import { t, tn } from '../i18n.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 import { PERIODS, WIDTHS, GRID_COLS, MAX_ROWS, svcBodyHtml, uptimeText } from '../status-common.js';
 
@@ -60,11 +61,13 @@ export default {
     },
     async loadPreview() {
       if (!this.f?.monitors.length) { this.preview = {}; return; }
+      const seq = this.previewSeq = (this.previewSeq || 0) + 1;
       try {
-        this.preview = await api(`/status-pages/preview?period=${this.f.period_days}&ids=${this.f.monitors.map(m => m.id).join(',')}`);
+        const preview = await api(`/status-pages/preview?period=${this.f.period_days}&ids=${this.f.monitors.map(m => m.id).join(',')}`);
+        if (seq === this.previewSeq && this.f) this.preview = preview;       // réponse la plus récente seulement
       } catch (e) { /* aperçu indisponible : la disposition reste modifiable */ }
     },
-    name(id) { return store.monitors[id]?.name || `moniteur #${id}`; },
+    name(id) { return store.monitors[id]?.name || t('moniteur #{0}', id); },
     st(id) { return statusOf(store.monitors[id]); },
     hasLat(id) { return !!this.preview[id]?.has_latency; },
     body(m) {
@@ -128,7 +131,7 @@ export default {
       toast('Nouveau lien généré', 'up'); this.load();
     },
     async remove(p) {
-      if (!confirm(`Supprimer la page « ${p.title} » ?`)) return;
+      if (!confirm(tn`Supprimer la page « ${p.title} » ?`)) return;
       await api(`/status-pages/${p.id}`, { method: 'DELETE' });
       if (this.f?.id === p.id) this.f = null;
       this.load();

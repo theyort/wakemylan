@@ -1,5 +1,5 @@
 import { api, store, can, dateTime, ago, toast } from '../store.js';
-import { t } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -80,7 +80,7 @@ export default {
       this.busy = false;
     },
     async remove(m) {
-      if (!confirm(`Supprimer la maintenance « ${m.title} » ?`)) return;
+      if (!confirm(tn`Supprimer la maintenance « ${m.title} » ?`)) return;
       await api(`/maintenances/${m.id}`, { method: 'DELETE' });
       if (this.f?.id === m.id) this.f = null;
       this.load();
@@ -160,7 +160,9 @@ export default {
           <div class="form">
             <label v-if="unrestricted" class="check"><input type="checkbox" v-model="f.all_monitors"> Tous les moniteurs</label>
             <template v-if="!f.all_monitors">
-              <label v-for="m in monitors" :key="m.id" class="check"><input type="checkbox" :value="m.id" v-model="f.monitors"> {{ m.name }}</label>
+              <p class="hint muted small" style="margin:0">Un groupe coché couvre aussi tous ses membres.</p>
+              <label v-for="m in monitors" :key="m.id" class="check"><input type="checkbox" :value="m.id" v-model="f.monitors"> {{ m.name }}
+                <span v-if="m.type === 'group'" class="badge">groupe</span></label>
               <div v-if="!monitors.length" class="muted small">Aucun moniteur.</div>
             </template>
           </div>

@@ -89,6 +89,7 @@ export default {
     scrollEnd() { const el = this.$refs.box; if (el) el.scrollTop = el.scrollHeight; },
     onScroll() {
       const el = this.$refs.box;
+      if (!el) return;                              // défilement signalé après avoir quitté la page
       this.follow = el.scrollHeight - el.scrollTop - el.clientHeight < 40;   // remonter pour lire = suivi suspendu
     },
     togglePause() {

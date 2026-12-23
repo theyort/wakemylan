@@ -2,7 +2,7 @@
 // Réaffectation : glisser-déposer à la souris, ou bouton ✎ (menus « Branché sur… » et « Permuter avec… »,
 // utilisables au tactile).
 import { api, store, can, deviceLabel, shortHost, ipKey, groupColor, toast } from '../store.js';
-import { tx } from '../i18n.js';
+import { tx, tn, own } from '../i18n.js';
 import NetworkDiagram from './diagram.js';
 import LiveMap from './livemap.js';
 
@@ -174,7 +174,7 @@ export default {
       for (const id of [].concat(idOrIds || [])) for (const x of this.subtree(id)) excluded.add(x);
       return this.devices.filter(d => !excluded.has(d.id))
         .sort((a, b) => this.hubs.has(b.id) - this.hubs.has(a.id) || byIp(a, b))
-        .map(d => ({ id: d.id, label: `${this.hubs.has(d.id) ? '★ ' : ''}${deviceLabel(d)} — ${d.ip || d.mac}` }));
+        .map(d => ({ id: d.id, label: own(`${this.hubs.has(d.id) ? '★ ' : ''}${deviceLabel(d)} — ${d.ip || d.mac}`) }));
     },
     // permutation : tous les autres appareils, nouveaux (non placés) d'abord, puis box / switch / bornes
     swapCandidates(id) {
@@ -182,7 +182,7 @@ export default {
       const rank = d => (!placed(d) ? 0 : this.hubs.has(d.id) ? 1 : 2);
       return this.devices.filter(d => d.id !== id)
         .sort((a, b) => rank(a) - rank(b) || byIp(a, b))
-        .map(d => ({ id: d.id, label: `${placed(d) ? (this.hubs.has(d.id) ? '★ ' : '') : '＋ '}${deviceLabel(d)} — ${d.ip || d.mac}` }));
+        .map(d => ({ id: d.id, label: own(`${placed(d) ? (this.hubs.has(d.id) ? '★ ' : '') : '＋ '}${deviceLabel(d)} — ${d.ip || d.mac}`) }));
     },
     // remplacement d'un équipement : b prend la place de a (branchement, port, position, appareils
     // branchés) et a celle de b ; renvoie true si effectué
@@ -191,13 +191,13 @@ export default {
       if (!da || !db_) return false;
       const old = deviceLabel(da), neu = deviceLabel(db_);
       const n = (this.kids[a] || []).filter(c => c.id !== b).length;
-      if (!confirm(n ? `Permuter ${old} et ${neu} ? ${neu} prend la place de ${old} et récupère ses ${n} appareil(s) branché(s), et inversement.`
-        : `Permuter ${old} et ${neu} ? ${neu} prend la place de ${old}, et inversement.`)) return false;
+      if (!confirm(n ? tn`Permuter ${old} et ${neu} ? ${neu} prend la place de ${old} et récupère ses ${n} appareil(s) branché(s), et inversement.`
+        : tn`Permuter ${old} et ${neu} ? ${neu} prend la place de ${old}, et inversement.`)) return false;
       this.busy[a] = this.busy[b] = true;
       try {
         const rows = await api('/devices/swap', { method: 'POST', body: { a, b } });
         for (const row of rows) store.devices[row.id] = { ...store.devices[row.id], ...row };
-        toast(`${deviceLabel(db_)} a pris la place de ${deviceLabel(da)}`, 'up');
+        toast(tn`${deviceLabel(db_)} a pris la place de ${deviceLabel(da)}`, 'up');
         return true;
       } catch (e) { toast(e.message, 'down'); return false; }
       finally { this.busy[a] = this.busy[b] = false; }
@@ -235,7 +235,7 @@ export default {
         const rows = await api('/devices/topology', { method: 'POST', body: { ids, parent_id: parentId } });
         for (const row of rows) store.devices[row.id] = { ...store.devices[row.id], ...row };
         const p = parentId && store.devices[parentId];
-        toast(p ? `${ids.length} appareils branchés sur ${deviceLabel(p)}` : `${ids.length} appareils détachés`, 'up');
+        toast(p ? tn`${ids.length} appareils branchés sur ${deviceLabel(p)}` : `${ids.length} appareils détachés`, 'up');
         this.clearSel();
       } catch (e) { toast(e.message, 'down'); }
       for (const id of ids) this.busy[id] = false;
@@ -287,9 +287,9 @@ export default {
         const row = await api(`/devices/${id}`, { method: 'PATCH', body: { groups: [...set] } });
         store.devices[id] = { ...store.devices[id], ...row };
         const label = deviceLabel(d);
-        toast(g.id === 'none' ? `${label} retiré de ${name(from)}`
-          : copy || from === 'none' ? `${label} ajouté à ${name(g.id)}`
-          : `${label} déplacé de ${name(from)} vers ${name(g.id)}`, 'up');
+        toast(g.id === 'none' ? tn`${label} retiré de ${name(from)}`
+          : copy || from === 'none' ? tn`${label} ajouté à ${name(g.id)}`
+          : tn`${label} déplacé de ${name(from)} vers ${name(g.id)}`, 'up');
       } catch (e) { toast(e.message, 'down'); }
       delete this.busy[id];
     },
@@ -301,13 +301,13 @@ export default {
         const row = await api(`/devices/${id}`, { method: 'PATCH', body: { parent_id: parentId } });
         store.devices[id] = { ...store.devices[id], ...row };
         const p = parentId && store.devices[parentId];
-        toast(p ? `${deviceLabel(d)} branché sur ${deviceLabel(p)}` : `${deviceLabel(d)} détaché`, 'up');
+        toast(p ? tn`${deviceLabel(d)} branché sur ${deviceLabel(p)}` : tn`${deviceLabel(d)} détaché`, 'up');
       } catch (e) { toast(e.message, 'down'); }
       this.busy[id] = false;
     },
     async placeAllOnGateway() {
       if (!this.gateway) return;
-      if (!confirm(`Brancher les ${this.unplaced.length} appareils non placés sur ${deviceLabel(this.gateway)} ?`)) return;
+      if (!confirm(tn`Brancher les ${this.unplaced.length} appareils non placés sur ${deviceLabel(this.gateway)} ?`)) return;
       await this.placeMany(this.unplaced.map(d => d.id), this.gateway.id);
     },
   },

@@ -1,6 +1,6 @@
 // État global, appels API, WebSocket temps réel et utilitaires d'affichage.
 const { reactive } = Vue;
-import { dtf, t } from './i18n.js';
+import { dtf, t, tn } from './i18n.js';
 
 // ---------------------------------------------------------------- API
 export async function api(path, { method = 'GET', body } = {}) {
@@ -43,6 +43,7 @@ export const store = reactive({
   scan: null,
   wolPulse: null,     // dernier Wake-on-LAN envoyé (animation de la carte vivante)
   toasts: [],
+  syncs: 0,           // nombre de chargements complets (reconnexion…) : la fiche ouverte se relit
   logs: [],           // journal (administrateurs) : lignes reçues en temps réel
 });
 
@@ -52,18 +53,46 @@ const tick = () => { if (!document.hidden) store.now = Date.now() / 1000; };
 setInterval(tick, 20000);
 document.addEventListener('visibilitychange', tick);
 
-export async function loadAll() {
-  const [devs, mons, dash, groups] = await Promise.all([api('/devices'), api('/monitors'), api('/dashboard'), api('/groups')]);
-  store.devices = Object.fromEntries(devs.map(d => [d.id, d]));
-  store.groups = Object.fromEntries(groups.map(g => [g.id, g]));
+// Chargements : une réponse plus ancienne que celle déjà affichée est ignorée, comme celle d'une session terminée ;
+// les événements reçus pendant l'attente sont rejoués dessus (le serveur a pu répondre avant de les connaître).
+let session = 0, loadSeq = 0;
+const shown = { all: 0, monitors: 0 };
+const waiting = new Set();
+
+async function load(request, apply) {
+  const mine = session, seq = ++loadSeq, missed = [];
+  waiting.add(missed);
+  try {
+    const data = await request();
+    if (mine !== session) return;
+    apply(data, seq);
+    for (const ev of missed) handle(ev, true);
+  } finally { waiting.delete(missed); }
+}
+const showMonitors = (mons, seq) => {
+  if (seq < shown.monitors) return;
+  shown.monitors = seq;
   store.monitors = Object.fromEntries(mons.map(m => [m.id, m]));
-  store.events = dash.events;
-  store.scan = dash.scan;
+};
+
+export function loadAll() {
+  return load(() => Promise.all([api('/devices'), api('/monitors'), api('/dashboard'), api('/groups')]), ([devs, mons, dash, groups], seq) => {
+    showMonitors(mons, seq);
+    if (seq < shown.all) return;
+    shown.all = seq;
+    store.devices = Object.fromEntries(devs.map(d => [d.id, d]));
+    store.groups = Object.fromEntries(groups.map(g => [g.id, g]));
+    store.events = dash.events;
+    store.scan = dash.scan;
+    store.syncs++;
+  });
 }
 
 /** Données temps réel propres au compte connecté, effacées à la fin de la session. */
 export function clearPrivate() {
-  // tout ce que voyait le compte précédent (un compte au périmètre restreint peut se connecter ensuite)
+  // tout ce que voyait le compte précédent (un compte au périmètre restreint peut se connecter ensuite),
+  // réponses encore attendues comprises
+  session++; monLoad = null;
   store.logs = []; store.events = []; store.devices = {}; store.monitors = {}; store.groups = {};
   store.scan = null; store.wolPulse = null; store.toasts = [];
 }
@@ -104,9 +133,9 @@ export const groupColor = (g) => g?.color || '#64748b';
 // un seul chargement à la fois (rafale de battements d'un moniteur pas encore connu, par exemple)
 let monLoad = null;
 export function refreshMonitors() {
-  return monLoad ||= api('/monitors')
-    .then(mons => { store.monitors = Object.fromEntries(mons.map(m => [m.id, m])); })
-    .finally(() => { monLoad = null; });
+  if (monLoad) return monLoad;
+  const mine = monLoad = load(() => api('/monitors'), showMonitors).finally(() => { if (monLoad === mine) monLoad = null; });
+  return mine;
 }
 
 const TOAST_MAX = 5, TOAST_MS = 7000;
@@ -154,7 +183,11 @@ export function connectWs() {
     wsTimer = setTimeout(connectWs, Math.min(30000, 3000 * 2 ** Math.min(wsFails - 1, 4)));   // 3 s … 30 s
   };
   ws.onmessage = ev => {
-    try { handle(JSON.parse(ev.data)); } catch (e) { console.error(e); }
+    try {
+      const msg = JSON.parse(ev.data);
+      for (const list of waiting) list.push(msg);
+      handle(msg);
+    } catch (e) { console.error(e); }
   };
   return wsReady;
 }
@@ -167,12 +200,16 @@ export function disconnectWs() {
 
 setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
 
-function handle({ type, data }) {
+// événements rejoués après un chargement : seulement ceux qui changent une donnée affichée, sans notification
+const REPLAYED = new Set(['device', 'device_deleted', 'device_event', 'scan', 'heartbeat', 'monitor', 'monitor_state', 'monitor_deleted']);
+
+function handle({ type, data }, replay = false) {
+  if (replay && !REPLAYED.has(type)) return;
   switch (type) {
     case 'device': {
       const isNew = !store.devices[data.id];
       store.devices[data.id] = { ...(store.devices[data.id] || {}), ...data };
-      if (isNew) toast(`Nouvel appareil : ${deviceLabel(data)}`, 'info', `/devices/${data.id}`,
+      if (isNew && !replay) toast(tn`Nouvel appareil : ${deviceLabel(data)}`, 'info', `/devices/${data.id}`,
         { key: 'new-device', many: n => t('{0} nouveaux appareils', n), link: '/devices?filter=new' });
       break;
     }
@@ -182,6 +219,7 @@ function handle({ type, data }) {
     case 'devices_reload': loadAll().catch(() => {}); break;
     case 'device_event': {
       const d = store.devices[data.device_id];
+      if (replay && store.events.some(e => e.device_id === data.device_id && e.ts === data.ts && e.type === data.type)) break;
       store.events.unshift({ ...data, label: d ? deviceLabel(d) : null });
       store.events.splice(40);
       break;
@@ -194,17 +232,18 @@ function handle({ type, data }) {
       break;
     case 'heartbeat': {
       const m = store.monitors[data.monitor_id];
-      if (!m) { refreshMonitors(); break; }
+      if (!m) { if (!replay) refreshMonitors().catch(() => {}); break; }
+      if (replay && m.beats?.some(b => b.ts === data.ts)) break;           // déjà dans la réponse du serveur
       m.status = data.status; m.last_check = data.ts; m.last_latency = data.latency; m.last_msg = data.msg;
       m.fails = data.fails; m.wol_attempts = data.wol_attempts;
       m.beats = [...(m.beats || []), { ts: data.ts, status: data.status, latency: data.latency, msg: data.msg }].slice(-60);
       // comparé au dernier état établi : un essai en cours (« en attente ») entre les deux ne compte pas
       const before = data.settled ?? data.previous;
-      if (before !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(before)))) {
-        const txt = { 0: 'hors ligne', 1: 'de nouveau en ligne', 4: 'fonctionne partiellement' }[data.status];
+      if (!replay && before !== data.status && (data.status === 0 || data.status === 4 || (data.status === 1 && [0, 4].includes(before)))) {
+        const n = m.name, txt = { 0: tn`${n} : hors ligne`, 1: tn`${n} : de nouveau en ligne`, 4: tn`${n} : fonctionne partiellement` }[data.status];
         const kind = { 0: 'down', 1: 'up', 4: 'partial' }[data.status];
         // rafale de pannes (switch, box) ou de retours : une seule notification par sorte
-        toast(`${m.name} : ${txt}`, kind, `/monitors/${m.id}`, {
+        toast(txt, kind, `/monitors/${m.id}`, {
           key: 'mon-' + kind, link: data.status === 1 ? '/monitors' : '/monitors?filter=' + (data.status === 0 ? 'down' : 'warn'),
           many: n => t({ 0: '{0} moniteurs hors ligne', 1: '{0} moniteurs de nouveau en ligne', 4: '{0} moniteurs dégradés' }[data.status], n) });
       }
@@ -214,7 +253,7 @@ function handle({ type, data }) {
     case 'monitor_state': if (store.monitors[data.id]) Object.assign(store.monitors[data.id], { status: data.status, last_msg: data.msg }); break;
     case 'monitor_deleted': delete store.monitors[data.id]; break;
     case 'wol': store.wolPulse = { mac: data.mac, ts: Date.now() }; toast(`Wake-on-LAN envoyé à ${data.mac} (${data.trigger})`, 'pending'); break;
-    case 'wol_exhausted': toast(`${data.name} : tentatives WoL épuisées, la machine ne se réveille pas`, 'down', `/monitors/${data.monitor_id}`); break;
+    case 'wol_exhausted': toast(tn`${data.name} : tentatives WoL épuisées, la machine ne se réveille pas`, 'down', `/monitors/${data.monitor_id}`); break;
   }
 }
 

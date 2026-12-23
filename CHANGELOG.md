@@ -4,6 +4,36 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.30.3 — 23 décembre 2026
+**Fin des corrections issues de la revue du code** : export et import, droits des comptes, interface, installation.
+- **Export et import de la configuration** :
+  - appareils fusionnés, positions sur la carte et éléments de même nom correctement repris ;
+  - branchements ou groupes en boucle ignorés, et comptés dans le résultat ;
+  - un fichier invalide est refusé en entier, avec un message qui dit quel élément pose problème.
+- **Maintenances** : choisir un groupe de moniteurs couvre aussi tous ses membres.
+- **Push HTTP** :
+  - délai de 5 min par défaut et commandes adaptées au délai choisi : celle proposée pour 60 s causait de fausses pannes ;
+  - après une pause ou une maintenance, un délai complet est accordé avant de compter un échec ;
+  - disponibilité calculée sur le temps, et non sur le nombre de battements.
+- **Wake-on-LAN** : si le serveur n'a pas de réseau, aucun essai n'est compté et l'interface le signale.
+- **Alertes** : une alerte en cours de nouvel essai n'est plus perdue quand une maintenance commence.
+- **Découverte du réseau** : un appareil n'est jamais hors ligne avant deux balayages manqués ; listes Omada de plus de
+  1000 clients lues en entier.
+- **Interface** :
+  - fiche ouverte remise à jour après une coupure de connexion, et dès la première vérification d'un nouveau moniteur ;
+  - les noms que vous choisissez ne sont plus traduits ;
+  - Paramètres : seuls les réglages modifiés sont enregistrés ;
+  - page Notifications de nouveau visible par les opérateurs.
+- **Comptes et droits** :
+  - changer un mot de passe ferme les autres sessions du compte ;
+  - comptes limités à des groupes : plus aucune information sur les machines hors de leur périmètre, et réglages
+    choisis par un administrateur conservés.
+- **Installation** : port, adresse et dossier des données personnalisés pris en compte par `install.sh` ; contrôles
+  supplémentaires dans `cle-usb.sh` ; contrôle de santé Docker avec une adresse d'écoute précise ; liste complète des
+  licences des composants.
+- Trois nouvelles suites de tests (export et import, comptes et droits, installation).
+- Pas de changement de schéma de la base.
+
 ## 0.30.2 — 23 décembre 2026
 **Fiabilité et sécurité** : corrections issues d'une revue complète du code. Mise à jour conseillée à tous.
 - **Alertes** :

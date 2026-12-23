@@ -9,6 +9,9 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Actions figées sur un commit précis (la version est en commentaire) : une étiquette peut être déplacée vers un autre
+# code, un commit non. Pour en changer : git ls-remote https://github.com/<action> 'refs/tags/v*'
+
 # droits minimaux par défaut ; seul le job qui publie l'image peut écrire dans le registre
 permissions:
   contents: read
@@ -26,10 +29,10 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.13"
       - name: Version du code identique à l'étiquette
@@ -46,11 +49,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
         with:
           context: .
           load: true
@@ -75,6 +78,9 @@ jobs:
           docker exec wml python -c "import smbclient; print('client SMB : OK')"
           suid=$(docker exec wml sh -c 'find / -xdev -type f -perm /6000 2>/dev/null | wc -l')
           test "$suid" = 0 || { echo "ERREUR : programmes setuid/setgid présents"; exit 1; }
+          # contrôle de santé de l'image, tel que Docker le lance
+          docker exec wml sh -c "$(docker inspect -f '{{index .Config.Healthcheck.Test 1}}' wakemylan:test)"
+          echo "contrôle de santé : OK"
           sleep 10
           docker logs wml 2>&1 | tail -25
           if docker logs wml 2>&1 | grep -E "Traceback|Permission denied|Operation not permitted|No such file or directory"; then exit 1; fi
@@ -97,18 +103,18 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130  # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051  # v5.10.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/wakemylan
           tags: |
@@ -118,7 +124,7 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
           labels: |
             org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6.19.2
         with:
           context: .
           platforms: linux/amd64,linux/arm64

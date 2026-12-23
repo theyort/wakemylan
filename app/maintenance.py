@@ -6,6 +6,8 @@ Types :
   daily   chaque jour de start_time à end_time (peut passer minuit)
   weekly  les jours de `weekdays` (0 = lundi), de start_time à end_time (le jour est celui du début)
 Une fenêtre récurrente avec start_time == end_time dure toute la journée.
+Une maintenance sur un groupe couvre aussi ses membres : sinon, une machine éteinte pour des travaux
+déclencherait des alertes et serait rallumée par le watchdog.
 """
 import logging
 import time
@@ -19,13 +21,33 @@ KINDS = ("once", "daily", "weekly")
 DAY_NAMES = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
 _cache: list[dict] | None = None
+_parents: dict[int, int] | None = None           # moniteur -> groupe dont il fait partie
 _generation = 0
 
 
 def invalidate():
-    global _cache, _generation
+    """À appeler après toute modification d'une maintenance, d'un moniteur ou d'un groupe de moniteurs."""
+    global _cache, _parents, _generation
     _generation += 1
-    _cache = None
+    _cache = _parents = None
+
+
+async def with_groups(monitor_ids) -> set[int]:
+    """Ces moniteurs et les groupes qui les contiennent, à tous les niveaux."""
+    global _parents
+    parents = _parents
+    if parents is None:
+        gen = _generation
+        parents = {r["id"]: r["parent_id"] for r in await db.all(
+            "SELECT id, parent_id FROM monitors WHERE parent_id IS NOT NULL")}
+        if gen == _generation:
+            _parents = parents
+    out: set[int] = set()
+    for mid in monitor_ids:
+        while mid is not None and mid not in out:
+            out.add(mid)
+            mid = parents.get(mid)
+    return out
 
 
 async def _load() -> list[dict]:
@@ -80,8 +102,10 @@ def window_active(mt: dict, now: datetime) -> bool:
 
 async def current_for(monitor_id: int, now: datetime | None = None) -> dict | None:
     now = now or datetime.now()
-    for mt in await _load():
-        if (mt["all_monitors"] or monitor_id in mt["monitor_ids"]) and is_active(mt, now):
+    maints = await _load()
+    ids = await with_groups([monitor_id]) if any(mt["monitor_ids"] for mt in maints) else {monitor_id}
+    for mt in maints:
+        if (mt["all_monitors"] or ids & mt["monitor_ids"]) and is_active(mt, now):
             return mt
     return None
 
@@ -112,6 +136,8 @@ def next_window(mt: dict, now: datetime | None = None) -> tuple[float, float] | 
         return None
     days = set(range(7)) if mt["kind"] == "daily" else mt["days"]
     s, e = _minutes(mt["start_time"]), _minutes(mt["end_time"])
+    if s == e:                                   # journée entière : de minuit à minuit, comme window_active
+        s = e = 0
     length = (e - s) % 1440 or 1440
     base = now.replace(hour=0, minute=0, second=0, microsecond=0)
     for offset in range(-1, 8):

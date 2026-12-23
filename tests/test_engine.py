@@ -1,6 +1,6 @@
 """Moteur de surveillance, vérifications et lecture d'API : python tests/test_engine.py
 
-Chaque test correspond à un point corrigé dans la 0.30.2. Base temporaire, serveurs locaux (127.0.0.x) :
+Chaque test correspond à un point corrigé dans la 0.30.2 ou la 0.30.3. Base temporaire, serveurs locaux (127.0.0.x) :
 aucune donnée réelle n'est utilisée et rien n'est envoyé sur le réseau."""
 import asyncio
 import gzip
@@ -474,9 +474,226 @@ async def api_tests():
           and await maintenance.current_for(fresh["id"]) is None, (old["id"], fresh["id"]))
 
 
+# ----------------------------------------------------------------------------------------- 0.30.3
+async def maintenance_tests():
+    print("Maintenance d'un groupe")
+    top = await new("Service", type="group", target=None)
+    sub = await new("NAS", type="group", target=None, parent_id=top["id"])
+    disk = await new("Disque", parent_id=sub["id"], wol_enabled=1, wol_mac="00:00:5e:00:53:01", wol_after=1)
+    alone = await new("À part")
+    mt = await db.insert("maintenances", {"title": "Disque à changer", "kind": "daily", "start_time": "00:00", "end_time": "00:00",
+                                          "active": 1, "all_monitors": 0, "created_at": time.time()})
+    await db.run("INSERT INTO maintenance_monitors(maintenance_id, monitor_id) VALUES(?, ?)", (mt, top["id"]))
+    maintenance.invalidate()
+    on = [bool(await maintenance.current_for(m["id"])) for m in (top, sub, disk, alone)]
+    check("elle couvre ses membres, à tous les niveaux, et eux seuls", on == [True, True, True, False], on)
+    checked, real, real_sleep = [], monitors.run_check, runner._sleep
+
+    async def down(m):
+        checked.append(m["name"])
+        return False, None, "éteint"
+
+    async def no_sleep(mid, s):
+        return None
+    monitors.run_check, runner._sleep = down, no_sleep
+    events(), packets.clear()
+    try:
+        await runner._iteration(disk["id"])
+        check("machine éteinte pour les travaux : ni vérification, ni alerte, ni réveil",
+              (await row(disk["id"]))["status"] == monitors.MAINTENANCE and not checked and not events() and not packets, (checked, packets))
+        body = api.MonitorIn(name="NAS", type="group", members=[], parent_id=None)
+        await api.update_monitor(sub["id"], body, access.ALL, {"role": "admin", "username": "a"})
+        runner.remove(sub["id"])
+        check("sorti du groupe : la maintenance ne le couvre plus", await maintenance.current_for(disk["id"]) is None)
+    finally:
+        monitors.run_check, runner._sleep = real, real_sleep
+    await db.run("DELETE FROM maintenances")
+    maintenance.invalidate()
+
+    print("Maintenance d'une journée entière")
+    from datetime import datetime
+    mt = {"id": 1, "kind": "weekly", "days": {0}, "weekdays": "0", "start_time": "08:00", "end_time": "08:00"}
+    monday = datetime(2026, 12, 21, 12, 0)
+    start, end = (datetime.fromtimestamp(x) for x in maintenance.next_window(mt, monday))
+    check("fenêtre annoncée : de minuit à minuit, comme la réelle", (start.day, start.hour, end.day, end.hour) == (21, 0, 22, 0), (start, end))
+    wrong = []
+    for h in range(0, 24 * 9):
+        now = datetime.fromtimestamp(monday.timestamp() + h * 3600)
+        a, b = maintenance.next_window(mt, now)
+        if (a <= now.timestamp() < b) != maintenance.window_active(mt, now):
+            wrong.append(now)
+    check("elles concordent heure par heure sur 9 jours", not wrong, wrong[:3])
+
+
+async def push_tests():
+    print("Push HTTP : délai après une reprise")
+    now = time.time()
+    m = await new("Tâche", type="push", target=None, interval=100, created_at=now - 9e5, last_push=now - 86400)
+    runner.started_mono -= 1e6                       # service démarré depuis longtemps
+    waits, real = [], runner._sleep
+
+    async def note(mid, s):
+        waits.append(round(s))
+    runner._sleep = note
+    events()
+    try:
+        runner.state.pop(m["id"], None)              # comme après une reprise ou un changement de type
+        await runner._push_watch(m)
+        check("un délai complet avant de compter un échec", waits == [100] and not events() and (await row(m["id"]))["status"] == UNKNOWN, waits)
+        runner.state[m["id"]]["since"] -= 101
+        await runner._push_watch(m)
+        check("délai dépassé : échec compté", (await row(m["id"]))["status"] == DOWN and events() == ["monitor_down"])
+
+        print("Push HTTP : fin d'une maintenance")
+        for settled, label in ((UP, "en ligne"), (DOWN, "hors ligne")):
+            runner.state.clear()
+            waits.clear()
+            m = await new("Tâche", type="push", target=None, interval=100, created_at=now - 9e5, last_push=now - 9e4, status=settled)
+            await runner._maintenance_beat(m, {"title": "Travaux"})
+            await runner._push_watch(await row(m["id"]))
+            status = (await row(m["id"]))["status"]
+            await runner._push_watch(await row(m["id"]))
+            check(f"état d'avant ({label}) retrouvé, sans alerte ni échec immédiat", status == settled and waits == [100] and not events(), (status, waits))
+        await runner.push_received(await row(m["id"]), True, None, "ok")
+        check("machine en panne avant la maintenance : son retour est annoncé", events() == ["monitor_up"])
+    finally:
+        runner._sleep = real
+        runner.started_mono += 1e6
+
+
+async def wake_tests():
+    print("Réveil alors que le serveur n'a pas de réseau")
+    m = await new("NAS", wol_enabled=1, wol_mac="00:00:5e:00:53:02", wol_after=1, wol_cooldown=30, wol_max_attempts=2)
+    packets.clear()
+    real, wol.send_wol_udp = wol.send_wol_udp, lambda mac, targets: []
+    for _ in range(5):
+        await runner._process(m, False, None, "Pas de réponse")
+    r = await row(m["id"])
+    logs = await db.all("SELECT * FROM wol_log WHERE monitor_id=?", (m["id"],))
+    check("aucun essai compté, ni noté, ni annoncé", runner.state[m["id"]]["wol_attempts"] == 0 and not logs and events() == ["monitor_down"], logs)
+    check("… et le message le dit", "aucune interface réseau" in r["last_msg"], r["last_msg"])
+    wol.send_wol_udp = real
+    await runner._process(m, False, None, "Pas de réponse")
+    check("réseau revenu : la machine est réveillée", packets == ["00:00:5e:00:53:02"] and runner.state[m["id"]]["wol_attempts"] == 1, packets)
+    events()
+    st = runner.state[m["id"]]
+    st["wol_ts"] = 0
+    await db.run("UPDATE wol_log SET ts=ts-100 WHERE monitor_id=?", (m["id"],))
+    await runner._process(m, False, None, "Pas de réponse")
+    logs = await db.all("SELECT result, trigger FROM wol_log WHERE monitor_id=? ORDER BY ts", (m["id"],))
+    check("deuxième essai : le premier est noté sans effet, pas le nouveau", [r["result"] for r in logs] == [0, None], logs)
+    events()
+
+
+async def alert_loss_tests():
+    print("Alerte en cours de nouvel essai")
+    m = await new("Serveur")
+    await beat(m, False)
+    events()
+    out = []
+    for status, enabled in ((PENDING, 1), (monitors.MAINTENANCE, 1), (DOWN, 1), (PARTIAL, 1)):
+        await db.run("UPDATE monitors SET status=?, enabled=? WHERE id=?", (status, enabled, m["id"]))
+        out.append(await notify._outdated("monitor_down", m["id"]))
+    check("« hors ligne » reste à envoyer pendant un essai ou une maintenance", out == [False] * 4, out)
+    await db.run("UPDATE monitors SET enabled=0 WHERE id=?", (m["id"],))
+    check("… plus si le moniteur est mis en pause", await notify._outdated("monitor_down", m["id"]))
+    await db.run("UPDATE monitors SET enabled=1 WHERE id=?", (m["id"],))
+    await beat(m, True)
+    check("… ni après le rétablissement, qui reste à annoncer",
+          (await notify._outdated("monitor_down", m["id"]), await notify._outdated("monitor_up", m["id"])) == (True, False))
+    events()
+
+    print("Vérification annulée pendant l'enregistrement")
+    real, lost = db.update, 0
+    for n in range(40):
+        m = await new(f"Annulé {n}")
+        await beat(m, True)
+        events()
+
+        async def slow(table, rid, data):
+            await real(table, rid, data)
+            await asyncio.sleep(0.002)
+        db.update = slow
+        t = asyncio.create_task(runner._process(m, False, None, "panne"))
+        await asyncio.sleep(0.0005 * (n % 12))
+        t.cancel()
+        await asyncio.gather(t, return_exceptions=True)
+        if runner._writing:
+            await asyncio.wait(set(runner._writing))
+        db.update = real
+        if (await row(m["id"]))["status"] == DOWN and events() != ["monitor_down"]:
+            lost += 1
+    check("un état enregistré a toujours son alerte (40 annulations)", lost == 0, lost)
+    m = await new("Supprimé")
+    await beat(m, True)
+    real_daily = monitors.record_daily
+
+    async def deleted(mid, *a):
+        await db.run("DELETE FROM monitors WHERE id=?", (mid,))
+        await real_daily(mid, *a)
+    monitors.record_daily = deleted
+    await runner._process(m, False, None, "panne")
+    monitors.record_daily = real_daily
+    check("moniteur supprimé pendant sa vérification : ni alerte, ni fausse panne de la base", not events() and runner._db_failing is None)
+
+
+async def text_tests():
+    print("Texte venu du serveur surveillé dans une alerte")
+    import httpx
+    posted, real = [], httpx.AsyncClient.post
+
+    async def post(self, url, **kw):
+        posted.append(kw["json"])
+        return httpx.Response(204, request=httpx.Request("POST", url))
+    httpx.AsyncClient.post = post
+    try:
+        evil = "[Voir l'incident](https://evil.example/login) <https://evil.example|ici> *a* & b"
+        await notify.send("discord", {"webhook_url": "https://discord.com/api/webhooks/1/x", "username": ""}, "Titre *gras*", evil, "normal", "monitor_down", None)
+        await notify.send("webhook", {"url": "http://127.0.0.1:1/", "header_name": "", "header_value": ""}, "Titre", evil, "normal", "monitor_down", None)
+    finally:
+        httpx.AsyncClient.post = real
+    d = posted[0]["embeds"][0]
+    check("Discord : aucun lien ni mise en forme", "[Voir" not in d["description"].replace("\\[", "") and "\\<https" in d["description"]
+          and d["title"] == "Titre \\*gras\\*", d)
+    check("webhook : champ « text » sans lien, « message » inchangé", "&lt;https://evil.example|ici&gt;" in posted[1]["text"]
+          and "&amp; b" in posted[1]["text"] and posted[1]["message"] == evil, posted[1])
+
+
+async def network_tests():
+    print("Intervalle de scan plus long que le délai hors ligne")
+    await db.save_settings({"scan_interval": 600, "offline_after": 360})
+    now = time.time()
+    did = await db.insert("devices", {"mac": "00:00:5e:00:53:77", "ip": "192.0.2.77", "online": 1, "first_seen": now, "last_seen": now - 605})
+    keep = discovery.engine.__class__.running, discovery.last_scan
+    discovery.engine.__class__.running, discovery.last_scan = property(lambda s: True), now - 5
+    online = []
+    for age in (605, 1300):
+        await db.run("UPDATE devices SET last_seen=? WHERE id=?", (now - age, did))
+        await discovery._mark_offline()
+        online.append((await db.one("SELECT online FROM devices WHERE id=?", (did,)))["online"])
+    discovery.engine.__class__.running, discovery.last_scan = keep
+    check("un appareil n'est hors ligne qu'après deux balayages manqués", online == [1, 0], online)
+    await db.save_settings({"scan_interval": 120, "offline_after": 360})
+
+    print("Liste Omada de plus de 1000 clients")
+    for label, total in (("total absent", None), ("total en texte", "2500"), ("total normal", 2500)):
+        c, pages = OmadaClient(), []
+        c._omadac_id = c._site_id = "x"
+
+        async def call(method, path, body=None):
+            page = body["page"]
+            pages.append(page)
+            n = 1000 if page < 3 else 500 if page == 3 else 0
+            return {"data": [{"mac": i} for i in range(n)], **({} if total is None else {"totalRows": total})}
+        c._call = call
+        rows = await c._pages("v2")
+        check(f"tous lus ({label})", len(rows) == 2500 and pages == [1, 2, 3], (len(rows), pages))
+
+
 async def main():
     await db.connect()
-    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, probe_tests, firewall_tests, api_tests):
+    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, probe_tests, firewall_tests, api_tests,
+                 maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, network_tests):
         try:
             await test()
         except Exception as e:

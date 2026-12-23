@@ -25,6 +25,9 @@ async def wake(mac: str, trigger: str, monitor_id: int | None = None, broadcast:
     sent = send_wol_udp(mac, targets)
     raw = discovery.engine.send_wol_frame(mac)
     ts = time.time()
+    if not sent and not raw:                # serveur sans réseau : rien n'est parti, rien à journaliser
+        log.warning("Réveil de %s impossible (%s) : aucune interface réseau disponible", mac, trigger)
+        return {"monitor_id": monitor_id, "mac": mac, "ts": ts, "trigger": trigger, "id": None, "via": [], "raw": False}
     entry = {"monitor_id": monitor_id, "mac": mac, "ts": ts, "trigger": trigger}
     log.info("WoL envoyé à %s (%s) via %s%s", mac, trigger, ", ".join(sent), " + trame brute" if raw else "")
     try:

@@ -225,8 +225,11 @@ class OmadaClient:
                 res = await self._call("GET", f"{base}?page={page}&pageSize={PAGE_SIZE}")
             batch = res.get("data") or []
             rows += batch
-            total = res.get("totalRows")
-            if not batch or not isinstance(total, int) or len(rows) >= total:
+            try:
+                total = int(res.get("totalRows"))
+            except (TypeError, ValueError):             # total absent ou illisible : tant que les pages sont pleines
+                total = len(rows) + (len(batch) >= PAGE_SIZE)
+            if not batch or len(rows) >= total:
                 break
         return rows
 

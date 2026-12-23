@@ -248,14 +248,14 @@ class Discovery:
     async def _upsert(self, mac, ip, ts, is_self=False, source="arp", extra=None):
         """Appareil vu (scan ARP, écoute passive, contrôleur Omada…). extra : colonnes à enregistrer en plus
         (nom d'hôte et fabricant donnés par Omada, à la création seulement ; heure de la vue Omada)."""
-        dev = await db.one("SELECT id, ip, online, last_seen FROM devices WHERE mac=?", (mac,))
+        dev = await db.one("SELECT id, ip, online, last_seen, vendor FROM devices WHERE mac=?", (mac,))
         if dev is None:
             # MAC secondaire d'un appareil fusionné (bond : l'interface active change de MAC)
             alias = await db.one("SELECT device_id, last_seen FROM device_macs WHERE mac=?", (mac,))
             if alias:
                 if not 0 <= ts - (alias["last_seen"] or 0) < TOUCH_SECONDS:
                     await db.run("UPDATE device_macs SET last_seen=? WHERE mac=?", (ts, mac))
-                dev = await db.one("SELECT id, ip, online, last_seen FROM devices WHERE id=?", (alias["device_id"],))
+                dev = await db.one("SELECT id, ip, online, last_seen, vendor FROM devices WHERE id=?", (alias["device_id"],))
         extra = extra or {}
         # appareil en ligne, revu à la même adresse il y a moins de TOUCH_SECONDS : rien à écrire (l'écoute
         # passive l'entend plusieurs fois par minute ; chaque écriture use la carte SD du Pi). La précision
@@ -283,6 +283,8 @@ class Discovery:
             self._enqueue(did)
             return
         changes = {"last_seen": ts}
+        if not dev["vendor"] and (vendor := oui.lookup(mac) or extra.get("vendor")):
+            changes["vendor"] = vendor                  # appareil importé, ou base des fabricants absente à sa création
         if "omada_seen" in extra:
             changes["omada_seen"] = extra["omada_seen"]
         notify = False
@@ -374,7 +376,8 @@ class Discovery:
             await hub.publish("devices_reload", {})
 
     async def _mark_offline(self):
-        limit = time.time() - int(db.setting("offline_after"))
+        # jamais moins de deux intervalles de scan : entre deux balayages, tout le réseau passerait hors ligne
+        limit = time.time() - max(int(db.setting("offline_after")), 2 * int(db.setting("scan_interval")))
         # moteur ARP arrêté (bascule d'interface, droits…) ou aucun balayage réussi depuis le délai :
         # ne pas voir un appareil ne prouve pas qu'il est parti (sinon tout le parc passerait hors ligne)
         if not self.engine.running or (self.last_scan or 0) < limit:

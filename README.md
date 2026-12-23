@@ -94,7 +94,8 @@ under a **dedicated user (uid/gid 1000), never as root**. The data is stored in 
 must belong to that user.
 
 **Update**: `docker compose pull && docker compose up -d`. To stay on a version, replace `latest` with its
-number in `docker-compose.yml` (`0.27.0`, or `0.27` to receive only its fixes).
+number in `docker-compose.yml` (`0.27.0`, or `0.27` to receive only its fixes). To be able to go back, first copy
+the data folder with WakeMyLAN stopped: `docker compose stop && sudo cp -a data data-before-update`.
 
 > **Updating from 0.14.2 or earlier** (the container then ran as root): before `docker compose up -d`, give
 > the data folder to the container user with `sudo chown -R 1000:1000 data`. Otherwise WakeMyLAN stops at
@@ -141,8 +142,9 @@ cd ~/wakemylan && git fetch --tags && git checkout "$(git tag -l 'v*' --sort=-v:
 ```
 
 Or follow the `main` branch, which is also updated at each release: `cd ~/wakemylan && git checkout main && git pull && bash deploy/install.sh`.
-Before an update, a copy of `data/wakemylan.db` lets you go back: an older version refuses to open a database
-already migrated by a newer one, and says so.
+The script first copies the database to `data/backups/avant-maj-<date>.db` (the last three are kept), so that you can
+go back: an older version refuses to open a database already migrated by a newer one, and says so. To make a copy
+yourself, stop the service first: while it runs, `data/wakemylan.db` alone does not contain the latest changes.
 
 **Service settings** (port, data folder, environment variables): `install.sh` rewrites
 `/etc/systemd/system/wakemylan.service` at each update, so do not edit that file. Put your changes in an
@@ -158,7 +160,14 @@ Environment=WAKEMYLAN_PORT=8090
 Environment=WAKEMYLAN_TRUSTED_PROXIES=127.0.0.1,192.0.2.10
 ```
 
-then `sudo systemctl restart wakemylan`.
+then `sudo systemctl restart wakemylan`. To move the data folder, also allow the service to write to it (it must belong
+to the service account):
+
+```ini
+[Service]
+Environment=WAKEMYLAN_DATA_DIR=/srv/wakemylan
+ReadWritePaths=/srv/wakemylan
+```
 
 <details>
 <summary>Only the root account exists, or <code>sudo</code> is not installed</summary>
@@ -231,7 +240,8 @@ Everything is configured in the interface. Optional environment variables:
 
 If you expose WakeMyLAN to the Internet, put it behind an **HTTPS** reverse proxy, set the **public address**
 (`https://…`) in the settings and require **two-step verification** for administrators and operators (this is
-the default). The session cookie is then marked `Secure`; it is always `HttpOnly` and `SameSite=Strict`.
+the default). The session cookie is then marked `Secure`; it is always `HttpOnly` and `SameSite=Strict`. The proxy must
+forward the `Host` header (or `X-Forwarded-Host`), otherwise every change is refused, and WebSocket connections (`/ws`).
 
 ## Security
 
@@ -245,7 +255,7 @@ Deployment advice and how to report a vulnerability (privately, not in a public 
 - Translations: `tools/i18n/translations.tsv`, then
   `python tools/i18n_extract.py && python tools/i18n_build.py -v`.
 - Tests (isolated instances, no real data): `sh tests/run_all.sh .venv/bin/python` — monitor logic,
-  engine reliability, security, hardening, Omada, OPNsense. They also run on GitHub before every image is published.
+  engine reliability, accounts and scopes, export/import, security, hardening, Omada, OPNsense, installer. They also run on GitHub before every image is published.
 - Version history (in French): [CHANGELOG.md](CHANGELOG.md).
 
 The code comments are in French. Issues are welcome in English or French.

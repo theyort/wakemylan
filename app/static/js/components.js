@@ -106,9 +106,12 @@ function stateSegments(list, from, to, limit) {
 const stateLabel = (status, words) => status == null ? 'Pas de données'
   : (status === 1 && words?.up) || (status === 0 && words?.down) || TL_LABEL[status] || 'Inconnu';
 
+// l'heure de la page n'avance que toutes les 20 s : une vérification plus récente fait foi
+const nowOf = states => Math.max(store.now, states?.last || 0);
+
 /** Périodes calculées par le serveur sur chaque mesure ; la dernière dure jusqu'à maintenant, tant que les mesures se suivent. */
 function livePeriods(states) {
-  const to = store.now, out = Vue.toRaw(states).periods.map(p => ({ ...p })), p = out[out.length - 1];
+  const to = nowOf(states), out = Vue.toRaw(states).periods.map(p => ({ ...p })), p = out[out.length - 1];
   if (!p) return out;
   const silent = to - states.last > 2 * states.limit;
   p.end = Math.max(p.start, silent ? states.last + states.limit : to);
@@ -121,7 +124,7 @@ export const StateTimeline = {
   props: { states: { type: Object, default: null }, beats: { type: Array, default: () => [] }, hours: { type: Number, default: 24 },
            interval: { type: Number, default: 60 }, words: { type: Object, default: () => ({ up: 'En ligne', down: 'Hors ligne' }) } },
   computed: {
-    win() { const to = store.now; return { from: to - this.hours * 3600, to }; },
+    win() { const to = nowOf(this.states); return { from: to - this.hours * 3600, to }; },
     segs() {
       const { from, to } = this.win;
       const list = !this.states || this.states.more ? stateSegments(this.beats, from, to, gapLimit(this.interval, this.hours))
@@ -186,7 +189,7 @@ export const StateLog = {
   computed: {
     rows() {
       if (!this.states) return [];
-      const from = store.now - this.hours * 3600;
+      const from = nowOf(this.states) - this.hours * 3600;
       // (p.cut : état déjà en place au début de la période, son vrai début n’est pas connu ici)
       const out = livePeriods(this.states).filter(p => p.end > from);
       if (out.length) out[out.length - 1].live = true;

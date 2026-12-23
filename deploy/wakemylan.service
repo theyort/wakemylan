@@ -6,7 +6,7 @@ Wants=network-online.target time-sync.target
 [Service]
 Type=simple
 User=@USER@
-Group=@USER@
+Group=@GROUP@
 WorkingDirectory=@DIR@
 Environment=WAKEMYLAN_DATA_DIR=@DIR@/data
 Environment=WAKEMYLAN_PORT=8088
