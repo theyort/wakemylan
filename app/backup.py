@@ -17,6 +17,8 @@ import time
 from pathlib import Path
 
 from . import __version__
+from . import httpauth
+from .checks import SECRET_CONFIG_KEYS
 from .config import DATA_DIR, DB_PATH, DEFAULT_SETTINGS, SECRET_SETTINGS, URL_SETTINGS, normalize_setting
 from .db import db
 from .netutil import MASK, encodable, is_random_mac, mask_url, normalize_mac, oui, valid_http_url
@@ -82,7 +84,7 @@ async def export_config(include_secrets: bool = False) -> dict:
     def monitor_cfg(m):
         cfg = json.loads(m["config"] or "{}")
         if not include_secrets:
-            for k in ("password",):
+            for k in SECRET_CONFIG_KEYS:
                 if k in cfg:
                     cfg[k] = ""
         return cfg
@@ -521,15 +523,16 @@ async def _import(data: dict, checked: dict) -> dict:
             values["target"] = old["target"]
         cfg = dict(mi.config)
         values["device_id"] = device_of(m, mi)
-        if old and not cfg.get("password"):
+        k = httpauth.secret_key(cfg)
+        if old and k and not cfg.get(k):
             # export sans secrets : le mot de passe déjà enregistré est conservé, mais seulement si la sonde
             # vise toujours le même serveur avec le même compte (sinon il partirait vers une autre machine)
             pc = json.loads(old["config"] or "{}")
             same = (old["type"] == mi.type and (old["target"] or None) == (mi.target or None)
                     and old["device_id"] == values["device_id"]
-                    and pc.get("port") == cfg.get("port") and pc.get("username") == cfg.get("username"))
-            if same and pc.get("password"):
-                cfg["password"] = pc["password"]
+                    and httpauth.destination(old["target"], pc) == httpauth.destination(mi.target, cfg))
+            if same and pc.get(k):
+                cfg[k] = pc[k]
         values["config"] = json.dumps(cfg)
         # lien Push HTTP : celui en place, sinon celui du fichier (export avec secrets), sinon un nouveau
         values["push_token"] = None

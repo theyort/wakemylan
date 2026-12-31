@@ -23,9 +23,9 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
 
 - **Découverte du réseau** (façon NetAlertX) : scan ARP actif et écoute passive, fabricant,
   nom d'hôte, MAC aléatoires, plusieurs IP par machine, historique, alerte « nouvel appareil ».
-- **Moniteurs** (façon Uptime Kuma) : ping, présence ARP, port TCP, HTTP(S) (codes, mot-clé, TLS),
-  DNS, Push HTTP (battement envoyé par la machine) ; bases de données MariaDB / MySQL, PostgreSQL,
-  SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT (broker, ou message reçu sur
+- **Moniteurs** (façon Uptime Kuma) : ping, présence ARP, port TCP, HTTP(S) (codes, mot-clé, TLS,
+  authentification de base, Bearer, OAuth2, NTLM ou mTLS), DNS, Push HTTP (battement envoyé par la
+  machine) ; bases de données MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT (broker, ou message reçu sur
   un sujet), NTP ; disponibilité 24 h / 7 j / 30 j, graphiques.
 - **Présence Wi-Fi sans réveiller l'appareil** : la présence des caméras et objets sur batterie est lue sur un
   contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet. Les clients du contrôleur

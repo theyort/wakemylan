@@ -86,6 +86,76 @@ DB_CFG = {"port": 1, "username": "lecture", "password": "SECRET", "database": ""
           "tls": True, "verify_tls": True}
 
 
+def http_auth(admin, op):
+    print("Authentification des sondes HTTP")
+    conf = lambda i: json.loads(sql("SELECT config FROM monitors WHERE id=?", i)[0][0])   # noqa: E731
+    web = {"name": "web", "type": "http", "target": "http://127.0.0.1:1/", "interval": 3600}
+    pi = {"auth": "basic", "username": "pi", "password": "SECRET-WEB"}
+    add = lambda cfg, **kw: admin.post("/monitors", json={**web, **kw, "config": cfg})   # noqa: E731
+    r = add(pi)
+    hid = r.json()["id"]
+    check("base HTTP : enregistrée", r.status_code == 200 and conf(hid)["password"] == "SECRET-WEB", r.text)
+    seen = admin.get(f"/monitors/{hid}").json()["config"]
+    check("mot de passe jamais renvoyé au navigateur", seen["password"] == "" and seen["password_set"] is True
+          and "SECRET-WEB" not in r.text + admin.get("/monitors").text, seen)
+
+    def put(c, target=web["target"], **cfg):
+        r = c.put(f"/monitors/{hid}", json={**web, "target": target, "config": {**pi, "password": "", **cfg}})
+        return r.status_code, conf(hid)["password"]
+    kept = (200, "SECRET-WEB")
+    check("champ laissé vide : mot de passe gardé", put(op) == kept)
+    check("autre page du même serveur : gardé", put(admin, "http://127.0.0.1:1/transmission/web/") == kept and put(admin) == kept)
+    check("autre serveur, autre port ou autre compte : à ressaisir",
+          [put(admin, "http://127.0.0.2:1/")[0], put(admin, "http://127.0.0.1:2/")[0], put(admin, username="root")[0]] == [400] * 3)
+    check("autre méthode : à ressaisir", put(admin, auth="ntlm")[0] == 400 and put(admin, auth="bearer", username="")[0] == 400)
+    check("opérateur : mot-clé modifié sans le mot de passe refusé", put(op, keyword="x")[0] == 400)
+    exp = admin.get("/backup/export").json()
+    check("export sans secrets : mot de passe absent", "SECRET-WEB" not in json.dumps(exp))
+    r = admin.post("/backup/import", json=exp)
+    check("import du même fichier : mot de passe en place gardé", r.status_code == 200 and conf(hid)["password"] == "SECRET-WEB", r.text)
+    for m in exp["monitors"]:
+        if m["name"] == "web":
+            m["config"].update(auth="oauth2", token_url="http://127.0.0.9/jeton")
+    admin.post("/backup/import", json=exp)
+    check("import vers une autre méthode : mot de passe non repris", conf(hid)["auth"] == "oauth2" and not conf(hid)["password"], conf(hid))
+    check("retour à « Aucune » : accepté, secret effacé", put(admin, password="Z")[0] == 200 and put(admin, auth="none") == (200, ""))
+
+    oa = {"auth": "oauth2", "username": "sonde", "password": "SECRET-OA", "token_url": "https://127.0.0.8/jeton"}
+    oid = add(oa).json()["id"]
+    r = admin.put(f"/monitors/{oid}", json={**web, "config": {**oa, "password": "", "token_url": "https://127.0.0.7/jeton"}})
+    check("OAuth2 : autre serveur de jetons, secret à ressaisir", r.status_code == 400, r.text)
+
+    bad = {"sans mot de passe": add({**pi, "password": ""}), "déjà un identifiant dans l'URL": add(pi, target="http://a:b@127.0.0.1/"),
+           "mTLS en http://": add({"auth": "mtls", "tls_cert": CERT, "tls_key": KEY})}
+    tls = dict(target="https://127.0.0.1:1/")
+    bad.update({"mTLS sans clé": add({"auth": "mtls", "tls_cert": CERT}, **tls),
+                "mTLS, clé d'un autre certificat": add({"auth": "mtls", "tls_cert": CERT, "tls_key": certificate()[1]}, **tls)})
+    check("réglages incomplets refusés à l'enregistrement", all(400 <= r.status_code < 500 for r in bad.values()),
+          {k: r.status_code for k, r in bad.items()})
+    r = add({"auth": "mtls", "tls_cert": CERT, "tls_key": KEY}, **tls)
+    got = r.json().get("config", {})
+    check("mTLS : clé privée jamais renvoyée ni exportée", r.status_code == 200 and got["tls_key"] == "" and got["tls_key_set"] is True
+          and "PRIVATE" not in admin.get("/monitors").text + admin.get("/backup/export").text, r.text[:300])
+    r = admin.put(f"/monitors/{r.json()['id']}", json={**web, **tls, "config": {**got, "keyword": "ok"}})
+    check("mTLS : modifié sans recoller la clé", r.status_code == 200 and "PRIVATE" in conf(r.json()["id"])["tls_key"], r.text[:300])
+
+
+def certificate():
+    import datetime
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization as ser
+    from cryptography.hazmat.primitives.asymmetric import ec
+    key, now = ec.generate_private_key(ec.SECP256R1()), datetime.datetime.now(datetime.timezone.utc)
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "client")])
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(1)
+            .not_valid_before(now).not_valid_after(now + datetime.timedelta(days=1)).sign(key, hashes.SHA256()))
+    return (cert.public_bytes(ser.Encoding.PEM).decode(),
+            key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption()).decode())
+
+
+CERT, KEY = certificate()
+
+
 def main_tests():
     print("Premier compte et MFA obligatoire")
     admin = client()
@@ -124,6 +194,7 @@ def main_tests():
     check("opérateur : lire un autre sujet MQTT avec un mot de passe qu'il ignore est refusé",
           [put2(topic="prive/alarme"), put2(check="any"), put2()] == [400, 400, 200])
     check("mot de passe conservé", json.loads(sql("SELECT config FROM monitors WHERE id=?", mid)[0][0])["password"] == "SECRET")
+    http_auth(admin, op)
 
     print("Appareils marqués comme connus")
     for i in (9001, 9002, 9003):

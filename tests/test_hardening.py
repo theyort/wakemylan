@@ -137,7 +137,7 @@ def form_tests():
     src = (ROOT / "app/static/js/views/monitors.js").read_text()
     block = src[src.index("const CONFIG_DEFAULTS = {"):]
     block = block[:block.index("\n};")]
-    form = {name: set(re.findall(r"(\w+):", fields)) for name, fields in re.findall(r"\n  (\w+): \{(.*)\}", block)}
+    form = {name: set(re.findall(r"(\w+):", fields)) for name, fields in re.findall(r"\n  (\w+): \{(.*?)\}", block, re.S)}
     server = {name: set(fields) for name, fields in CONFIG_DEFAULTS.items()}
     check("un champ oublié d'un côté serait perdu à l'enregistrement", form == server,
           {k: form.get(k, set()) ^ server.get(k, set()) for k in form | server if form.get(k) != server.get(k)})

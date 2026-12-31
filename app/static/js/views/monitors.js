@@ -309,7 +309,7 @@ export const MonitorDetail = {
   components: { PushHelp, ...UI_COMPONENTS },
   props: ['id'],
   setup() { return { MONITOR_LABELS, MONITOR_ICONS, store }; },
-  data: () => ({ full: null, hours: 24, history: [], states: null, gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
+  data: () => ({ HTTP_AUTHS, full: null, hours: 24, history: [], states: null, gaps: null, error: '', PERIODS: [[1, '1 h'], [6, '6 h'], [24, '24 h'], [168, '7 j'], [720, '30 j']] }),
   computed: {
     m() { return store.monitors[this.id] ? { ...this.full, ...store.monitors[this.id] } : this.full; },
     st() { return statusOf(this.m); },
@@ -454,6 +454,7 @@ export const MonitorDetail = {
       <router-link v-if="m.device_id" :to="'/devices/' + m.device_id" style="color:var(--accent)">{{ m.device_name || m.device_ip }} ({{ monitorTarget(m) }})</router-link>
       <a v-else-if="m.type === 'http'" :href="m.target" target="_blank" rel="noopener" class="mono" style="color:var(--accent)">{{ m.target }}</a>
       <span v-else :class="{ mono: m.type !== 'group' }">{{ monitorTarget(m).replace(/^OPNsense · /, '') }}</span>
+      <span v-if="m.type === 'http' && m.config?.auth && m.config.auth !== 'none'">{{ HTTP_AUTHS[m.config.auth] }}</span>
       <span v-if="m.parent_id && store.monitors[m.parent_id]">groupe
         <router-link :to="'/monitors/' + m.parent_id" style="color:var(--accent)">{{ store.monitors[m.parent_id].name }}</router-link></span>
       <span v-if="!m.enabled" class="badge">en pause</span></p>
@@ -545,7 +546,9 @@ export const MonitorDetail = {
 
 // ======================================================================= formulaire
 const CONFIG_DEFAULTS = {
-  http: { method: 'GET', expected_status: '200-399', keyword: '', keyword_absent: false, verify_tls: true, follow_redirects: true },
+  http: { method: 'GET', expected_status: '200-399', keyword: '', keyword_absent: false, verify_tls: true, follow_redirects: true,
+    auth: 'none', username: '', password: '', domain: '', token_url: '', token_auth: 'header', scope: '', audience: '',
+    tls_cert: '', tls_key: '', tls_ca: '' },
   tcp: { port: 22 },
   opnsense: { max_age: 5 },
   dns: { server: '', rtype: 'A', expected: '' },
@@ -561,6 +564,8 @@ const CONFIG_DEFAULTS = {
   imap: { port: 143, security: 'none', username: '', password: '', verify_tls: true },
   pop: { port: 110, security: 'none', username: '', password: '', verify_tls: true },
 };
+const HTTP_AUTHS = { none: 'Aucune', basic: 'Authentification de base HTTP', bearer: 'Jeton Bearer', oauth2: 'OAuth2 (client credentials)',
+  ntlm: 'NTLM', mtls: 'mTLS (certificat client)' };
 const SERVICE_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres', 'redis', 'mqtt', 'ntp', 'smtp', 'imap', 'pop'];
 const DB_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres'];
 const MAIL_TYPES = ['smtp', 'imap', 'pop'];
@@ -618,7 +623,7 @@ export const MonitorForm = {
   components: { PushHelp },
   props: ['id', 'embedded'],
   data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false, cloneOf: null, cloneName: '',
-                 notifiers: [], opn: null, opnError: '', equip: null, equipError: '', DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
+                 notifiers: [], opn: null, opnError: '', equip: null, equipError: '', savedAuth: 'none', DNS_TYPES, TYPE_HINTS, HTTP_AUTHS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
     device() { return store.devices[this.f.device_id]; },
@@ -640,6 +645,12 @@ export const MonitorForm = {
     },
     equipKnown() { return this.equip.some(x => x.mac === this.equipMac); },
     usual() { return usualOf(this.f); },
+    // secret déjà enregistré pour cette méthode d’authentification : le champ peut rester vide
+    secretKept() {
+      const c = this.f.config;
+      return c.auth === this.savedAuth && !!(c.auth === 'mtls' ? c.tls_key_set : c.password_set);
+    },
+    secretHint() { return this.secretKept ? '•••••••• (enregistré, laisser vide pour le garder)' : ''; },
     opnAll() {
       const o = this.opn;
       return !o ? [] : [...o.services, ...o.gateways, ...o.peers, ...(o.updates ? [{ ...o.updates, label: t('Mises à jour OPNsense') }] : [])];
@@ -727,6 +738,7 @@ export const MonitorForm = {
         m.members = [];
       }
       this.f.config = { ...(CONFIG_DEFAULTS[m.type] || {}), ...(m.config || {}) };
+      this.savedAuth = this.f.config.auth;
       this.f.enabled = !!m.enabled; this.f.wol_enabled = !!m.wol_enabled; this.f.group_required = m.group_required !== 0;
       this.f.members = (m.members || []).map(x => ({ ...x }));
       this.pushToken = clone ? null : (m.push_token || null);
@@ -996,6 +1008,51 @@ export const MonitorForm = {
               <input type="text" v-model="f.config.keyword" placeholder="texte attendu dans la page"></label>
           </div>
           <label v-if="f.config.keyword" class="check"><input type="checkbox" v-model="f.config.keyword_absent"> Hors ligne si le mot-clé est <b>présent</b> (au lieu d'absent)</label>
+          <div class="form-grid">
+            <label class="field"><span>Authentification</span>
+              <select v-model="f.config.auth"><option v-for="(l, k) in HTTP_AUTHS" :key="k" :value="k">{{ l }}</option></select></label>
+            <template v-if="f.config.auth === 'oauth2'">
+              <label class="field"><span>URL du jeton</span>
+                <input type="text" class="mono" v-model.trim="f.config.token_url" maxlength="500" placeholder="https://sso.lan/oauth2/token" required></label>
+              <label class="field"><span>Identifiant du client (client ID)</span>
+                <input type="text" v-model.trim="f.config.username" maxlength="500" autocomplete="off" required></label>
+              <label class="field"><span>Secret du client</span>
+                <input type="password" v-model="f.config.password" autocomplete="new-password" :placeholder="secretHint" :required="!secretKept"></label>
+              <label class="field"><span>Envoi du secret</span>
+                <select v-model="f.config.token_auth">
+                  <option value="header">En-tête Authorization</option>
+                  <option value="body">Corps de la requête</option>
+                </select></label>
+              <label class="field"><span>Portée (scope, facultatif)</span>
+                <input type="text" class="mono" v-model.trim="f.config.scope" maxlength="500" autocomplete="off"></label>
+              <label class="field"><span>Audience (facultatif)</span>
+                <input type="text" class="mono" v-model.trim="f.config.audience" maxlength="500" autocomplete="off"></label>
+            </template>
+            <label v-else-if="f.config.auth === 'bearer'" class="field"><span>Jeton</span>
+              <input type="password" v-model="f.config.password" autocomplete="new-password" :placeholder="secretHint" :required="!secretKept"></label>
+            <template v-else-if="f.config.auth === 'basic' || f.config.auth === 'ntlm'">
+              <label class="field"><span>Nom d'utilisateur</span>
+                <input type="text" v-model.trim="f.config.username" maxlength="500" autocomplete="off" required></label>
+              <label class="field"><span>Mot de passe</span>
+                <input type="password" v-model="f.config.password" autocomplete="new-password" :placeholder="secretHint" :required="!secretKept"></label>
+              <label v-if="f.config.auth === 'ntlm'" class="field"><span>Domaine (facultatif)</span>
+                <input type="text" v-model.trim="f.config.domain" maxlength="500" autocomplete="off" placeholder="ENTREPRISE"></label>
+            </template>
+          </div>
+          <template v-if="f.config.auth === 'mtls'">
+            <label class="field"><span>Certificat client (PEM)</span>
+              <textarea class="mono" rows="4" v-model="f.config.tls_cert" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" required></textarea></label>
+            <label class="field"><span>Clé privée (PEM, sans phrase secrète)</span>
+              <textarea class="mono" rows="4" v-model="f.config.tls_key" spellcheck="false" autocomplete="off"
+                        :placeholder="secretHint || '-----BEGIN PRIVATE KEY-----'" :required="!secretKept"></textarea></label>
+            <label class="field"><span>Certificat de l'autorité (PEM, facultatif)</span>
+              <textarea class="mono" rows="4" v-model="f.config.tls_ca" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+              <span class="hint">Pour un serveur dont le certificat vient de votre propre autorité.</span></label>
+          </template>
+          <p v-if="f.config.auth !== 'none'" class="note">Certaines pages répondent même sans authentification : ajoutez un mot-clé
+            visible seulement une fois connecté. Le secret est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.
+            <template v-if="/^http:/i.test(f.target || '') && ['basic', 'bearer', 'oauth2'].includes(f.config.auth)"><br>⚠ Avec une adresse
+              en http://, il circule en clair sur le réseau.</template></p>
           <label class="check"><input type="checkbox" v-model="f.config.verify_tls"> Vérifier le certificat TLS
             <span class="muted small">(décochez pour un certificat auto-signé)</span></label>
           <label class="check"><input type="checkbox" v-model="f.config.follow_redirects"> Suivre les redirections</label>

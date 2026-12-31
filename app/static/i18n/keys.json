@@ -213,6 +213,9 @@
  "Absent du Wi-Fi": [
   "omada.py"
  ],
+ "Accept": [
+  "httpauth.py"
+ ],
  "Accept-Encoding": [
   "checks.py"
  ],
@@ -665,17 +668,33 @@
  "Aucune vérification sur la période.": [
   "components.js"
  ],
+ "Audience (facultatif)": [
+  "monitors.js"
+ ],
  "Audit": [
   "logs.js"
  ],
  "Auteur": [
   "about.js"
  ],
+ "Authentification": [
+  "monitors.js"
+ ],
+ "Authentification : une des valeurs est trop longue": [
+  "httpauth.py"
+ ],
+ "Authentification de base HTTP": [
+  "monitors.js"
+ ],
+ "Authentification refusée : {0}": [
+  "httpauth.py"
+ ],
  "Authentification requise": [
   "auth.py",
   "main.py"
  ],
  "Authorization": [
+  "httpauth.py",
   "notifications.js"
  ],
  "Automatique (route par défaut)": [
@@ -738,10 +757,14 @@
  "Bases de données": [
   "monitors.js"
  ],
+ "Basic": [
+  "httpauth.py"
+ ],
  "Battement reçu": [
   "api.py"
  ],
  "Bearer {0}": [
+  "httpauth.py",
   "notify.py"
  ],
  "Bearer …": [
@@ -819,6 +842,9 @@
  "Canaux": [
   "notifications.js"
  ],
+ "Caractères invalides dans l'authentification": [
+  "httpauth.py"
+ ],
  "Caractères invalides dans la configuration": [
   "checks.py",
   "notify.py"
@@ -856,11 +882,29 @@
  "Ce service est le programme qui teste la passerelle : il reste en marche même si elle est hors ligne. Choisissez plutôt la passerelle dans « Passerelles ».": [
   "store.js"
  ],
+ "Certaines pages répondent même sans authentification : ajoutez un mot-clé visible seulement une fois connecté. Le secret est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.": [
+  "monitors.js"
+ ],
  "Certains jours": [
   "maintenances.js"
  ],
  "Certificat TLS invalide": [
   "checks.py"
+ ],
+ "Certificat client (PEM)": [
+  "monitors.js"
+ ],
+ "Certificat client ou clé privée illisible": [
+  "httpauth.py"
+ ],
+ "Certificat client refusé par le serveur": [
+  "checks.py"
+ ],
+ "Certificat de l'autorité (PEM, facultatif)": [
+  "monitors.js"
+ ],
+ "Certificat de l'autorité illisible": [
+  "httpauth.py"
  ],
  "Ces appareils ne sont pas dans les mêmes groupes de machines : seul un administrateur peut les fusionner": [
   "api.py"
@@ -1037,6 +1081,9 @@
  "Clé détectée, mais pas encore montée :": [
   "settings.js"
  ],
+ "Clé privée (PEM, sans phrase secrète)": [
+  "monitors.js"
+ ],
  "Clé utilisateur": [
   "notifications.js"
  ],
@@ -1079,6 +1126,18 @@
  "Codes copiés": [
   "mfa.js"
  ],
+ "Collez la clé privée au format PEM (-----BEGIN PRIVATE KEY-----)": [
+  "httpauth.py"
+ ],
+ "Collez la clé privée du certificat client": [
+  "api.py"
+ ],
+ "Collez le certificat client au format PEM (-----BEGIN CERTIFICATE-----)": [
+  "httpauth.py"
+ ],
+ "Collez le certificat de l'autorité au format PEM (-----BEGIN CERTIFICATE-----)": [
+  "httpauth.py"
+ ],
  "Commencer": [
   "mfa.js"
  ],
@@ -1110,6 +1169,7 @@
   "settings.js"
  ],
  "Configuration invalide : {0}": [
+  "checks.py",
   "monitors.py"
  ],
  "Configurer les notifications →": [
@@ -1160,9 +1220,15 @@
  "Connexion MQTT impossible : {0}": [
   "api.py"
  ],
+ "Connexion TLS refusée par le serveur (certificat client demandé ?)": [
+  "checks.py"
+ ],
  "Connexion chiffrée (TLS)": [
   "monitors.js",
   "settings.js"
+ ],
+ "Connexion coupée par le serveur : certificat client sans doute refusé": [
+  "checks.py"
  ],
  "Connexion impossible : {0}": [
   "checks.py"
@@ -1257,6 +1323,9 @@
   "settings.js"
  ],
  "Copié": [
+  "monitors.js"
+ ],
+ "Corps de la requête": [
   "monitors.js"
  ],
  "Couleur": [
@@ -1440,6 +1509,9 @@
  "Documentation ↗": [
   "help.js"
  ],
+ "Domaine (facultatif)": [
+  "monitors.js"
+ ],
  "Donnez un nom aux appareils importants et marquez-les comme connus, ou en favoris.": [
   "help.js"
  ],
@@ -1589,6 +1661,12 @@
  "Détacher {0} ? Vue de nouveau sur le réseau, elle redeviendra un appareil à part.": [
   "devices.js"
  ],
+ "ENCRYPTED": [
+  "httpauth.py"
+ ],
+ "ENTREPRISE": [
+  "monitors.js"
+ ],
  "ERROR": [
   "logs.js",
   "logs.py"
@@ -1674,6 +1752,9 @@
   "monitors.js",
   "store.js"
  ],
+ "En-tête Authorization": [
+  "monitors.js"
+ ],
  "En-tête HTTP (facultatif)": [
   "notifications.js"
  ],
@@ -1699,6 +1780,12 @@
  ],
  "Envoi Syslog impossible : {0}": [
   "api.py"
+ ],
+ "Envoi du secret": [
+  "monitors.js"
+ ],
+ "Envoi du secret OAuth2 inconnu": [
+  "httpauth.py"
  ],
  "Envoi par le service gratuit CallMeBot, uniquement vers votre propre numéro : suivez les instructions « WhatsApp » sur callmebot.com pour obtenir votre clé API.": [
   "notifications.js"
@@ -1996,6 +2083,7 @@
   "notify.py"
  ],
  "HTTP": [
+  "httpauth.py",
   "logs.js"
  ],
  "HTTP {0}": [
@@ -2150,6 +2238,9 @@
  "Identifiant de la discussion": [
   "notifications.js"
  ],
+ "Identifiant du client (client ID)": [
+  "monitors.js"
+ ],
  "Identifiant du service": [
   "monitors.js"
  ],
@@ -2208,6 +2299,9 @@
   "status.js",
   "store.js"
  ],
+ "Indiquez l'identifiant du client OAuth2": [
+  "httpauth.py"
+ ],
  "Indiquez la clé API reçue de CallMeBot": [
   "notify.py"
  ],
@@ -2217,8 +2311,14 @@
  "Indiquez le jeton de l'application Gotify": [
   "notify.py"
  ],
+ "Indiquez le mot de passe, le jeton ou le secret": [
+  "api.py"
+ ],
  "Indiquez le mot-clé attendu dans le message MQTT": [
   "checks.py"
+ ],
+ "Indiquez le nom d'utilisateur": [
+  "httpauth.py"
  ],
  "Indiquez le nom de l'en-tête HTTP (ex. Authorization)": [
   "notify.py"
@@ -2294,6 +2394,18 @@
  "JSON (SIEM, Graylog, Loki…)": [
   "settings.js"
  ],
+ "Jeton": [
+  "monitors.js"
+ ],
+ "Jeton Bearer": [
+  "monitors.js"
+ ],
+ "Jeton OAuth2 non obtenu : réponse inattendue ({0})": [
+  "httpauth.py"
+ ],
+ "Jeton OAuth2 non obtenu : {0} ({1})": [
+  "httpauth.py"
+ ],
  "Jeton d'accès (facultatif)": [
   "notifications.js"
  ],
@@ -2305,6 +2417,12 @@
  ],
  "Jeton du bot Telegram invalide (fourni par @BotFather, ex. 123456:ABC…)": [
   "notify.py"
+ ],
+ "Jeton invalide : lettres sans accent, chiffres et signes, sans espace": [
+  "httpauth.py"
+ ],
+ "Jeton refusé : {0}": [
+  "httpauth.py"
  ],
  "Jeu": [
   "maintenances.js",
@@ -2343,9 +2461,18 @@
  "L'URL InfluxDB doit commencer par http:// ou https://": [
   "api.py"
  ],
+ "L'URL contient déjà un identifiant : retirez-le, ou choisissez « Aucune » comme authentification": [
+  "api.py"
+ ],
  "L'URL doit commencer par http:// ou https://": [
   "api.py",
   "influx.py"
+ ],
+ "L'URL du jeton OAuth2 doit commencer par http:// ou https://": [
+  "httpauth.py"
+ ],
+ "L'URL du jeton OAuth2 ne doit contenir ni mot de passe ni jeton": [
+  "httpauth.py"
  ],
  "L'administrateur l'impose pour votre rôle : configurez-la pour continuer.": [
   "mfa.js"
@@ -2422,6 +2549,12 @@
  "La cible de la sonde a changé : ressaisissez le mot de passe": [
   "api.py"
  ],
+ "La clé privée est protégée par une phrase secrète : enregistrez-la sans (openssl pkey -in cle.pem)": [
+  "httpauth.py"
+ ],
+ "La clé privée ne correspond pas au certificat client": [
+  "httpauth.py"
+ ],
  "La clé utilisateur et le jeton d'application Pushover font 30 caractères": [
   "notify.py"
  ],
@@ -2495,6 +2628,9 @@
  "Le canal « {0} » fonctionne.": [
   "api.py"
  ],
+ "Le certificat ne doit pas contenir la clé privée : collez-la dans son propre champ": [
+  "httpauth.py"
+ ],
  "Le changer déconnecte l'utilisateur.": [
   "users.js"
  ],
@@ -2515,6 +2651,9 @@
  ],
  "Le mot de passe doit faire au moins 8 caractères": [
   "api.py"
+ ],
+ "Le nom d'utilisateur ne peut pas contenir « : »": [
+  "httpauth.py"
  ],
  "Le nom du groupe est obligatoire": [
   "api.py"
@@ -2556,6 +2695,12 @@
   "probes.py"
  ],
  "Le serveur de partage a changé : saisissez de nouveau son mot de passe": [
+  "api.py"
+ ],
+ "Le serveur n'accepte pas cette authentification : il demande {0} ({1})": [
+  "httpauth.py"
+ ],
+ "Le serveur ou l'authentification a changé : ressaisissez le mot de passe, le jeton ou la clé": [
   "api.py"
  ],
  "Le serveur répond mais refuse cette machine : {0}": [
@@ -2711,6 +2856,9 @@
  ],
  "MFA réinitialisée": [
   "users.js"
+ ],
+ "MISMATCH": [
+  "httpauth.py"
  ],
  "MIT": [
   "about.js"
@@ -2987,6 +3135,9 @@
  "Mot de passe modifié": [
   "settings.js"
  ],
+ "Mot de passe, jeton ou clé à ressaisir dans le moniteur": [
+  "checks.py"
+ ],
  "Mot-clé (facultatif)": [
   "monitors.js"
  ],
@@ -3004,6 +3155,9 @@
  ],
  "Méthode HTTP non prise en charge": [
   "checks.py"
+ ],
+ "Méthode d'authentification inconnue": [
+  "httpauth.py"
  ],
  "Même machine ?": [
   "devices.js"
@@ -3023,6 +3177,16 @@
  "NS": [
   "checks.py",
   "monitors.js"
+ ],
+ "NTLM": [
+  "httpauth.py",
+  "monitors.js"
+ ],
+ "NTLM : réponse du serveur illisible": [
+  "httpauth.py"
+ ],
+ "NTLM impossible : {0}": [
+  "httpauth.py"
  ],
  "NTP": [
   "monitors.py",
@@ -3044,6 +3208,9 @@
  ],
  "Ne répond plus au contrôleur": [
   "omada.py"
+ ],
+ "Negotiate": [
+  "httpauth.py"
  ],
  "Nhấn để kiểm tra cập nhật.": [
   "opnsense.py"
@@ -3068,6 +3235,12 @@
  ],
  "Nom d'hôte": [
   "devices.js"
+ ],
+ "Nom d'utilisateur": [
+  "monitors.js"
+ ],
+ "Nom d'utilisateur ou mot de passe refusé : {0}": [
+  "httpauth.py"
  ],
  "Nom d'utilisateur ou mot de passe refusé par le serveur de partage": [
   "offsite.py"
@@ -3192,6 +3365,9 @@
  "Numéros ou groupes, séparés par des virgules.": [
   "notifications.js"
  ],
+ "OAuth2 (client credentials)": [
+  "monitors.js"
+ ],
  "OPNsense": [
   "mqtt.py",
   "settings.js",
@@ -3311,6 +3487,7 @@
   "devices.js",
   "diagram.js",
   "groups.js",
+  "httpauth.py",
   "livemap.js",
   "main.py",
   "maintenances.js",
@@ -3326,6 +3503,12 @@
  ],
  "PRESS": [
   "mqtt.py"
+ ],
+ "PRIVATE KEY": [
+  "httpauth.py"
+ ],
+ "PRIVATE KEY-----": [
+  "httpauth.py"
  ],
  "PTR": [
   "checks.py",
@@ -3598,6 +3781,9 @@
  "Portable": [
   "diagram.js"
  ],
+ "Portée (scope, facultatif)": [
+  "monitors.js"
+ ],
  "Position": [
   "settings.js"
  ],
@@ -3634,6 +3820,9 @@
  ],
  "Pour un groupe organisé en sujets : identifiant du sujet.": [
   "notifications.js"
+ ],
+ "Pour un serveur dont le certificat vient de votre propre autorité.": [
+  "monitors.js"
  ],
  "Premiers pas": [
   "help.js"
@@ -3768,6 +3957,9 @@
  "Redirection refusée vers le réseau local ({0})": [
   "checks.py"
  ],
+ "Redirigé vers {0}://{1} sans les identifiants : indiquez cette adresse dans l'URL": [
+  "checks.py"
+ ],
  "Redis": [
   "monitors.js",
   "monitors.py",
@@ -3875,6 +4067,9 @@
  ],
  "Réponse au balayage ARP actif du réseau": [
   "devices.js"
+ ],
+ "Réponse du serveur trop longue pendant l'authentification": [
+  "httpauth.py"
  ],
  "Réponse inattendue : ce n'est pas un serveur MariaDB / MySQL": [
   "probes.py"
@@ -4122,6 +4317,9 @@
  "Secret (secret)": [
   "settings.js"
  ],
+ "Secret du client": [
+  "monitors.js"
+ ],
  "Sections": [
   "settings.js"
  ],
@@ -4144,6 +4342,9 @@
  ],
  "Serveur MongoDB répond": [
   "probes.py"
+ ],
+ "Serveur OAuth2 injoignable — {0}": [
+  "checks.py"
  ],
  "Serveur PostgreSQL répond": [
   "probes.py"
@@ -4648,7 +4849,13 @@
   "monitors.js",
   "settings.js"
  ],
+ "URL du jeton": [
+  "monitors.js"
+ ],
  "Un appareil ne peut pas être branché sur lui-même": [
+  "api.py"
+ ],
+ "Un certificat client (mTLS) demande une URL en https://": [
   "api.py"
  ],
  "Un groupe coché couvre aussi tous ses membres.": [
@@ -4695,6 +4902,9 @@
  ],
  "Une page de statut se consulte": [
   "statuspages.js"
+ ],
+ "Une page protégée se vérifie avec une authentification de base HTTP, un jeton Bearer, OAuth2, NTLM ou un certificat client (mTLS). Le secret n'est envoyé qu'au serveur de l'URL (OAuth2 : au serveur de jetons).": [
+  "help.js"
  ],
  "Unité de durée": [
   "components.js"
@@ -5134,6 +5344,9 @@
  "connecté {0}": [
   "devices.js"
  ],
+ "connexion interrompue": [
+  "checks.py"
+ ],
  "connexion refusée": [
   "checks.py",
   "probes.py"
@@ -5529,6 +5742,9 @@
  ],
  "lundi → vendredi, toute la journée": [
   "schedule-editor.js"
+ ],
+ "mTLS (certificat client)": [
+  "monitors.js"
  ],
  "machines de vos groupes uniquement": [
   "settings.js"
@@ -6544,6 +6760,9 @@
  ],
  "⚒ Maintenances": [
   "app.js"
+ ],
+ "⚠ Avec une adresse en http://, il circule en clair sur le réseau.": [
+  "monitors.js"
  ],
  "⚠ Ces copies contiennent toute la base (comptes, jetons, mots de passe de connexion) : réservez l'accès à cet emplacement.": [
   "settings.js"

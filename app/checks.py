@@ -3,6 +3,7 @@ import asyncio
 import codecs
 import ipaddress
 import re
+import ssl
 import time
 import zlib
 
@@ -12,6 +13,8 @@ import dns.resolver
 import dns.reversename
 import httpx
 
+from . import httpauth
+from .httpauth import Refused
 from .netutil import encodable
 
 DNS_TYPES = ("A", "AAAA", "CNAME", "MX", "TXT", "NS", "PTR", "SRV", "SOA")
@@ -29,7 +32,7 @@ CHARSETS = {codecs.lookup(c).name for c in (
 # Valeurs par défaut de la configuration propre à chaque type (colonne monitors.config).
 CONFIG_DEFAULTS = {
     "http": {"method": "GET", "expected_status": "200-399", "keyword": "", "keyword_absent": False,
-             "verify_tls": True, "follow_redirects": True},
+             "verify_tls": True, "follow_redirects": True, **httpauth.DEFAULTS},
     "tcp": {"port": 22},
     "dns": {"server": "", "rtype": "A", "expected": ""},
     # groupe (service) — seuils sur les membres FACULTATIFS en ligne (None = tous) :
@@ -57,7 +60,7 @@ CONFIG_DEFAULTS = {
 SERVICE_TYPES = ("mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp", "smtp", "imap", "pop")
 MQTT_CHECKS = ("keyword", "json", "any")
 DB_TLS_TYPES = ("mysql", "mongodb", "postgres", "redis")
-SECRET_CONFIG_KEYS = ("password",)        # jamais renvoyés au navigateur
+SECRET_CONFIG_KEYS = ("password", "tls_key")        # jamais renvoyés au navigateur
 
 
 def clean_config(mtype: str, cfg: dict | None) -> dict:
@@ -136,6 +139,7 @@ def _clean_config(mtype: str, cfg: dict | None) -> dict:
         cfg["keyword"] = str(cfg["keyword"] or "")[:500]
         for k in ("keyword_absent", "verify_tls", "follow_redirects"):
             cfg[k] = bool(cfg[k])
+        httpauth.clean(cfg)
     elif mtype == "opnsense":
         try:
             cfg["max_age"] = int(cfg["max_age"])
@@ -204,10 +208,6 @@ def _verify(flag: bool):
     return _VERIFY_CTX
 
 
-class _Refused(Exception):
-    """Redirection non suivie (message destiné à l'utilisateur)."""
-
-
 def _is_public(ip) -> bool | None:
     try:
         ip = ipaddress.ip_address(str(ip).split("%")[0])
@@ -216,12 +216,13 @@ def _is_public(ip) -> bool | None:
         return None
 
 
-async def _open(c: httpx.AsyncClient, cfg: dict, url: str) -> httpx.Response:
+async def _open(c: httpx.AsyncClient, cfg: dict, url: str, headers: dict) -> httpx.Response:
     """Envoie la requête et suit les redirections. httpx saurait les suivre, mais il lit (et décompresse) en
     entier le contenu de chacune, sans limite : ici elles sont refermées sans être lues."""
-    req = c.build_request(cfg["method"], url)
+    req = c.build_request(cfg["method"], url, headers=headers)
+    home = req.url
     for _ in range(MAX_REDIRECTS + 1):
-        r = await c.send(req, stream=True)
+        r = await (httpauth.send_ntlm(c, req, cfg) if cfg["auth"] == "ntlm" else c.send(req, stream=True))
         if not cfg["follow_redirects"] or r.next_request is None:
             return r
         stream = r.extensions.get("network_stream")
@@ -234,6 +235,11 @@ async def _open(c: httpx.AsyncClient, cfg: dict, url: str) -> httpx.Response:
                 pass
         await r.aclose()
         nxt = r.next_request
+        # identifiants : jamais transmis à un autre serveur. Continuer sans eux jugerait une page publique, ou la page de
+        # connexion d'un portail : en ligne même quand le service visé ne l'est pas
+        if cfg["auth"] != "none" and not httpauth.same_server(home, nxt.url):
+            raise Refused(f"Redirigé vers {nxt.url.scheme}://{nxt.url.netloc.decode()[:200]} sans les identifiants : "
+                          "indiquez cette adresse dans l'URL")
         if nxt.url.host != req.url.host:
             # un site d'Internet (piraté) ne doit pas faire envoyer des requêtes à une machine du réseau local
             if peer and _is_public(peer[0]):
@@ -242,11 +248,11 @@ async def _open(c: httpx.AsyncClient, cfg: dict, url: str) -> httpx.Response:
                 except OSError:
                     found = []                       # nom inconnu : la connexion échouera avec le bon message
                 if any(_is_public(f[4][0]) is False for f in found):
-                    raise _Refused(f"Redirection refusée vers le réseau local ({nxt.url.host})")
+                    raise Refused(f"Redirection refusée vers le réseau local ({nxt.url.host})")
             if nxt.method == "POST":                 # un envoi n'est jamais rejoué vers un autre serveur
                 nxt = c.build_request("GET", nxt.url)
         req = nxt
-    raise _Refused("Trop de redirections")
+    raise Refused("Trop de redirections")
 
 
 async def _read_text(r: httpx.Response) -> str:
@@ -273,32 +279,64 @@ async def _read_text(r: httpx.Response) -> str:
     return data.decode(charset if charset in CHARSETS else "utf-8", errors="replace")
 
 
+def _failure(e: Exception, timeout: float, mode: str) -> str:
+    """Message pour une requête qui n'a pas abouti."""
+    if isinstance(e, httpx.TimeoutException):
+        return f"Délai dépassé ({timeout:g} s)"
+    msg, cause = str(e), e
+    while not msg and (cause := cause.__cause__ or cause.__context__):      # httpx rend parfois une erreur sans texte
+        msg = str(cause)
+    if httpauth.CLIENT_CERT_ALERT.search(msg):
+        return "Certificat client refusé par le serveur" if mode == "mtls" else \
+            "Connexion TLS refusée par le serveur (certificat client demandé ?)"
+    if "CERTIFICATE_VERIFY_FAILED" in msg:
+        return "Certificat TLS invalide"
+    if isinstance(e, httpx.ConnectError):
+        return f"Connexion impossible : {msg or 'connexion refusée'}"
+    if mode == "mtls" and isinstance(e, (httpx.NetworkError, httpx.RemoteProtocolError)):
+        # TLS 1.3 : le refus arrive après la connexion, et se perd souvent derrière sa coupure
+        return "Connexion coupée par le serveur : certificat client sans doute refusé"
+    return f"Erreur HTTP : {msg or 'connexion interrompue'}"
+
+
 async def check_http(url: str, cfg: dict, timeout: float):
+    mode = cfg["auth"]
+    secret = httpauth.secret_key(cfg)
+    if secret and not cfg[secret]:                   # configuration importée sans ses secrets : rien n'est envoyé
+        return None, None, "Mot de passe, jeton ou clé à ressaisir dans le moniteur"
+    try:
+        verify = await httpauth.tls_context(cfg) if mode == "mtls" else _verify(cfg["verify_tls"])
+    except ValueError as e:
+        return False, None, f"Configuration invalide : {e}"
     start = time.perf_counter()
     try:
-        async with httpx.AsyncClient(verify=_verify(cfg["verify_tls"]), follow_redirects=False, timeout=timeout,
+        async with httpx.AsyncClient(verify=verify, follow_redirects=False, timeout=timeout,
                                      headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}) as c:
-            r = await _open(c, cfg, url)
+            async def signed(renew=False):
+                try:
+                    return await httpauth.headers(c, cfg, renew)
+                except (httpx.HTTPError, ssl.SSLError) as e:
+                    raise Refused(f"Serveur OAuth2 injoignable — {_failure(e, timeout, mode)}")
+            reused = mode == "oauth2" and httpauth.token_in_use(cfg)
+            r = await _open(c, cfg, url, await signed())
+            if r.status_code == 401 and reused:      # jeton gardé, révoqué entre-temps : un nouveau, une seule fois
+                await r.aclose()
+                r = await _open(c, cfg, url, await signed(renew=True))
             try:
                 body = await _read_text(r) if cfg["keyword"] and cfg["method"] != "HEAD" else ""
             finally:
                 await r.aclose()
-    except _Refused as e:
+    except Refused as e:
         return False, None, str(e)
     except httpx.InvalidURL as e:
         return False, None, f"Adresse invalide : {e}"
-    except httpx.TimeoutException:
-        return False, None, f"Délai dépassé ({timeout:g} s)"
-    except httpx.ConnectError as e:
-        msg = str(e) or "connexion refusée"
-        if "CERTIFICATE_VERIFY_FAILED" in msg:
-            return False, None, "Certificat TLS invalide"
-        return False, None, f"Connexion impossible : {msg}"
-    except httpx.HTTPError as e:
-        return False, None, f"Erreur HTTP : {e}"
+    except (httpx.HTTPError, ssl.SSLError) as e:     # (certificat client exigé en TLS 1.3 : ssl.SSLError à la lecture)
+        return False, None, _failure(e, timeout, mode)
     latency = round((time.perf_counter() - start) * 1000, 2)
-    label = f"{r.status_code} {r.reason_phrase[:100]}".strip()
+    label = httpauth.label(r)
     if not _status_ok(r.status_code, cfg["expected_status"]):
+        if r.status_code == 401 and mode != "none":
+            return False, latency, httpauth.rejected(r, mode)
         return False, latency, f"Code inattendu : {label} (attendu {cfg['expected_status']})"
     if cfg["keyword"]:
         found = cfg["keyword"] in body

@@ -19,6 +19,7 @@ from . import __version__
 from . import access
 from . import backup, maintenance, notify
 from .checks import DNS_TYPES, SECRET_CONFIG_KEYS, clean_config as clean_check_config
+from . import httpauth
 from .access import ROLES, Scope, get_scope, in_marks, redact, require_admin, require_operator
 from . import i18n, mfa
 from .auth import (COOKIE, check_password, client_ip, create_session, hash_password, login_guard, mfa_required_for,
@@ -743,6 +744,10 @@ class MonitorIn(BaseModel):
         if self.type == "http" and not (self.target or "").lower().startswith(("http://", "https://")):
             raise ValueError("L'URL doit commencer par http:// ou https://")
         self.config = clean_check_config(self.type, self.config)
+        if self.type == "http" and self.config["auth"] != "none" and "@" in re.split(r"[/?#]", self.target.split("://", 1)[1])[0]:
+            raise ValueError("L'URL contient déjà un identifiant : retirez-le, ou choisissez « Aucune » comme authentification")
+        if self.type == "http" and self.config["auth"] == "mtls" and not self.target.lower().startswith("https://"):
+            raise ValueError("Un certificat client (mTLS) demande une URL en https://")
         if self.type == "group":
             self.target, self.device_id, self.wol_enabled = None, None, False
             return self
@@ -984,9 +989,8 @@ async def _keep_secrets(src_id: int, body: MonitorIn, user):
     if not old or old["type"] != body.type:
         return
     prev = json.loads(old["config"] or "{}")
-    same_target = ((old["target"] or None) == (body.target or None) and old["device_id"] == body.device_id
-                   and prev.get("port") == body.config.get("port")
-                   and prev.get("username") == body.config.get("username"))
+    same_target = (old["device_id"] == body.device_id
+                   and httpauth.destination(old["target"], prev) == httpauth.destination(body.target, body.config))
     # opérateur : aucun réglage de la sonde ne change sans le mot de passe. Sinon il pourrait lancer ses
     # propres requêtes avec un compte qu'il ne connaît pas, ou couper le chiffrement pour l'intercepter
     try:
@@ -994,13 +998,28 @@ async def _keep_secrets(src_id: int, body: MonitorIn, user):
     except ValueError:
         before = prev
     same_config = all(before.get(k) == v for k, v in body.config.items() if k not in SECRET_CONFIG_KEYS)
-    for k in SECRET_CONFIG_KEYS:
-        if k in body.config and not body.config[k] and prev.get(k):
-            if not same_target:
-                raise HTTPException(400, "La cible de la sonde a changé : ressaisissez le mot de passe")
-            if not same_config and user["role"] != "admin":
-                raise HTTPException(400, "Les réglages de la sonde ont changé : ressaisissez le mot de passe")
-            body.config[k] = prev[k]
+    k = httpauth.secret_key(body.config)                 # (None : sonde HTTP sans authentification)
+    if k in body.config and not body.config[k] and prev.get(k):
+        if not same_target:
+            raise HTTPException(400, "Le serveur ou l'authentification a changé : ressaisissez le mot de passe, le jeton ou la clé"
+                                if body.type == "http" else "La cible de la sonde a changé : ressaisissez le mot de passe")
+        if not same_config and user["role"] != "admin":
+            raise HTTPException(400, "Les réglages de la sonde ont changé : ressaisissez le mot de passe")
+        body.config[k] = prev[k]
+
+
+async def _check_auth(body: MonitorIn):
+    """Sonde HTTP avec authentification : le secret (saisi ou repris) est là, et le certificat client est utilisable."""
+    if body.type != "http":
+        return
+    k = httpauth.secret_key(body.config)
+    if k and not body.config[k]:
+        raise HTTPException(400, "Collez la clé privée du certificat client" if k == "tls_key" else "Indiquez le mot de passe, le jeton ou le secret")
+    if body.config["auth"] == "mtls":
+        try:
+            await httpauth.tls_context(body.config)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
 
 @api.post("/monitors", dependencies=[Depends(require_operator)])
@@ -1011,6 +1030,7 @@ async def create_monitor(body: MonitorIn, scope: Scope = Depends(get_scope), use
         # clonage : mêmes droits que pour lire le moniteur d'origine
         await _scoped_monitor(body.clone_of, scope)
         await _keep_secrets(body.clone_of, body, user)
+    await _check_auth(body)
     data = _monitor_data(body)
     data["created_at"] = time.time()
     if body.type == "push":
@@ -1037,6 +1057,7 @@ async def update_monitor(mid: int, body: MonitorIn, scope: Scope = Depends(get_s
     await _check_group_links(mid, body)
     old_parent = old["parent_id"]
     await _keep_secrets(mid, body, user)
+    await _check_auth(body)
     data = _monitor_data(body)
     # état remis à zéro seulement si la vérification elle-même change : un renommage ou un nouvel
     # intervalle ne doit ni renvoyer d'alerte, ni relancer une salve de réveils, ni perdre le « rétabli »

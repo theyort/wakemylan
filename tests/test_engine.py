@@ -3,13 +3,18 @@
 Chaque test correspond à un point corrigé dans la 0.30.2 ou la 0.30.3. Base temporaire, serveurs locaux (127.0.0.x) :
 aucune donnée réelle n'est utilisée et rien n'est envoyé sur le réseau."""
 import asyncio
+import base64
+import datetime
 import gzip
+import ipaddress
 import json
 import os
+import ssl
 import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -224,7 +229,7 @@ BOMB3 = gzip.compress(gzip.compress(bytes(30_000_000)))
 
 class Site(BaseHTTPRequestHandler):
     seen: list = []
-    stream = 0
+    stream = port = 0
     protocol_version = "HTTP/1.1"                                 # connexion gardée ouverte entre deux requêtes
 
     def log_message(self, *a):
@@ -319,6 +324,211 @@ async def http_tests():
     check("adresses publiques et privées distinguées", orig("192.0.2.1") is False and orig("1.1.1.1") is True
           and orig("::ffff:192.168.1.1") is False and orig("nas") is None)
     first.shutdown(), second.shutdown()
+
+
+# ----------------------------------------------------------------------------------------- authentification HTTP
+def certificates(authority="autorite"):
+    """Autorité personnelle (sans extension d'identifiant, comme beaucoup), serveur et client, en PEM."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    now = datetime.datetime.now(datetime.timezone.utc)
+    name = lambda n: x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, n)])     # noqa: E731
+
+    def make(cn, issuer=None, issuer_key=None, ca=False):
+        key = ec.generate_private_key(ec.SECP256R1())
+        cert = (x509.CertificateBuilder().subject_name(name(cn)).issuer_name(issuer or name(cn)).public_key(key.public_key())
+                .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                .not_valid_after(now + datetime.timedelta(days=2)).add_extension(x509.BasicConstraints(ca, None), True))
+        if not ca:
+            cert = cert.add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), False)
+        cert = cert.sign(issuer_key or key, hashes.SHA256())
+        return key, cert.public_bytes(serialization.Encoding.PEM).decode(), key.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    ca_key, ca, _ = make(authority, ca=True)
+    return ca, make("serveur", name(authority), ca_key)[1:], make("client", name(authority), ca_key)[1:]
+
+
+class Private(BaseHTTPRequestHandler):
+    """Service protégé : /transmission en base HTTP, /api par jeton, /iis en NTLM, /jeton délivre les jetons OAuth2."""
+    protocol_version = "HTTP/1.1"
+    seen: list = []
+    token, life, granted = "T1", 3600, 0
+    answer, log_message = Site.answer, Site.log_message
+
+    def handle_any(self):
+        auth = self.headers.get("Authorization", "")
+        host = self.headers["Host"].split(":")[0]
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        Private.seen.append((host, self.path, auth, self.client_address[1]))
+        basic = "Basic " + base64.b64encode("pi:clé:1".encode()).decode()
+        match self.path:
+            case "/transmission/web/" if auth == basic: self.answer(200, b"<title>Transmission</title>")
+            case "/transmission/web/": self.answer(401, b"refus", WWW_Authenticate='Basic realm="Transmission"')
+            case "/": self.answer(301, b"", Location="/transmission/web/")
+            case "/dehors": self.answer(302, b"", Location=f"http://127.0.0.2:{Site.port2}/transmission/web/")
+            case "/api": self.answer(200 if auth == f"Bearer {Private.token}" else 401, b"prive")
+            case "/jeton":
+                form = dict(urllib.parse.parse_qsl(body))
+                sent = (form.get("client_id"), form.get("client_secret")) if "client_id" in form else tuple(
+                    urllib.parse.unquote_plus(x) for x in base64.b64decode(auth[6:]).decode().split(":"))
+                if sent != ("sonde", "s:é"):
+                    return self.answer(401, b'{"error": "invalid_client"}')
+                Private.granted += 1
+                Private.form = form
+                self.answer(200, json.dumps({"access_token": Private.token, "expires_in": Private.life}).encode())
+            case "/panne": self.answer(200, b"<html>")
+            case "/iis" | "/iis/": self.ntlm(auth)
+            case _: self.answer(404)
+    do_GET = do_POST = do_HEAD = handle_any
+
+    def ntlm(self, auth):
+        import spnego
+        if getattr(self, "known", False):                             # NTLM : la connexion est authentifiée
+            return self.answer(200, b"bienvenue")
+        if not auth:
+            return self.answer(401, b"x" * 9000, WWW_Authenticate="NTLM")
+        try:
+            if auth.startswith("NTLM TlRMTVNTUAAB"):
+                self.ctx = spnego.server(protocol="ntlm")
+            token = self.ctx.step(base64.b64decode(auth[5:]))
+        except Exception:
+            return self.answer(401, b"refus", WWW_Authenticate="NTLM")
+        if not self.ctx.complete:
+            return self.answer(401, b"defi", WWW_Authenticate="NTLM " + base64.b64encode(token).decode())
+        self.known = True
+        self.answer(302, b"", Location="/iis/") if self.path == "/iis" else self.answer(200, b"bienvenue")
+
+
+async def http_auth_tests():
+    print("Authentification des sondes HTTP")
+    first = ThreadingHTTPServer(("127.0.0.1", 0), Private)
+    second = ThreadingHTTPServer(("127.0.0.2", 0), Private)
+    Site.port2 = second.server_address[1]
+    servers = [first, second]
+    base, other = f"http://127.0.0.1:{first.server_address[1]}", f"http://127.0.0.2:{Site.port2}"
+    for s in servers:
+        s.handle_error = lambda *a: None                             # connexion fermée par la sonde : attendu
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+
+    async def get(url, **cfg):
+        Private.seen.clear()
+        return await checks.check_http(url, checks.clean_config("http", cfg), 3)
+
+    def refused(**cfg):
+        try:
+            checks.clean_config("http", cfg)
+        except ValueError as e:
+            return str(e)
+
+    r = await get(base + "/")
+    check("Transmission sans identifiant : 401, comme avant", r[0] is False and r[2] == "Code inattendu : 401 Unauthorized (attendu 200-399)", r)
+    pi = {"auth": "basic", "username": "pi", "password": "clé:1"}
+    r = await get(base + "/", keyword="Transmission", **pi)
+    check("base HTTP : page protégée lue après la redirection", r[0] is True and r[2] == "200 OK" and len(Private.seen) == 2, (r, Private.seen))
+    r = await get(base + "/", **{**pi, "password": "faux"})
+    check("mauvais mot de passe : dit clairement", r[0] is False and r[2] == "Nom d'utilisateur ou mot de passe refusé : 401 Unauthorized", r)
+    r = await get(base + "/", **{**pi, "password": "faux"}, expected_status="401")
+    check("401 attendu : en ligne", r[0] is True, r)
+    r = await get(base + "/dehors", **pi)
+    check("autre serveur : identifiants jamais transmis, adresse indiquée", r[0] is False and other in r[2]
+          and [x[0] for x in Private.seen] == ["127.0.0.1"], (r, Private.seen))
+    r = await get(base + "/dehors")
+    check("sans authentification : redirection suivie comme avant", r[0] is False and "401" in r[2] and len(Private.seen) == 2, r)
+    r = await get(base + "/", auth="basic", username="pi")
+    check("secret absent (import) : rien n'est envoyé, état gardé", r[0] is None and "ressaisir" in r[2] and not Private.seen, r)
+    r = await get(base + "/iis", **pi)
+    check("méthode non acceptée par le serveur : dite", r[0] is False and "il demande ntlm" in r[2], r)
+
+    r = await get(base + "/api", auth="bearer", password=" Bearer T1\n", keyword="prive")
+    check("jeton Bearer (préfixe et retour à la ligne collés avec)", r[0] is True, r)
+    r = await get(base + "/api", auth="bearer", password="T9")
+    check("jeton refusé", r[0] is False and r[2] == "Jeton refusé : 401 Unauthorized", r)
+
+    app = {"auth": "oauth2", "token_url": other + "/jeton", "username": "sonde", "password": "s:é", "scope": "lire", "audience": "api"}
+    r = await get(base + "/api", **app)
+    check("OAuth2 : jeton obtenu puis utilisé", r[0] is True and Private.granted == 1, r)
+    check("portée et audience transmises", (Private.form["scope"], Private.form["audience"], Private.form["grant_type"])
+          == ("lire", "api", "client_credentials"), Private.form)
+    check("secret envoyé au seul serveur OAuth2", all(a.startswith("Bearer ") for h, _, a, _ in Private.seen if h == "127.0.0.1"), Private.seen)
+    r = await get(base + "/api", **app)
+    check("jeton gardé pour la vérification suivante", r[0] is True and Private.granted == 1, (r, Private.granted))
+    Private.token = "T2"
+    r = await get(base + "/api", **app)
+    check("jeton révoqué : un nouveau est demandé, sans fausse panne", r[0] is True and Private.granted == 2, (r, Private.granted))
+    r = await get(base + "/api", **{**app, "token_auth": "body"})
+    check("secret dans le corps de la requête", r[0] is True and Private.form.get("client_secret") == "s:é", (r, Private.form))
+    r = await get(base + "/api", **{**app, "password": "faux"})
+    check("client refusé : code d'erreur affiché, page non demandée", r[0] is False
+          and r[2] == "Jeton OAuth2 non obtenu : invalid_client (401 Unauthorized)" and len(Private.seen) == 1, r)
+    r = await get(base + "/api", **{**app, "token_url": other + "/panne"})
+    check("réponse sans jeton", r[0] is False and "réponse inattendue (200 OK)" in r[2], r)
+    r = await get(base + "/api", **{**app, "token_url": "http://127.0.0.4:9/jeton"})
+    check("serveur OAuth2 arrêté : désigné dans le message", r[0] is False and r[2].startswith("Serveur OAuth2 injoignable — Connexion impossible"), r)
+    Private.life, Private.granted = 30, 0
+    for _ in range(2):
+        await get(base + "/api", **{**app, "scope": "court"})
+    check("jeton de courte durée : jamais réutilisé", Private.granted == 2, Private.granted)
+
+    with tempfile.NamedTemporaryFile("w", suffix=".ntlm") as users:
+        users.write("LABO:pi:clé:1\nLABO:pi:motdepasse\n"), users.flush()
+        os.environ["NTLM_USER_FILE"] = users.name
+        win = {"auth": "ntlm", "username": "pi", "password": "motdepasse", "domain": "LABO"}
+        r = await get(base + "/iis/", keyword="bienvenue", **win)
+        check("NTLM : page lue", r[0] is True and len(Private.seen) == 3, (r, Private.seen))
+        check("les trois échanges sur la même connexion", len({p for *_, p in Private.seen}) == 1, Private.seen)
+        r = await get(base + "/iis", keyword="bienvenue", **{**win, "username": "LABO\\pi", "domain": ""})
+        check("domaine dans le nom, puis redirection", r[0] is True, (r, Private.seen))
+        r = await get(base + "/iis/", **{**win, "password": "faux"})
+        check("NTLM : mauvais mot de passe", r[0] is False and r[2].startswith("Nom d'utilisateur ou mot de passe refusé"), r)
+        del os.environ["NTLM_USER_FILE"]
+
+    ca, (srv_cert, srv_key), (cert, key) = certificates()
+    with tempfile.TemporaryDirectory() as d:
+        for n, v in (("ca", ca), ("srv", srv_cert + srv_key)):
+            Path(d, n).write_text(v)
+        for version in (ssl.TLSVersion.TLSv1_3, ssl.TLSVersion.TLSv1_2):
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.maximum_version = version
+            ctx.load_cert_chain(Path(d, "srv")), ctx.load_verify_locations(Path(d, "ca"))
+            ctx.verify_mode = ssl.CERT_REQUIRED
+            tls = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+            tls.handle_error = lambda *a: None
+            # poignée de main dans le fil de la requête : un client refusé ne bloque pas le serveur
+            tls.socket = ctx.wrap_socket(tls.socket, server_side=True, do_handshake_on_connect=False)
+            threading.Thread(target=tls.serve_forever, daemon=True).start()
+            servers.append(tls)
+            url, v = f"https://127.0.0.1:{tls.server_address[1]}/arrivee", version.name
+            mine = {"auth": "mtls", "tls_cert": cert, "tls_key": key, "tls_ca": ca}
+            r = await get(url, keyword="bonjour", **mine)
+            check(f"mTLS ({v}) : certificat client accepté, serveur vérifié par l'autorité donnée", r[0] is True, r)
+            r = await get(url, **{**mine, "tls_ca": ""})
+            check(f"mTLS ({v}) : sans l'autorité, certificat du serveur refusé", r[0] is False and r[2] == "Certificat TLS invalide", r)
+            r = await get(url, verify_tls=False)
+            check(f"mTLS ({v}) : sans certificat client, message clair", r[0] is False
+                  and ("certificat client demandé" in r[2] or v == "TLSv1_3" and r[2].startswith("Erreur HTTP : ")), r)
+            _, _, (cert2, key2) = certificates("inconnue")
+            r = await get(url, **{**mine, "tls_cert": cert2, "tls_key": key2})
+            check(f"mTLS ({v}) : certificat d'une autre autorité refusé", r[0] is False and (r[2] == "Certificat client refusé par le serveur"
+                  or v == "TLSv1_3" and r[2].startswith("Connexion coupée par le serveur : certificat client")), r)
+        r = await get(url, **{**mine, "tls_key": key2})
+        check("clé d'un autre certificat : signalée", r[0] is False and "ne correspond pas" in r[2], r)
+    check("clé privée jamais écrite sur le disque", not [n for n in os.listdir(tempfile.gettempdir()) if "mtls" in n])
+
+    bad = {
+        "méthode inconnue": refused(auth="digest"), "base sans nom": refused(auth="basic", password="x"),
+        "jeton avec espace": refused(auth="bearer", password="a b"), "jeton accentué": refused(auth="bearer", password="é"),
+        "retour à la ligne": refused(auth="basic", username="a\r\nX: 1", password="x"),
+        "OAuth2 sans URL": refused(auth="oauth2", username="a"), "OAuth2 ftp": refused(auth="oauth2", username="a", token_url="ftp://x/"),
+        "secret dans l'URL du jeton": refused(auth="oauth2", username="a", token_url="https://a:b@x/"),
+        "clé dans le certificat": refused(auth="mtls", tls_cert=cert + key), "certificat illisible": refused(auth="mtls", tls_cert="abc"),
+        "clé chiffrée": refused(auth="mtls", tls_cert=cert, tls_key="-----BEGIN ENCRYPTED PRIVATE KEY-----"),
+    }
+    check("réglages incorrects refusés", all(bad.values()), {k: v for k, v in bad.items() if not v})
+    cfg = checks.clean_config("http", {"auth": "none", "username": "a", "password": "b", "token_url": "x", "tls_key": "k"})
+    check("« Aucune » : anciens secrets effacés", not any(cfg[k] for k in ("username", "password", "token_url", "tls_key")), cfg)
+    for s in servers:
+        s.shutdown(), s.server_close()
 
 
 # ----------------------------------------------------------------------------------------- sondes
@@ -1013,7 +1223,7 @@ async def network_tests():
 
 async def main():
     await db.connect()
-    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, probe_tests, mqtt_tests, firewall_tests,
+    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, http_auth_tests, probe_tests, mqtt_tests, firewall_tests,
                  api_tests, maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, network_tests):
         try:
             await test()

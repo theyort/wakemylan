@@ -4,6 +4,21 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.35.0 — 31 décembre 2026
+**Authentification des sondes HTTP(S)** : une page protégée est vérifiée pour de bon, et plus seulement sa porte d'entrée.
+- Méthodes proposées : **aucune**, **authentification de base HTTP** (Transmission, par exemple), **jeton Bearer**,
+  **OAuth2** (client credentials), **NTLM** et **mTLS** (certificat client). Les moniteurs existants ne changent pas.
+- **OAuth2** : le jeton obtenu est réutilisé jusqu'à son expiration, au lieu d'en demander un à chaque vérification.
+  S'il est révoqué entre-temps, un nouveau est demandé avant de conclure à une panne.
+- **mTLS** : certificat, clé privée et, au besoin, autorité personnelle, au format PEM. Une clé qui ne correspond pas au
+  certificat est refusée à l'enregistrement.
+- Un refus est dit clairement : mot de passe ou jeton refusé, méthode non acceptée par le serveur, serveur OAuth2
+  injoignable, certificat client refusé.
+- **Secrets** : jamais renvoyés au navigateur, absents d'un export sans secrets, et envoyés seulement au serveur de l'URL. Une
+  redirection vers un autre serveur n'est pas suivie : l'adresse à indiquer est affichée. Si le serveur, le compte ou la
+  méthode change, le secret est à ressaisir.
+- Mêmes bibliothèques que dans la 0.34.0, et pas de changement de schéma de la base.
+
 ## 0.34.0 — 31 décembre 2026
 **Équipements TP-Link Omada** : l'état des bornes, switchs et routeurs est lu sur le contrôleur, au lieu d'un ping.
 - Nouveau type de moniteur **Équipement Omada** : la liste vient du contrôleur, classée par bornes, switchs et routeurs.
