@@ -1,4 +1,4 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, exactDuration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, misleading, stateWords } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, exactDuration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, isOmada, misleading, stateWords } from '../store.js';
 import { gapLimit } from '../components.js';
 import { t, tn, own } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
@@ -566,7 +566,7 @@ const DB_TYPES = ['mysql', 'mssql', 'mongodb', 'postgres'];
 const MAIL_TYPES = ['smtp', 'imap', 'pop'];
 // ports usuels selon la sécurité (changés automatiquement si le port n'a pas été personnalisé)
 const MAIL_PORTS = { smtp: { none: 25, starttls: 587, ssl: 465 }, imap: { none: 143, starttls: 143, ssl: 993 }, pop: { none: 110, starttls: 110, ssl: 995 } };
-const DEVICE_TYPES = ['ping', 'arp', 'omada', 'tcp', ...SERVICE_TYPES];
+const DEVICE_TYPES = ['ping', 'arp', 'omada', 'omada_device', 'tcp', ...SERVICE_TYPES];
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA'];
 const TYPE_HINTS = {
   mysql: 'Sans identifiant : vérifie que le serveur répond (version). Avec : connexion et requête (SELECT 1 par défaut).',
@@ -584,11 +584,16 @@ const TYPE_HINTS = {
   ping: 'Si la machine bloque le ping (Windows par défaut), choisissez « Présence ARP ».',
   arp: 'Pour les machines qui bloquent le ping (pare-feu Windows). Réseau local uniquement.',
   opnsense: 'Lu sur le pare-feu par son API : service arrêté, passerelle hors ligne, pair WireGuard déconnecté ou mise à jour disponible. Pare-feu à régler dans Paramètres → Intégrations.',
-  omada: 'Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n\'est envoyé à l\'appareil, qui n\'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau.',
+  omada: 'Lit la liste des clients du contrôleur TP-Link Omada : aucun paquet n\'est envoyé à l\'appareil, qui n\'est donc pas réveillé (caméras, objets sur batterie). Contrôleur à régler dans Paramètres → Réseau. Pour une borne ou un switch, choisissez plutôt « Équipement Omada ».',
+  omada_device: 'État d\'une borne, d\'un switch ou d\'un routeur TP-Link donné par le contrôleur Omada, sans ping. Contrôleur à régler dans Paramètres → Réseau.',
   tcp: 'Vérifie qu\'un service écoute sur un port (SSH 22, RDP 3389, SMB 445…).',
   http: 'Vérifie qu\'une page web répond avec le bon code, et éventuellement contient un mot-clé.',
   dns: 'Vérifie qu\'un nom se résout, sur le résolveur système ou un serveur DNS précis (ex. AdGuard).',
 };
+
+// équipements du contrôleur Omada, dans l’ordre proposé
+const EQUIP_KINDS = [['ap', 'Bornes Wi-Fi'], ['switch', 'Switchs'], ['gateway', 'Routeurs'], ['other', 'Autres équipements']];
+const macKey = mac => (mac || '').toLowerCase().replace(/[^0-9a-f]/g, '');
 
 const EMPTY = {
   name: '', type: 'ping', target: '', device_id: null, parent_id: null, group_required: false, members: [], config: {}, notifiers: [], interval: 60, retries: 2, timeout: 30, enabled: true,
@@ -601,7 +606,7 @@ const EMPTY = {
 const USUAL = { interval: 60, retries: 2 }, API = { interval: 180, retries: 1 }, DATABASE = { interval: 120, retries: 1 },
   MAIL = { interval: 300, retries: 1 };
 const USUAL_BY_TYPE = {
-  omada: API, opnsense: API, mysql: DATABASE, mssql: DATABASE, mongodb: DATABASE, postgres: DATABASE, redis: DATABASE, mqtt: DATABASE,
+  omada: API, omada_device: API, opnsense: API, mysql: DATABASE, mssql: DATABASE, mongodb: DATABASE, postgres: DATABASE, redis: DATABASE, mqtt: DATABASE,
   smtp: MAIL, imap: MAIL, pop: MAIL, ntp: MAIL,
   push: { interval: 300, retries: 2 },     // plusieurs appels d’une tâche planifiée à la minute dans chaque délai
   group: { interval: 60, retries: 0 },     // les membres ont déjà leurs propres essais
@@ -613,7 +618,7 @@ export const MonitorForm = {
   components: { PushHelp },
   props: ['id', 'embedded'],
   data: () => ({ snap: null, f: { ...EMPTY, config: {}, notifiers: [], members: [] }, thresholdsTouched: false, mode: 'device', useWindow: false, pushToken: null, error: '', saving: false, cloneOf: null, cloneName: '',
-                 notifiers: [], opn: null, opnError: '', DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
+                 notifiers: [], opn: null, opnError: '', equip: null, equipError: '', DNS_TYPES, TYPE_HINTS, SERVICE_TYPES, DB_TYPES, MAIL_TYPES }),
   computed: {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
     device() { return store.devices[this.f.device_id]; },
@@ -621,6 +626,19 @@ export const MonitorForm = {
     isGroup() { return this.f.type === 'group'; },
     isOpn() { return this.f.type === 'opnsense'; },
     isPeer() { return isPeer(this.f); },
+    isOmada() { return isOmada(this.f); },
+    // équipement choisi : par sa fiche s’il est dans l’inventaire (le moniteur apparaît alors dessus), sinon par sa MAC
+    isEquip() { return this.f.type === 'omada_device' && !this.restricted; },
+    picksEquip() { return this.isEquip && !!this.equip; },
+    equipGroups() {
+      return EQUIP_KINDS.map(([kind, label]) => ({ label, list: this.equip.filter(x => x.kind === kind) })).filter(g => g.list.length);
+    },
+    equipMac() {
+      const { device_id: id, target } = this.f;
+      const x = this.equip.find(e => (this.mode === 'device' ? id && e.device_id === id : macKey(e.mac) === macKey(target)));
+      return x ? x.mac : (this.mode === 'device' ? this.device?.mac : /^([0-9a-f]{2}[:-]?){5}[0-9a-f]{2}$/i.test(target || '') && target) || '';
+    },
+    equipKnown() { return this.equip.some(x => x.mac === this.equipMac); },
     usual() { return usualOf(this.f); },
     opnAll() {
       const o = this.opn;
@@ -680,6 +698,7 @@ export const MonitorForm = {
       this.f.config = Object.fromEntries(Object.keys(def).map(k => [k, own.includes(k) ? def[k] : (this.f.config?.[k] ?? def[k])]));
     },
     isOpn(v) { if (v && !this.opn) this.loadOpn(); },
+    isEquip(v) { if (v && !this.equip) this.loadEquip(); },
     // création : fréquence adaptée au type choisi, sauf valeur déjà modifiée à la main
     usual(now, old) {
       if (this.loading || this.id) return;
@@ -735,6 +754,18 @@ export const MonitorForm = {
     async loadOpn() {
       this.opnError = '';
       try { this.opn = { peers: [], updates: null, missing: [], ...await api('/opnsense/targets') }; } catch (e) { this.opnError = e.message; }
+    },
+    async loadEquip() {
+      this.equipError = '';
+      try { this.equip = await api('/omada/devices'); } catch (e) { this.equipError = e.message; }
+    },
+    pickEquip(mac) {
+      const x = this.equip.find(e => e.mac === mac);
+      if (!x) return;
+      if (!this.f.name || this.equip.some(e => e.name === this.f.name)) this.f.name = x.name;
+      this.mode = x.device_id ? 'device' : 'manual';
+      this.f.device_id = x.device_id;
+      this.f.target = x.device_id ? '' : x.mac;
     },
     // nom proposé d’après le service choisi, tant que l’utilisateur ne l’a pas changé
     opnName() {
@@ -842,6 +873,7 @@ export const MonitorForm = {
               <option value="ping">Ping (ICMP)</option>
               <option value="arp">Présence ARP</option>
               <option value="omada">Présence Wi-Fi (Omada)</option>
+              <option value="omada_device">Équipement Omada (borne, switch, routeur)</option>
               <option value="tcp">Port TCP</option>
             </optgroup>
             <optgroup v-if="!restricted" label="Pare-feu">
@@ -872,10 +904,20 @@ export const MonitorForm = {
           </select>
           <span class="hint">{{ TYPE_HINTS[f.type] }}</span></label>
 
-        <template v-if="deviceCapable">
+        <label v-if="picksEquip" class="field"><span>Équipement</span>
+          <select :value="equipMac" required @change="pickEquip($event.target.value)">
+            <option value="" disabled>— Choisir —</option>
+            <option v-if="equipMac && !equipKnown" :value="equipMac">{{ equipMac }} (absent du contrôleur)</option>
+            <optgroup v-for="g in equipGroups" :key="g.label" :label="g.label">
+              <option v-for="x in g.list" :key="x.mac" :value="x.mac">{{ own(x.name + (x.model ? ' — ' + x.model : '')) }}{{ x.up ? '' : ' — ' + $t('déconnecté') }}</option>
+            </optgroup>
+          </select>
+          <span class="hint">Liste lue sur le contrôleur. Rien n'est envoyé à l'équipement.</span></label>
+        <template v-else-if="deviceCapable">
+          <p v-if="f.type === 'omada_device' && equipError" class="note">{{ equipError }}</p>
           <div class="chips" v-if="!restricted">
             <button type="button" class="chip" :class="{ active: mode === 'device' }" @click="mode = 'device'">Appareil du réseau</button>
-            <button type="button" class="chip" :class="{ active: mode === 'manual' }" @click="mode = 'manual'"><template v-if="f.type === 'omada'">Adresse MAC</template><template v-else>Adresse IP / nom d'hôte</template></button>
+            <button type="button" class="chip" :class="{ active: mode === 'manual' }" @click="mode = 'manual'"><template v-if="isOmada">Adresse MAC</template><template v-else>Adresse IP / nom d'hôte</template></button>
           </div>
           <label v-if="mode === 'device'" class="field"><span>Appareil</span>
             <select v-model.number="f.device_id" required>
@@ -883,10 +925,11 @@ export const MonitorForm = {
               <option v-for="d in devices" :key="d.id" :value="d.id">{{ deviceLabel(d) }} — {{ d.ip }} ({{ d.mac }})</option>
             </select>
             <span v-if="f.type === 'omada'" class="hint">L'adresse MAC de l'appareil est recherchée parmi les clients du contrôleur.</span>
+            <span v-else-if="isOmada" class="hint">L'adresse MAC de l'appareil est recherchée parmi les équipements du contrôleur.</span>
             <span v-else class="hint">L'IP actuelle de l'appareil est utilisée : le moniteur suit les changements d'adresse DHCP.</span></label>
-          <label v-else-if="f.type === 'omada'" class="field"><span>Adresse MAC</span>
+          <label v-else-if="isOmada" class="field"><span>Adresse MAC</span>
             <input type="text" class="mono" v-model="f.target" placeholder="00:00:5e:00:53:01" required>
-            <span class="hint">Pour un appareil que WakeMyLAN ne voit pas lui-même (autre réseau Wi-Fi, VLAN).</span></label>
+            <span v-if="f.type === 'omada'" class="hint">Pour un appareil que WakeMyLAN ne voit pas lui-même (autre réseau Wi-Fi, VLAN).</span></label>
           <label v-else class="field"><span>Adresse</span>
             <input type="text" v-model="f.target" placeholder="192.168.1.50 ou serveur.lan" required></label>
         </template>

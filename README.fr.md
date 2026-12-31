@@ -31,6 +31,8 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
   contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet. Les clients du contrôleur
   apparaissent aussi dans la page Réseau, y compris ceux d'autres VLAN, avec pour chaque appareil le procédé qui
   l'a découvert (scan ARP, écoute passive, Omada).
+- **Équipements TP-Link Omada** : état des bornes, switchs et routeurs lu sur le même contrôleur, sans ping, avec
+  l'utilisation du processeur et de la mémoire.
 - **Pare-feu OPNsense** : services (Unbound, Kea, NTP, Suricata…), passerelles (état, latence, pertes), pairs
   WireGuard (dernier échange) et mises à jour disponibles, lus par l'API du pare-feu avec une clé limitée aux
   droits indiqués dans les paramètres.

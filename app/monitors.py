@@ -26,6 +26,7 @@ MONITOR_TYPES = {
     "ping": "Ping (ICMP)",
     "arp": "Présence ARP (fonctionne même si le ping est bloqué)",
     "omada": "Présence Wi-Fi (contrôleur Omada, sans contacter l'appareil)",
+    "omada_device": "Équipement Omada : borne, switch ou routeur (état donné par le contrôleur)",
     "opnsense": "Pare-feu OPNsense : service, passerelle, pair WireGuard ou mises à jour (par son API)",
     "http": "HTTP(S)",
     "tcp": "Port TCP",
@@ -47,7 +48,8 @@ MONITOR_TYPES = {
 MAX_MSG = 300                  # longueur d'un message enregistré : il peut venir du serveur surveillé
 GROUP_WAIT = 120               # secondes d'attente au plus du premier résultat d'un membre de groupe
 DB_ALERT_AFTER = 30            # secondes d'échecs d'écriture avant de prévenir (un simple verrou se lève avant)
-DEVICE_TYPES = ("ping", "arp", "omada", "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
+OMADA_TYPES = ("omada", "omada_device")        # lus sur le contrôleur, par l'adresse MAC
+DEVICE_TYPES = ("ping", "arp", *OMADA_TYPES, "tcp", "mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp",
                 "smtp", "imap", "pop")
 
 
@@ -161,14 +163,14 @@ async def run_check(m) -> tuple[bool, float | None, str]:
     if m["type"] == "group":
         return group_result(*await evaluate_group(m))
     limit = float(m["timeout"]) * 2 + 5
-    if m["type"] == "omada":                     # une seule requête au contrôleur, partagée : son propre délai
+    if m["type"] in OMADA_TYPES:                 # une seule requête au contrôleur, partagée : son propre délai
         limit = max(limit, omada.REQUEST_TIMEOUT + 10)
     if m["type"] == "opnsense":                  # trois requêtes au pare-feu au plus, partagées
         limit = max(limit, opnsense.REQUEST_TIMEOUT * 3 + 10)
     try:
         return await asyncio.wait_for(_run_check(m), limit)
     except asyncio.TimeoutError:
-        if m["type"] == "omada":
+        if m["type"] in OMADA_TYPES:
             return None, None, "API Omada indisponible : pas de réponse du contrôleur"
         if m["type"] == "opnsense":
             return None, None, "API OPNsense indisponible : pas de réponse du pare-feu"
@@ -176,12 +178,14 @@ async def run_check(m) -> tuple[bool, float | None, str]:
 
 
 async def _run_check(m) -> tuple[bool, float | None, str]:
-    if m["type"] == "omada":                     # par l'adresse MAC : rien n'est envoyé à l'appareil
+    if m["type"] in OMADA_TYPES:                 # par l'adresse MAC : rien n'est envoyé à l'appareil
         macs = [m["target"]] if m["target"] else []
         if m["device_id"]:
             macs = await device_macs(m["device_id"])
         if not macs:
             return False, None, "Aucune adresse MAC"
+        if m["type"] == "omada_device":
+            return await omada.check_device(macs, shared_age(m))
         # appareil à plusieurs MAC (bond Wi-Fi + câble) : présent si le contrôleur voit l'une d'elles
         first = None
         for mac in macs:

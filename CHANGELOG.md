@@ -4,6 +4,20 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.34.0 — 31 décembre 2026
+**Équipements TP-Link Omada** : l'état des bornes, switchs et routeurs est lu sur le contrôleur, au lieu d'un ping.
+- Nouveau type de moniteur **Équipement Omada** : la liste vient du contrôleur, classée par bornes, switchs et routeurs.
+  Un équipement déjà dans l'inventaire est relié à sa fiche ; un moniteur ping converti retrouve son équipement.
+- **Hors ligne** dès que le contrôleur n'a plus de nouvelles, sans attendre qu'il déclare l'équipement déconnecté. Un
+  redémarrage ou une mise à jour lancés depuis le contrôleur ne sont pas pris pour une panne. Un équipement vu mais pas
+  adopté est « partiel ».
+- La fiche donne aussi l'utilisation du processeur et de la mémoire.
+- Contrôleur injoignable, ou qui redémarre et ne voit plus aucun équipement : l'état est gardé, sans alerte ni réveil.
+- Une seule lecture par cycle, quel que soit le nombre de moniteurs, et seulement si l'un d'eux en a besoin. Si
+  l'application Open API n'a pas le droit de lire les équipements, la présence Wi-Fi continue de fonctionner.
+- **Paramètres → Réseau** : le test du contrôleur compte aussi les équipements.
+- Mêmes bibliothèques que dans la 0.33.0, et pas de changement de schéma de la base.
+
 ## 0.33.0 — 31 décembre 2026
 **MQTT : contrôle du message reçu**, et plus seulement de la connexion au broker.
 - **Sujet** : le moniteur s'y abonne et juge le premier message reçu. Sans sujet, seule la connexion est vérifiée, comme

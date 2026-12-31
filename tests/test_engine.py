@@ -13,11 +13,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import httpx
+
 TMP = tempfile.TemporaryDirectory()
 os.environ["WAKEMYLAN_DATA_DIR"] = TMP.name
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import access, api, checks, i18n, maintenance, monitors, notify, opnsense, probes, wol     # noqa: E402
+from app import access, api, checks, i18n, maintenance, monitors, notify, omada, opnsense, probes, wol     # noqa: E402
 from app.db import db                                                      # noqa: E402
 from app.discovery import discovery                                        # noqa: E402
 from app.events import hub                                                 # noqa: E402
@@ -496,6 +498,12 @@ async def mqtt_tests():
 
 
 # ----------------------------------------------------------------------------------------- OPNsense et Omada
+def age_omada(c: OmadaClient):
+    """Dernières lectures et erreurs gardées par le client Omada : devenues trop vieilles pour resservir."""
+    for kept in (c._data, c._errors):
+        kept.update({part: (at - 1000, x) for part, (at, x) in kept.items()})
+
+
 async def firewall_tests():
     print("Réponses imprévues d'OPNsense")
     await db.save_settings({"opnsense_url": "https://192.0.2.1", "opnsense_key": "k", "opnsense_secret": "s"})
@@ -632,7 +640,7 @@ async def firewall_tests():
     print("Réponses imprévues d'Omada")
     c, lists = OmadaClient(), []
 
-    async def fake_fetch(cfg):
+    async def fake_fetch(cfg, part):
         a = lists.pop(0)
         if isinstance(a, Exception):
             raise a
@@ -641,14 +649,14 @@ async def firewall_tests():
 
     async def read(a):
         lists.append(a)
-        c._clients_at = c._failed_at = -1000.0
+        age_omada(c)
         try:
             return sum(x["_online"] for x in (await c.clients()).values())
         except OmadaError:
             return None
     got = [await read(4), await read(0), await read(0)]
     check("plus aucun client d'un coup : état inconnu", got == [4, None, None], got)
-    c._empty_since -= 1000
+    c._empty_since["clients"] -= 1000
     check("confirmé après quelques minutes : cru", await read(0) == 0)
     got = [await read(1), await read(0)]
     check("un seul client qui part : cru tout de suite", got == [1, 0], got)
@@ -912,6 +920,82 @@ async def network_tests():
     check("un appareil n'est hors ligne qu'après deux balayages manqués", online == [1, 0], online)
     await db.save_settings({"scan_interval": 120, "offline_after": 360})
 
+    print("États d'un équipement Omada")
+    def seen(**d):
+        return omada.describe_device({**d, "_state": omada._device_state(d)})
+    # (status, detailStatus) -> état attendu ; valeurs de la documentation TP-Link
+    table = {(1, 14): True, (1, 15): True, (1, 10): True, (1, 11): True, (1, 12): True, (1, 13): True, (0, 0): False, (0, 1): False,
+             (3, 30): False, (3, 31): False, (4, 40): False, (2, 20): "partial", (2, 22): "partial", (2, 26): "partial",
+             (14, None): True, (None, 14): True, (None, 1): False, (30, None): False, (None, None): None, (9, None): None, (None, 101): None}
+    got = {k: seen(status=k[0], detailStatus=k[1])[0] for k in table}
+    check("chaque état documenté, et les valeurs imprévues", got == table, {k: (v, table[k]) for k, v in got.items() if v != table[k]})
+    check("mesures absurdes ignorées", [seen(status=1, cpuUtil=v, memUtil=v)[1] for v in (None, "7", True, float("nan"), -1, 250)]
+          == ["Connecté"] * 6)
+    check("borne reliée par Wi-Fi", seen(status=1, detailStatus=15)[1] == "Connecté par Wi-Fi à une autre borne")
+
+    print("Lecture des équipements Omada")
+    c, rows, calls = OmadaClient(), [], []
+
+    async def fetch(cfg, part="clients"):
+        calls.append(part)
+        if isinstance(rows, Exception):
+            raise rows
+        return {str(i): {"_online": up} for i, up in enumerate(rows)}
+    c._fetch = fetch
+
+    async def read(part="devices"):
+        age_omada(c)
+        try:
+            return sum(x["_online"] for x in (await getattr(c, part)()).values())
+        except OmadaError as e:
+            return str(e)
+    rows = [True, True, False]
+    check("équipements connectés comptés", await read() == 2)
+    rows = [False] * 3
+    check("tous déconnectés d'un coup : contrôleur en cours de redémarrage, pas une panne", "redémarrage" in str(await read()))
+    c._empty_since["devices"] -= omada.EMPTY_GRACE + 1
+    check("mais cru si cela dure", await read() == 0)
+    rows = [True]
+    await read()
+    rows = [False]
+    check("un seul équipement : cru tout de suite", await read() == 0)
+    rows = [True]
+    await read("clients")
+    await read()
+    rows = httpx.ConnectError("x")
+    await read()
+    calls.clear()
+    try:
+        await c.clients()
+    except OmadaError:
+        pass
+    check("contrôleur injoignable : un seul délai d'attente pour les deux listes", calls == [] and "injoignable" in c.last_error, calls)
+
+    print("Application Omada sans droit sur les équipements")
+    c, tokens = OmadaClient(), []
+
+    async def answer(method, path, body=None, auth=True):
+        if path == "/api/info":
+            return {"omadacId": "CID"}
+        if "/token" in path:
+            tokens.append(1)
+            return {"accessToken": "T", "expiresIn": 7200}
+        if "/devices" in path:
+            err = OmadaError("code -1005 Operation forbidden.")
+            err.code = -1005
+            raise err
+        return {"data": [{"siteId": "S1", "name": "Default"}]} if "/sites?" in path else {"data": [{"mac": "00-00-5E-00-53-01", "active": True}]}
+    c._call = answer
+    await db.save_settings({"omada_url": "http://192.0.2.9", "omada_client_id": "id", "omada_client_secret": "x"})
+    first = await read()
+    check("message clair, avec la réponse du contrôleur", "droit manquant" in str(first) and "-1005" in str(first), first)
+    check("clients lus quand même", await read("clients") == 1)
+    check("intégration pas en erreur pour autant", c.last_error is None, c.last_error)
+    await read()
+    await read("clients")
+    check("jeton gardé : pas un nouveau à chaque refus", len(tokens) == 1, len(tokens))
+    await db.save_settings({"omada_url": "", "omada_client_secret": ""})
+
     print("Liste Omada de plus de 1000 clients")
     for label, total in (("total absent", None), ("total en texte", "2500"), ("total normal", 2500)):
         c, pages = OmadaClient(), []
@@ -923,7 +1007,7 @@ async def network_tests():
             n = 1000 if page < 3 else 500 if page == 3 else 0
             return {"data": [{"mac": i} for i in range(n)], **({} if total is None else {"totalRows": total})}
         c._call = call
-        rows = await c._pages("v2")
+        rows = await c._pages("/clients", post=True)
         check(f"tous lus ({label})", len(rows) == 2500 and pages == [1, 2, 3], (len(rows), pages))
 
 

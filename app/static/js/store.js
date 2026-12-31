@@ -341,7 +341,7 @@ export const EVENT_INFO = {
   mac_removed: { icon: '−', label: 'Adresse MAC détachée' },
 };
 
-export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', opnsense: 'OPNsense', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
+export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-Fi Omada', omada_device: 'Équipement Omada', opnsense: 'OPNsense', tcp: 'Port TCP', http: 'HTTP(S)', dns: 'DNS', group: 'Groupe', push: 'Push HTTP',
   mysql: 'MariaDB / MySQL', mssql: 'SQL Server', mongodb: 'MongoDB', postgres: 'PostgreSQL', redis: 'Redis',
   mqtt: 'MQTT', ntp: 'NTP', smtp: 'SMTP', imap: 'IMAP', pop: 'POP3' };
 
@@ -391,10 +391,13 @@ export function misleading(m) {
   return '';
 }
 
+/** Présence Wi-Fi ou équipement : lus sur le contrôleur Omada, par l’adresse MAC. */
+export const isOmada = m => m.type === 'omada' || m.type === 'omada_device';
+
 /** Le moniteur mesure-t-il un temps de réponse ? Sinon il ne connaît qu’un état : service du pare-feu,
- *  présence Wi-Fi, groupe. Push HTTP : seulement si la machine envoie un temps (?ping=). */
+ *  présence Wi-Fi, équipement Omada, groupe. Push HTTP : seulement si la machine envoie un temps (?ping=). */
 export function hasLatency(m) {
-  if (m.type === 'group' || m.type === 'omada') return false;
+  if (m.type === 'group' || isOmada(m)) return false;
   if (m.type === 'opnsense') return isGateway(m);
   if (m.type === 'push') return m.last_latency != null || m.avg_latency_24h != null;
   return true;
@@ -407,7 +410,7 @@ const STATE_WORDS = {
   updates: { title: 'Mises à jour', up: 'À jour', partial: 'Mise à jour disponible', tile: 'Disponible', down: 'Illisibles' },
   other: { title: 'État', up: 'En ligne', down: 'Hors ligne' },
 };
-export const stateWords = m => STATE_WORDS[isUpdates(m) ? 'updates' : m.type === 'omada' || isPeer(m) ? 'wifi'
+export const stateWords = m => STATE_WORDS[isUpdates(m) ? 'updates' : isOmada(m) || isPeer(m) ? 'wifi'
   : m.type === 'opnsense' && !isGateway(m) ? 'service' : 'other'];
 
 // cible lisible d'un moniteur

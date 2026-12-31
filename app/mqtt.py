@@ -381,8 +381,8 @@ class MqttBridge:
             **self._common(f"{NODE}_scan", hub), "name": self.t("Scanner le réseau"), "icon": "mdi:radar",
             "command_topic": f"{self.base}/scan", "payload_press": "PRESS"}
 
-        types = {"ping": "Ping", "arp": "ARP", "omada": "Omada", "opnsense": "OPNsense", "tcp": "TCP", "http": "HTTP(S)", "dns": "DNS",
-                 "group": self.t("Groupe (service)"), "push": "Push HTTP", "mysql": "MariaDB / MySQL",
+        types = {"ping": "Ping", "arp": "ARP", "omada": "Omada", "omada_device": self.t("Équipement Omada"),
+                 "opnsense": "OPNsense", "tcp": "TCP", "http": "HTTP(S)", "dns": "DNS", "group": self.t("Groupe (service)"), "push": "Push HTTP", "mysql": "MariaDB / MySQL",
                  "mssql": "SQL Server", "mongodb": "MongoDB", "postgres": "PostgreSQL", "redis": "Redis",
                  "mqtt": "MQTT", "ntp": "NTP", "smtp": "SMTP", "imap": "IMAP", "pop": "POP3"}
         for m in await db.all("SELECT id, name, type, wol_mac FROM monitors"):

@@ -61,6 +61,9 @@ export default {
         partiellement en ligne selon le nombre de membres facultatifs disponibles.</p>
       <p>Le type Présence Wi-Fi (Omada) lit la liste des clients d'un contrôleur TP-Link Omada, réglé dans les Paramètres :
         rien n'est envoyé à l'appareil. C'est le bon choix pour les caméras et objets sur batterie, qu'un ping réveille.</p>
+      <p>Le type Équipement Omada donne l'état des bornes, switchs et routeurs TP-Link tel que le contrôleur le connaît,
+        sans ping. Si le contrôleur ne répond plus, l'état est gardé et aucune alerte n'est envoyée : ajoutez un moniteur
+        pour le contrôleur lui-même.</p>
       <div class="help-links"><router-link to="/monitors">→ Moniteurs</router-link></div>
     </div>
 

@@ -1,4 +1,4 @@
-"""Présence Wi-Fi par le contrôleur Omada, contre un faux contrôleur local : python tests/test_omada.py
+"""Présence Wi-Fi et équipements lus sur le contrôleur Omada, contre un faux contrôleur local : python tests/test_omada.py
 
 Instance isolée (dossier temporaire, port local) ; aucune donnée réelle n'est utilisée."""
 import json
@@ -42,8 +42,19 @@ def check(label, ok, detail=""):
 # ------------------------------------------------------------------ faux contrôleur Omada
 CAM1, CAM2, CAM3, WIRED = "00:00:5e:00:53:01", "00:00:5e:00:53:02", "00:00:5e:00:53:03", "00:00:5e:00:53:04"
 
+AP, SWITCH, ROUTER, NEW = "00:00:5e:00:53:a1", "00:00:5e:00:53:a2", "00:00:5e:00:53:a3", "00:00:5e:00:53:a4"
+dash = lambda mac: mac.upper().replace(":", "-")
+
 
 class Fake:
+    devices_allowed = True       # False : l'application n'a pas le droit de lire les équipements
+    devices = [
+        {"mac": dash(AP), "name": "Borne salon", "type": "ap", "model": "EAP000 v1.0", "modelName": "EAP000", "ip": "192.0.2.61",
+         "status": 1, "detailStatus": 14, "cpuUtil": 7, "memUtil": 48},
+        {"mac": dash(SWITCH), "name": "Switch garage", "type": "switch", "modelName": "SG0000P", "status": 0, "detailStatus": 0},
+        {"mac": dash(ROUTER), "name": "Routeur", "type": "gateway", "status": 1, "detailStatus": 13},
+        {"mac": dash(NEW), "name": "Borne neuve", "type": "ap", "status": 2, "detailStatus": 20},
+    ]
     v2 = True                    # False : contrôleur 5.x (la v2 répond par une erreur)
     expire_next = False          # le prochain appel répond « jeton expiré »
     secret = "le-secret"
@@ -94,6 +105,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/openapi/v1/CID/sites?"):
             return self.reply({"errorCode": 0, "result": {"data": [{"siteId": "S1", "name": "Default"},
                                                                    {"siteId": "S2", "name": "Garage"}]}})
+        if path.startswith("/openapi/v1/CID/sites/S1/devices?"):
+            if not Fake.devices_allowed:
+                return self.reply({"errorCode": -1005, "msg": "Operation forbidden."})
+            q = dict(x.split("=") for x in path.split("?")[1].split("&"))
+            return self.reply({"errorCode": 0, "result": {"totalRows": len(Fake.devices),
+                                                          "data": Fake.devices if q["page"] == "1" else []}})
         if "/sites/S1/clients" in path or "/sites/S2/clients" in path:
             if path.startswith("/openapi/v2/"):
                 if not Fake.v2:
@@ -167,6 +184,13 @@ def main():
         r = a.post("/settings/omada/test", json=good)
         check("test : clients lus sur toutes les pages", r.status_code == 200 and r.json()["clients"] == 1504
               and r.json()["online"] == 1503 and r.json()["api"] == "v2", r.text)
+        check("test : équipements comptés", r.json()["devices"] == 4 and r.json()["devices_online"] == 2, r.text)
+        Fake.devices_allowed = False
+        r = a.post("/settings/omada/test", json=good)
+        check("test : droit absent sur les équipements, les clients suffisent", r.status_code == 200
+              and r.json()["clients"] == 1504 and r.json()["devices"] is None, r.text)
+        Fake.devices_allowed = True
+        Fake.calls.clear()
         check("adresse sans http refusée", a.put("/settings", json={"omada_url": "omada.lan"}).status_code == 400)
         check("réglages enregistrés", a.put("/settings", json=good).status_code == 200)
         s = a.get("/settings").json()
@@ -214,6 +238,40 @@ def main():
         check("import désactivé : plus de synchronisation affichée", not a.get("/dashboard").json()["scan"].get("omada_sync"))
         a.put("/settings", json={"omada_import": True})
 
+        check("équipements jamais lus sans moniteur qui en a besoin", not any("/devices" in c for c in Fake.calls), Fake.calls[-5:])
+
+        print("Équipements (bornes, switchs, routeurs)")
+        sql("INSERT INTO devices(id, mac, ip, name, known) VALUES(9502, ?, '192.0.2.61', 'Ma borne', 1)", AP, write=True)
+        rows = a.get("/omada/devices").json()
+        e = {x["mac"]: x for x in rows}
+        check("liste proposée : nom, type, modèle, état", len(rows) == 4 and e[AP]["name"] == "Borne salon" and e[AP]["kind"] == "ap"
+              and e[AP]["model"] == "EAP000" and e[AP]["up"] and e[NEW]["up"] and not e[SWITCH]["up"] and e[ROUTER]["kind"] == "gateway", rows)
+        check("équipement de l'inventaire : relié à sa fiche", e[AP]["device_id"] == 9502 and e[SWITCH]["device_id"] is None, rows)
+        a.post("/users", json={"username": "op", "password": "mot-de-passe-2", "role": "operator", "all_devices": False})
+        with httpx.Client(base_url=API, timeout=30) as op:
+            op.post("/auth/login", json={"username": "op", "password": "mot-de-passe-2"})
+            r = op.get("/omada/devices")
+            check("compte limité : liste refusée", r.status_code == 403, r.text)
+            r = op.post("/monitors", json={"name": "Switch", "type": "omada_device", "target": SWITCH})
+            check("compte limité : équipement hors de son périmètre refusé", r.status_code == 403, r.text)
+        eq = lambda **kw: a.post("/monitors", json={"name": "Équipement", "type": "omada_device", "interval": 10, "retries": 0, **kw})
+        check("équipement : MAC invalide refusée", eq(target="192.0.2.61").status_code == 422)
+        Fake.calls.clear()
+        e1, e2, e3, e4, e5 = (r.json()["id"] for r in (eq(device_id=9502), eq(target=dash(SWITCH)), eq(target=ROUTER), eq(target=NEW),
+                                                       eq(target="00:00:5e:00:53:ff")))
+        st = wait_status(e1, 1)
+        check("borne connectée, par la fiche de l'appareil", tuple(st) == (1, "Connecté · processeur 7 % · mémoire 48 %"), st)
+        st = wait_status(e2, 0)
+        check("switch déconnecté : hors ligne", tuple(st) == (0, "Déconnecté du contrôleur"), st)
+        st = wait_status(e3, 1)
+        check("redémarrage demandé au contrôleur : pas de fausse panne", tuple(st) == (1, "Connecté · redémarrage en cours"), st)
+        st = wait_status(e4, 4)
+        check("équipement pas adopté : partiel", st[0] == 4 and "pas adopté" in st[1], st)
+        st = wait_status(e5, 0)
+        check("équipement inconnu : hors ligne", st[0] == 0 and "inconnu" in st[1], st)
+        reads = [c for c in Fake.calls if c.endswith("/devices")]
+        check("une seule lecture de la liste pour 5 équipements", 0 <= len(reads) <= 1, reads)
+
         print("Moniteurs")
         mk = lambda **kw: a.post("/monitors", json={"name": "Cam", "type": "omada", "interval": 10, "retries": 0, **kw})
         Fake.calls.clear()
@@ -251,8 +309,12 @@ def main():
         wait_status(m3, 0)
 
         print("Reprise sur erreur")
+        Fake.devices[0].update(status=3, detailStatus=30)       # vu plus bas, après la même attente
         Fake.expire_next = True
         time.sleep(16)
+        st = wait_status(e1, 0, 40)
+        check("borne muette : hors ligne sans attendre que le contrôleur la dise déconnectée",
+              tuple(st) == (0, "Ne répond plus au contrôleur"), st)
         st = wait_status(m1, 1)
         tok = Fake.tokens
         check("jeton expiré : renouvelé sans échec", st[0] == 1 and tok >= 2, (st, tok))
@@ -267,19 +329,23 @@ def main():
         check("contrôleur 5.x : bascule sur l'API v1", st[0] == 1 and "indisponible" not in st[1] and v1(), (st, Fake.calls[-4:]))
         check("v1 : client absent hors ligne", wait_status(m3, 0)[0] == 0)
         a.put("/settings", json={"omada_url": "http://127.0.0.1:9", "omada_client_secret": Fake.secret})
-        beats = sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m1)[0][0]
         st = None
         for _ in range(120):
             st = sql("SELECT status, last_msg FROM monitors WHERE id=?", m1)[0]
             if "indisponible" in (st[1] or ""):
                 break
             time.sleep(0.25)
+        # compté ici : une vérification déjà lancée avec l'ancienne adresse a pu finir juste après le changement
+        beats = sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m1)[0][0]
         # on ne sait plus rien des appareils : ni panne, ni alerte, ni réveil, ni mesure enregistrée
         check("contrôleur injoignable : état gardé, message clair", st[0] == 1 and "API Omada indisponible" in st[1], st)
         check("contrôleur injoignable : moniteur hors ligne le reste", wait_status(m4, 0)[0] == 0)
         time.sleep(12)
         check("contrôleur injoignable : aucune mesure enregistrée (disponibilité non faussée)",
               sql("SELECT COUNT(*) FROM heartbeats WHERE monitor_id=?", m1)[0][0] == beats)
+        rows = sql("SELECT status, last_msg FROM monitors WHERE id IN (?, ?)", e2, e3)
+        check("contrôleur injoignable : les équipements gardent aussi leur état",
+              [r[0] for r in rows] == [0, 1] and all("indisponible" in r[1] for r in rows), rows)
         check("contrôleur injoignable : aucune alerte",
               not sql("SELECT 1 FROM heartbeats WHERE monitor_id=? AND status=0", m1))
         out = (DATA / "sortie.txt").read_text()

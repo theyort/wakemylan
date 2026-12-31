@@ -76,7 +76,7 @@ DEFAULT_SETTINGS = {
     "influx_prefix": "wolw",      # préfixe des mesures : wolw_monitor, wolw_device…
     "influx_interval": 60,        # secondes entre deux instantanés appareils / groupes / réseau
     "influx_verify_tls": True,
-    # contrôleur TP-Link Omada (moniteurs « Présence Wi-Fi ») : application Open API en mode « Client »
+    # contrôleur TP-Link Omada (moniteurs « Présence Wi-Fi » et « Équipement Omada ») : application Open API en mode « Client »
     "omada_url": "",              # ex. https://192.168.1.2:8043
     "omada_client_id": "",
     "omada_client_secret": "",

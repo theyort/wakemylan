@@ -32,7 +32,7 @@ from .influx import influx
 from .mqtt import TOPIC_RE, mqtt
 from .offsite import TARGETS, CopyError, offsite, parse_smb, usb_volumes
 from .logs import LEVELS, FACILITIES, audit, center as log_center
-from .monitors import DEVICE_TYPES, MONITOR_TYPES, is_updates, runner
+from .monitors import DEVICE_TYPES, MONITOR_TYPES, OMADA_TYPES, is_updates, runner
 from .netutil import encodable, is_random_mac, list_interfaces, mask_url, normalize_mac, valid_http_url
 from . import omada as omada_mod
 from .omada import omada
@@ -336,6 +336,12 @@ async def random_purge(body: RandomPurgeIn, request: Request):
     return {"deleted": n}
 
 
+async def _ids_by_mac() -> dict[str, int]:
+    """Appareil de l'inventaire pour chaque adresse MAC connue (écrite comme dans les listes Omada)."""
+    return {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all(
+        "SELECT id, mac FROM devices UNION ALL SELECT device_id, mac FROM device_macs")}
+
+
 @api.get("/devices/links")
 async def device_links(scope: Scope = Depends(get_scope)):
     """Carte vivante : à quoi chaque appareil est relié selon le contrôleur Omada (borne Wi-Fi et signal,
@@ -346,8 +352,7 @@ async def device_links(scope: Scope = Depends(get_scope)):
         clients = await omada.clients()
     except omada_mod.OmadaError as e:
         return {"enabled": True, "error": str(e), "links": [], "aps": []}
-    ids = {omada_mod.norm_mac(r["mac"]): r["id"] for r in await db.all(
-        "SELECT id, mac FROM devices UNION ALL SELECT device_id, mac FROM device_macs")}
+    ids = await _ids_by_mac()
     links, aps, hidden = [], {}, {}
     for mac, c in clients.items():
         did = ids.get(mac)
@@ -753,7 +758,7 @@ class MonitorIn(BaseModel):
                 raise ValueError("Choisissez ce qu'il faut surveiller sur le pare-feu")
             if not self.target.startswith(opnsense_mod.WG_PREFIX):
                 self.config = {}                     # délai sans échange : pairs WireGuard seulement
-        if self.type == "omada" and not self.device_id:
+        if self.type in OMADA_TYPES and not self.device_id:
             try:
                 self.target = normalize_mac(self.target or "")
             except ValueError:
@@ -1454,6 +1459,19 @@ async def opnsense_test(values: dict):
 @api.get("/settings/opnsense/status", dependencies=[Depends(require_admin)])
 async def opnsense_status():
     return {"configured": opnsense_mod.configured(), "last_error": opnsense.last_error, "last_ok": opnsense.last_ok}
+
+
+@api.get("/omada/devices", dependencies=[Depends(require_operator)])
+async def omada_devices(scope: Scope = Depends(get_scope)):
+    """Équipements gérés par le contrôleur, pour le formulaire des moniteurs ; device_id : sa fiche dans l'inventaire."""
+    if not scope.all:
+        raise HTTPException(403, "Réservé aux comptes qui voient tout le réseau")
+    try:
+        rows = await omada_mod.equipment()
+    except omada_mod.OmadaError as e:
+        raise HTTPException(400, f"API Omada : {e}")
+    ids = await _ids_by_mac()
+    return [{**r, "device_id": ids.get(omada_mod.norm_mac(r["mac"]))} for r in rows]
 
 
 @api.get("/opnsense/targets", dependencies=[Depends(require_operator)])

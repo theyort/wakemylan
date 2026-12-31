@@ -216,7 +216,10 @@ export default {
       this.omadaTesting = true; this.omadaResult = null;
       try {
         const r = await api('/settings/omada/test', { method: 'POST', body: this.s });
-        this.omadaResult = { ok: true, text: `Connexion réussie en ${r.ms} ms : ${r.clients} clients lus (API ${r.api}), dont ${r.online} connectés.` };
+        const parts = [t('Connexion réussie en {0} ms : {1} clients lus (API {2}), dont {3} connectés.', [r.ms, r.clients, r.api, r.online]),
+          r.devices === null ? t('Équipements (bornes, switchs) non lus : vérifiez le droit de l’application sur les équipements du site.')
+                             : t('{0} équipement(s), dont {1} connecté(s).', [r.devices, r.devices_online])];
+        this.omadaResult = { ok: true, text: own(parts.join(' ')) };
       } catch (e) { this.omadaResult = { ok: false, text: e.message }; }
       this.omadaTesting = false;
     },
@@ -328,11 +331,11 @@ export default {
           </div>
         </div></section>
         <section class="card set-card"><div class="card-head">
-          <state-icon sm :path="INT_ICONS.omada" :cls="intState('omada').cls"></state-icon><h2>Contrôleur Omada (présence Wi-Fi)</h2>
+          <state-icon sm :path="INT_ICONS.omada" :cls="intState('omada').cls"></state-icon><h2>Contrôleur Omada</h2>
           <span class="badge" :class="intState('omada').badge">{{ intState('omada').label }}</span></div><div class="card-pad form">
           <div class="form">
-            <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » et l'inventaire du réseau : la présence d'un
-              appareil est lue sur le contrôleur TP-Link Omada, sans rien lui envoyer. Dans le contrôleur : <b>Paramètres globaux → Plateforme
+            <p class="hint" style="margin:0">Pour les moniteurs « Présence Wi-Fi (Omada) » et « Équipement Omada » (bornes, switchs, routeurs),
+              et pour l'inventaire du réseau : l'état est lu sur le contrôleur TP-Link Omada, sans rien envoyer aux appareils. Dans le contrôleur : <b>Paramètres globaux → Plateforme
               d'intégration → Open API</b>, ajoutez une application en mode <b>Client</b> avec un accès en lecture au site, puis
               reportez ici son identifiant et son secret.</p>
             <div class="form-grid">
