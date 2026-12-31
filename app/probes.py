@@ -11,6 +11,7 @@ import contextvars
 import imaplib
 import json
 import poplib
+import re
 import smtplib
 import socket
 import functools
@@ -303,15 +304,84 @@ async def redis(host, cfg, timeout):
 
 
 # ================================================================================ autres services
+def _excerpt(text: str, size: int = 100) -> str:
+    """Texte venu du broker, sur une ligne et raccourci, pour l'afficher dans un message."""
+    text = " ".join("".join(c if c.isprintable() else " " for c in text[:size * 10]).split())
+    return text if len(text) <= size else text[:size - 1] + "…"
+
+
+def _json_field(data, path: str):
+    """Champ d'un message JSON : « state », « batterie.niveau », « capteurs[0].etat ». LookupError s'il n'existe pas."""
+    for key in re.findall(r"[^.\[\]]+", path.removeprefix("$")):
+        try:
+            data = data[int(key)] if isinstance(data, list) else data[key]
+        except (TypeError, ValueError):               # pas une liste ni un objet, ou rang qui n'est pas un nombre
+            raise LookupError(path) from None
+    return data
+
+
+def _json_equal(value, expected: str) -> bool:
+    if isinstance(value, str):
+        return value == expected
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            return float(expected) == value           # 21 et 21.0 : la même valeur
+        except ValueError:
+            return False
+    return json.dumps(value, ensure_ascii=False) == (expected if isinstance(value, (list, dict)) else expected.lower())
+
+
+def _mqtt_verdict(payload: bytes, retained: bool, cfg: dict) -> tuple[bool, str]:
+    """Le message reçu est-il celui attendu ? Un message conservé par le broker (retain) est signalé : il ne prouve
+    pas que l'appareil publie encore."""
+    topic, text = _excerpt(cfg["topic"], 80), payload.decode(errors="replace")
+    head = f"Message conservé par le broker sur « {topic} »" if retained else f"Message reçu sur « {topic} »"
+    shown = _excerpt(text) or "(message vide)"
+    if cfg["check"] == "keyword":
+        word, found = _excerpt(cfg["keyword"], 60), cfg["keyword"] in text
+        if found and cfg["keyword_absent"]:
+            return False, f"{head} — le mot-clé « {word} » est présent : {shown}"
+        if not found and not cfg["keyword_absent"]:
+            return False, f"{head} — mot-clé « {word} » introuvable : {shown}"
+    elif cfg["check"] == "json":
+        path = _excerpt(cfg["json_path"], 60)
+        try:
+            data = json.loads(text)
+        except (ValueError, RecursionError):
+            return False, f"{head} — ce n'est pas du JSON : {shown}"
+        try:
+            value = _json_field(data, cfg["json_path"])
+        except LookupError:
+            return False, f"{head} — champ « {path} » absent : {shown}"
+        got = _excerpt(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False), 60)
+        if not _json_equal(value, cfg["expected"]):
+            return False, f"{head} — {path} = {got} (attendu : {_excerpt(cfg['expected'], 60)})"
+        shown = f"{path} = {got}"
+    return True, f"{head} — {shown}"
+
+
 async def mqtt(host, cfg, timeout):
+    """Connexion au broker puis, si un sujet est indiqué, contrôle du premier message reçu. Le temps de réponse est
+    celui du broker, sans l'attente du message : elle dépend de l'appareil qui publie."""
     import aiomqtt
     t0 = time.perf_counter()
     try:
         async with aiomqtt.Client(host, int(cfg["port"]), username=cfg["username"] or None,
                                   password=cfg["password"] or None, timeout=timeout,
                                   identifier=f"wakemylan-sonde-{int(time.time() * 1000)}",
-                                  tls_context=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None):
-            pass
+                                  tls_context=_tls_context(cfg["verify_tls"]) if cfg["tls"] else None) as client:
+            if cfg["topic"]:
+                left = max(1, timeout - (time.perf_counter() - t0))
+                codes = await client.subscribe(cfg["topic"], timeout=left)
+                latency, topic = _ms(t0), _excerpt(cfg["topic"], 80)
+                if any(c.is_failure for c in codes):
+                    return False, latency, f"Abonnement à « {topic} » refusé par le broker : vérifiez les droits du compte"
+                try:
+                    msg = await asyncio.wait_for(anext(client.messages), timeout)
+                except asyncio.TimeoutError:
+                    return False, latency, f"Aucun message reçu sur « {topic} » en {timeout:g} s"
+                ok, text = _mqtt_verdict(msg.payload, msg.retain, cfg)
+                return ok, latency, text
         return True, _ms(t0), "Connecté au broker MQTT"
     except Exception as e:
         return False, None, f"MQTT : {_err(e)}"

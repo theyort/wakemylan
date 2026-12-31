@@ -419,6 +419,7 @@ export function monitorTarget(m) {
   }
   if (m.type === 'push') return m.last_push ? `dernier battement ${ago(m.last_push)}` : 'en attente du premier battement';
   const host = m.device_ip || m.target || '';
+  if (m.type === 'mqtt' && m.config?.topic) return `${host}:${m.config.port} · ${m.config.topic}`;
   if (m.type === 'tcp' || (m.config && 'port' in m.config && m.type !== 'http')) return `${host}:${m.config?.port ?? '?'}`;
   if (m.type === 'dns') return `${m.target} (${m.config?.rtype || 'A'}${m.config?.server ? ' @ ' + m.config.server : ''})`;
   return host;

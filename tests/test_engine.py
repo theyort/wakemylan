@@ -362,6 +362,139 @@ async def probe_tests():
     check("MongoDB : délai sur chaque lecture", seen.get("socketTimeoutMS") == 4000, seen)
 
 
+class Broker:
+    """Broker MQTT 3.1.1 réduit au nécessaire. topics : sujet -> (message, conservé, délai avant envoi) ; un sujet
+    absent n'envoie rien, « interdit » est refusé, « coupe » ferme la connexion."""
+    def __init__(self, topics):
+        self.topics, self.open, self.subscribed = topics, 0, []
+
+    async def serve(self, reader, writer):
+        self.open += 1
+        try:
+            while True:
+                kind = (await reader.readexactly(1))[0] >> 4
+                size = shift = 0
+                while True:
+                    b = (await reader.readexactly(1))[0]
+                    size |= (b & 127) << shift
+                    shift += 7
+                    if b < 128:
+                        break
+                body = await reader.readexactly(size)
+                if kind == 1:                                    # CONNECT -> CONNACK
+                    writer.write(b"\x20\x02\x00\x00")
+                elif kind == 8:                                  # SUBSCRIBE -> SUBACK, puis message
+                    topic = body[4:4 + int.from_bytes(body[2:4], "big")].decode()
+                    self.subscribed.append(topic)
+                    writer.write(b"\x90\x03" + body[:2] + (b"\x80" if topic == "interdit" else b"\x00"))
+                    if topic == "coupe":
+                        await writer.drain()
+                        return
+                    if topic in self.topics:
+                        payload, retained, delay = self.topics[topic]
+                        await asyncio.sleep(delay)
+                        data = len(topic.encode()).to_bytes(2, "big") + topic.encode() + payload
+                        n, length = len(data), b""
+                        while True:
+                            n, b = n >> 7, n & 127
+                            length += bytes([b | (128 if n else 0)])
+                            if not n:
+                                break
+                        writer.write(bytes([0x30 | retained]) + length + data)
+                elif kind == 14:                                 # DISCONNECT
+                    return
+                await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            self.open -= 1
+            writer.close()
+
+
+async def mqtt_tests():
+    print("Sonde MQTT")
+    doc = json.dumps({"state": "online", "batterie": {"niveau": 21.0, "faible": False}, "capteurs": [{"etat": None}, 7]})
+    broker = Broker({
+        "etat": (b"online", 1, 0), "direct": (b"online", 0, 0.3), "lent": (b"online", 0, 2.5), "nok": (b"disconnected", 1, 0),
+        "json": (doc.encode(), 1, 0), "vide": (b"", 0, 0), "binaire": (b"\xff\xfe\x00online\n\x1b[31m" + b"x" * 300_000, 0, 0),
+        "profond": (b"[" * 200_000, 0, 0)})
+    server = await asyncio.start_server(broker.serve, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+
+    async def ask(topic="", timeout=3, **cfg):
+        return await probes.run("mqtt", "127.0.0.1", checks.clean_config("mqtt", {"port": port, "topic": topic, **cfg}), timeout)
+
+    r = await ask()
+    check("sans sujet : connexion seulement", r[0] is True and r[2] == "Connecté au broker MQTT" and not broker.subscribed, r)
+    old = checks.clean_config("mqtt", {"port": port, "username": "", "password": "", "tls": False, "verify_tls": True})
+    r = await probes.run("mqtt", "127.0.0.1", old, 3)
+    check("moniteur créé avant cette version : inchangé", r[0] is True and r[2] == "Connecté au broker MQTT", r)
+    r = await ask("etat", keyword="online")
+    check("mot-clé présent, message conservé signalé", r[0] is True and "conservé par le broker" in r[2] and r[2].endswith("online"), r)
+    r = await ask("direct", keyword="online")
+    check("message publié pendant la vérification", r[0] is True and r[2].startswith("Message reçu sur « direct »"), r)
+    check("temps de réponse : sans l'attente du message", r[1] is not None and r[1] < 250, r)
+    r = await ask("etat", keyword="ONLINE")
+    check("mot-clé absent : hors ligne, message affiché", r[0] is False and "introuvable : online" in r[2], r)
+    r = await ask("nok", keyword="disconnected", keyword_absent=True)
+    check("mot-clé interdit présent : hors ligne", r[0] is False and "est présent" in r[2], r)
+    r = await ask("etat", keyword="disconnected", keyword_absent=True)
+    check("mot-clé interdit absent : en ligne", r[0] is True, r)
+    t0 = time.monotonic()
+    r = await ask("lent", timeout=1, keyword="online")
+    check("aucun message dans le délai : hors ligne", r[0] is False and r[2] == "Aucun message reçu sur « lent » en 1 s"
+          and time.monotonic() - t0 < 2.5, (r, time.monotonic() - t0))
+    r = await ask("interdit", keyword="online")
+    check("abonnement refusé : dit clairement", r[0] is False and "refusé par le broker" in r[2], r)
+    r = await ask("coupe", keyword="online")
+    check("connexion coupée pendant l'attente : hors ligne", r[0] is False and r[2].startswith("MQTT : "), r)
+
+    async def field(path, expected):
+        return await ask("json", check="json", json_path=path, expected=expected)
+    good = [("state", "online"), ("$.state", "online"), ("batterie.niveau", "21"), ("batterie.niveau", "21.0"),
+            ("batterie.faible", "False"), ("capteurs[0].etat", "null"), ("capteurs[1]", "7"), ("capteurs.1", "7")]
+    r = [(*g, x) for g in good for x in [await field(*g)] if x[0] is not True]
+    check("champs JSON : texte, nombre, booléen, liste", not r, r)
+    bad = [("state", "offline"), ("batterie.niveau", "22"), ("batterie.niveau", "haut"), ("batterie.faible", "0"),
+           ("absent", "x"), ("state.x", "x"), ("capteurs[9]", "7"), ("capteurs.x", "7")]
+    r = [(*b, x) for b in bad for x in [await field(*b)] if x[0] is not False or "inattendue" in x[2]]
+    check("valeur différente ou champ absent : hors ligne", not r, r)
+    r = await field("batterie.niveau", "22")
+    check("la valeur lue et celle attendue sont affichées", r[2].endswith("batterie.niveau = 21.0 (attendu : 22)"), r)
+    r = [await ask(t, check="json", json_path="a", expected="b") for t in ("etat", "vide", "profond")]
+    check("message qui n'est pas du JSON : hors ligne", all(x[0] is False and "pas du JSON" in x[2] for x in r), r)
+    r = await ask("vide", check="any")
+    check("n'importe quel message, même vide", r[0] is True and "(message vide)" in r[2], r)
+    r = await ask("binaire", keyword="online")
+    check("message binaire et très long : affiché sans risque", r[0] is True and len(r[2]) < monitors.MAX_MSG and r[2].isprintable(), r)
+    limit = time.monotonic() + 4                                 # le faux broker finit d'abord d'attendre sur « lent »
+    while broker.open and time.monotonic() < limit:
+        await asyncio.sleep(0.05)
+    check("aucune connexion laissée ouverte", broker.open == 0, broker.open)
+    server.close()
+
+    def refused(**cfg):
+        try:
+            checks.clean_config("mqtt", cfg)
+        except ValueError:
+            return True
+    wrong = [{"topic": "a/#", "check": "any"}, {"topic": "a/+/b", "keyword": "x"}, {"topic": "a"}, {"topic": "a", "keyword": "  "},
+             {"topic": "a", "check": "json", "json_path": "x"}, {"topic": "a", "check": "json", "expected": "x"},
+             {"topic": "a", "check": "autre", "keyword": "x"}, {"keyword": "x"}, {"check": "json", "expected": "x"}, {"topic": "a" * 501, "check": "any"}]
+    check("réglages incomplets ou ambigus refusés", all(refused(**w) for w in wrong), [w for w in wrong if not refused(**w)])
+    fine = [{}, {"check": "any"}, {"check": "json", "keyword": "x"}, {"topic": "a", "check": "any"}]
+    check("sans sujet ni résultat attendu : accepté", not any(refused(**w) for w in fine), [w for w in fine if refused(**w)])
+    texts = [probes._mqtt_verdict(p, r, checks.clean_config("mqtt", {"topic": "a/b", **c}))[1] for r in (True, False) for p, c in (
+        (b"xx", {"keyword": "xx"}), (b"xx", {"keyword": "yy"}), (b"xx", {"keyword": "xx", "keyword_absent": True}),
+        (b"xx", {"check": "json", "json_path": "k", "expected": "v"}), (b'{"z": 1}', {"check": "json", "json_path": "k", "expected": "v"}),
+        (b'{"k": 1}', {"check": "json", "json_path": "k", "expected": "2"}), (b"", {"check": "any"}))]
+    texts += ["Aucun message reçu sur « a/b » en 30 s", "Abonnement à « a/b » refusé par le broker : vérifiez les droits du compte"]
+    french = ("Message conservé", "Message reçu", "mot-clé", "champ", "attendu", "vide)", "Aucun", "refusé", "n'est pas")
+    left = [(lang, x) for lang in ("en", "de", "it", "es") for t in texts for x in [i18n.tx(t, lang)]
+            if x == t or any(w in x for w in french)]
+    check("messages traduits dans les quatre langues", not left, left[:6])
+
+
 # ----------------------------------------------------------------------------------------- OPNsense et Omada
 async def firewall_tests():
     print("Réponses imprévues d'OPNsense")
@@ -796,8 +929,8 @@ async def network_tests():
 
 async def main():
     await db.connect()
-    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, probe_tests, firewall_tests, api_tests,
-                 maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, network_tests):
+    for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, probe_tests, mqtt_tests, firewall_tests,
+                 api_tests, maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, network_tests):
         try:
             await test()
         except Exception as e:

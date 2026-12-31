@@ -33,6 +33,7 @@ EXTRA_KEYS = [
     "obligatoire", "facultatif", "actif", "active", "inactive", "jamais", "7 j", "30 j", "{0} j {1} h",
     "{0} : hors ligne", "{0} : de nouveau en ligne", "{0} : fonctionne partiellement",
     "seconde", "secondes", "minute", "minutes", "heure", "heures", "jour", "jours",
+    "(message vide)", "{0} — champ « {1} » absent : {2}", "{0} = {1} (attendu : {2})",
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
 ]
 

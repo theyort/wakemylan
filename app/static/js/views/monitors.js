@@ -555,7 +555,7 @@ const CONFIG_DEFAULTS = {
   mongodb: { port: 27017, username: '', password: '', database: 'admin', tls: false, verify_tls: true },
   postgres: { port: 5432, username: '', password: '', database: 'postgres', query: '', tls: false, verify_tls: true },
   redis: { port: 6379, username: '', password: '', tls: false, verify_tls: true },
-  mqtt: { port: 1883, username: '', password: '', tls: false, verify_tls: true },
+  mqtt: { port: 1883, username: '', password: '', tls: false, verify_tls: true, topic: '', check: 'keyword', keyword: '', keyword_absent: false, json_path: '', expected: '' },
   ntp: { port: 123, max_offset_ms: 1000 },
   smtp: { port: 25, security: 'none', username: '', password: '', verify_tls: true },
   imap: { port: 143, security: 'none', username: '', password: '', verify_tls: true },
@@ -577,7 +577,7 @@ const TYPE_HINTS = {
   smtp: 'Vérifie que le serveur d\'envoi répond, avec STARTTLS ou SSL et connexion en option.',
   imap: 'Vérifie que le serveur IMAP répond, avec STARTTLS ou SSL et connexion en option.',
   pop: 'Vérifie que le serveur POP3 répond, avec STARTTLS ou SSL et connexion en option.',
-  mqtt: 'Se connecte au broker MQTT (identifiants et TLS en option).',
+  mqtt: 'Se connecte au broker MQTT et, si vous indiquez un sujet, contrôle le message reçu.',
   ntp: 'Interroge le serveur de temps et contrôle le décalage d\'horloge.',
   push: 'La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).',
   group: 'Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.',
@@ -1046,6 +1046,32 @@ export const MonitorForm = {
           <label v-if="'tls' in f.config" class="check"><input type="checkbox" v-model="f.config.tls"> Connexion chiffrée (TLS)</label>
           <label v-if="'verify_tls' in f.config && (MAIL_TYPES.includes(f.type) ? f.config.security !== 'none' : f.config.tls)" class="check">
             <input type="checkbox" v-model="f.config.verify_tls"> Vérifier le certificat TLS</label>
+          <template v-if="f.type === 'mqtt'">
+            <div class="form-grid">
+              <label class="field"><span>Sujet MQTT (facultatif)</span>
+                <input type="text" class="mono" v-model.trim="f.config.topic" maxlength="500" placeholder="zigbee2mqtt/bridge/state">
+                <span class="hint">Un seul sujet, sans + ni #. Vide : seule la connexion au broker est vérifiée.</span></label>
+              <label class="field"><span>Type de vérification du message</span>
+                <select v-model="f.config.check">
+                  <option value="keyword">Contient un mot-clé</option>
+                  <option value="json">Valeur d'un champ JSON</option>
+                  <option value="any">Message reçu, quel que soit son contenu</option>
+                </select></label>
+              <label v-if="f.config.check === 'keyword'" class="field"><span>Mot-clé attendu</span>
+                <input type="text" v-model="f.config.keyword" maxlength="500" placeholder="online" :required="!!f.config.topic">
+                <span class="hint">Majuscules et minuscules comptent. Attention : « connected » se trouve aussi dans « disconnected ».</span></label>
+              <template v-if="f.config.check === 'json'">
+                <label class="field"><span>Champ JSON</span>
+                  <input type="text" class="mono" v-model.trim="f.config.json_path" maxlength="500" placeholder="state" :required="!!f.config.topic">
+                  <span class="hint">Sous-champ : batterie.niveau ; élément d'une liste : capteurs[0].etat</span></label>
+                <label class="field"><span>Valeur attendue</span>
+                  <input type="text" class="mono" v-model.trim="f.config.expected" maxlength="500" placeholder="online" :required="!!f.config.topic"></label>
+              </template>
+            </div>
+            <label v-if="f.config.check === 'keyword'" class="check"><input type="checkbox" v-model="f.config.keyword_absent"> Hors ligne si le mot-clé est <b>présent</b> (au lieu d'absent)</label>
+            <p class="note">Le premier message lu décide de l'état. Si le broker en conserve un (option « retain »),
+              il est lu tout de suite, même si l'appareil ne publie plus. Sinon, un message doit arriver pendant le délai d'attente réglé plus bas.</p>
+          </template>
           <p v-if="DB_TYPES.includes(f.type) || MAIL_TYPES.includes(f.type)" class="note">Conseil : utilisez un compte dédié en lecture
             seule. Le mot de passe est conservé par WakeMyLAN et n'est jamais renvoyé au navigateur.</p>
         </template>

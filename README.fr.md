@@ -25,8 +25,8 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
   nom d'hôte, MAC aléatoires, plusieurs IP par machine, historique, alerte « nouvel appareil ».
 - **Moniteurs** (façon Uptime Kuma) : ping, présence ARP, port TCP, HTTP(S) (codes, mot-clé, TLS),
   DNS, Push HTTP (battement envoyé par la machine) ; bases de données MariaDB / MySQL, PostgreSQL,
-  SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT, NTP ; disponibilité 24 h / 7 j /
-  30 j, graphiques.
+  SQL Server, MongoDB, Redis ; services SMTP, IMAP, POP3, MQTT (broker, ou message reçu sur
+  un sujet), NTP ; disponibilité 24 h / 7 j / 30 j, graphiques.
 - **Présence Wi-Fi sans réveiller l'appareil** : la présence des caméras et objets sur batterie est lue sur un
   contrôleur **TP-Link Omada** (Open API), sans leur envoyer le moindre paquet. Les clients du contrôleur
   apparaissent aussi dans la page Réseau, y compris ceux d'autres VLAN, avec pour chaque appareil le procédé qui

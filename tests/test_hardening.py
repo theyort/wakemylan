@@ -27,7 +27,7 @@ from fastapi import HTTPException                                              #
 from app import mfa                                                            # noqa: E402
 from app.api import MonitorIn                                                  # noqa: E402
 from app.auth import LoginGuard                                                # noqa: E402
-from app.checks import clean_config                                            # noqa: E402
+from app.checks import CONFIG_DEFAULTS, clean_config                                            # noqa: E402
 from app.config import SETTING_RANGES                                          # noqa: E402
 
 with socket.socket() as _s:
@@ -130,6 +130,17 @@ def duration_tests():
     check("limites identiques pour chaque durée", form == bounds, (form, bounds))
     seconds = re.findall(r"<span>([^<>{}]*) \(s\)</span>", src)
     check("seul le délai d'attente se saisit encore en secondes", seconds == ["Délai d'attente"], seconds)
+
+
+def form_tests():
+    print("Réglages par défaut du formulaire : mêmes champs que le serveur")
+    src = (ROOT / "app/static/js/views/monitors.js").read_text()
+    block = src[src.index("const CONFIG_DEFAULTS = {"):]
+    block = block[:block.index("\n};")]
+    form = {name: set(re.findall(r"(\w+):", fields)) for name, fields in re.findall(r"\n  (\w+): \{(.*)\}", block)}
+    server = {name: set(fields) for name, fields in CONFIG_DEFAULTS.items()}
+    check("un champ oublié d'un côté serait perdu à l'enregistrement", form == server,
+          {k: form.get(k, set()) ^ server.get(k, set()) for k in form | server if form.get(k) != server.get(k)})
 
 
 def guard_tests():
@@ -275,6 +286,7 @@ def secret_tests(admin, op):
 def main():
     guard_tests()
     duration_tests()
+    form_tests()
     with Server():
         admin = client()
         admin.post("/auth/setup", json={"username": "admin", "password": "mot-de-passe-1"})

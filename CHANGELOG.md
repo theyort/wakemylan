@@ -4,6 +4,19 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.33.0 — 31 décembre 2026
+**MQTT : contrôle du message reçu**, et plus seulement de la connexion au broker.
+- **Sujet** : le moniteur s'y abonne et juge le premier message reçu. Sans sujet, seule la connexion est vérifiée, comme
+  avant : les moniteurs existants ne changent pas.
+- **Type de vérification** : le message contient un mot-clé (ou ne doit pas le contenir), un champ JSON a la valeur attendue
+  (`state`, `batterie.niveau`, `capteurs[0].etat`), ou un message arrive, quel que soit son contenu.
+- Le message lu est affiché dans la fiche et dans les alertes. S'il était conservé par le broker (« retain »), c'est
+  indiqué : il ne prouve pas que l'appareil publie encore. Sinon, il doit arriver pendant le délai d'attente du moniteur.
+- Un mot-clé ou une valeur attendue sans sujet est refusé à l'enregistrement, au lieu d'être ignoré.
+- Le temps de réponse est celui du broker, sans l'attente du message.
+- Un opérateur ne peut pas lire un autre sujet avec un mot de passe enregistré par quelqu'un d'autre : il doit le ressaisir.
+- Mêmes bibliothèques que dans la 0.32.0, et pas de changement de schéma de la base.
+
 ## 0.32.0 — 23 décembre 2026
 **Durées plus simples à saisir** : un nombre et une unité, par exemple « 8 heures », au lieu d'un total en secondes.
 - **Moniteurs** : intervalle, délai maximal sans battement (Push HTTP), délai entre deux réveils, et délai sans échange

@@ -18,7 +18,8 @@ responding — all from a web interface. Designed for a Raspberry Pi, but not on
   name, random MAC addresses, several IPs per machine, history, "new device" alert.
 - **Monitors** (in the spirit of Uptime Kuma): ping, ARP presence, TCP port, HTTP(S) (status codes, keyword,
   TLS), DNS, HTTP push (heartbeat sent by the machine); MariaDB / MySQL, PostgreSQL, SQL Server, MongoDB and
-  Redis databases; SMTP, IMAP, POP3, MQTT and NTP services; 24 h / 7 d / 30 d availability, charts.
+  Redis databases; SMTP, IMAP, POP3, MQTT (broker, or the message
+  received on a topic) and NTP services; 24 h / 7 d / 30 d availability, charts.
 - **Wi-Fi presence without waking the device**: the presence of cameras and battery-powered devices is read
   from a **TP-Link Omada** controller (Open API), without sending them a single packet. The controller's clients
   also show up on the Network page, including those on other VLANs, and each device shows how it was

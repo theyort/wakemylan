@@ -117,6 +117,12 @@ def main_tests():
     check("opérateur : enregistrement sans changement accepté", put(op) == 200)
     check("opérateur : requête modifiée avec le mot de passe acceptée", put(op, query="SELECT 2", password="SECRET") == 200)
     check("administrateur : requête modifiée acceptée", put(admin) == 200)
+    mq = {"port": 1, "username": "lecture", "password": "SECRET", "topic": "maison/etat", "keyword": "ok"}
+    body2 = {"name": "broker", "type": "mqtt", "target": "127.0.0.1", "interval": 3600, "config": mq}
+    mid2 = admin.post("/monitors", json=body2).json()["id"]
+    put2 = lambda **cfg: op.put(f"/monitors/{mid2}", json={**body2, "config": {**mq, "password": "", **cfg}}).status_code   # noqa: E731
+    check("opérateur : lire un autre sujet MQTT avec un mot de passe qu'il ignore est refusé",
+          [put2(topic="prive/alarme"), put2(check="any"), put2()] == [400, 400, 200])
     check("mot de passe conservé", json.loads(sql("SELECT config FROM monitors WHERE id=?", mid)[0][0])["password"] == "SECRET")
 
     print("Appareils marqués comme connus")

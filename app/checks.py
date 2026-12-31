@@ -46,13 +46,16 @@ CONFIG_DEFAULTS = {
     "postgres": {"port": 5432, "username": "", "password": "", "database": "postgres", "query": "", "tls": False, "verify_tls": True},
     "redis": {"port": 6379, "username": "", "password": "", "tls": False, "verify_tls": True},
     # autres services
-    "mqtt": {"port": 1883, "username": "", "password": "", "tls": False, "verify_tls": True},
+    # sujet vide : connexion au broker seulement ; sinon le premier message reçu est contrôlé selon « check »
+    "mqtt": {"port": 1883, "username": "", "password": "", "tls": False, "verify_tls": True, "topic": "",
+             "check": "keyword", "keyword": "", "keyword_absent": False, "json_path": "", "expected": ""},
     "ntp": {"port": 123, "max_offset_ms": 1000},
     "smtp": {"port": 25, "security": "none", "username": "", "password": "", "verify_tls": True},
     "imap": {"port": 143, "security": "none", "username": "", "password": "", "verify_tls": True},
     "pop": {"port": 110, "security": "none", "username": "", "password": "", "verify_tls": True},
 }
 SERVICE_TYPES = ("mysql", "mssql", "mongodb", "postgres", "redis", "mqtt", "ntp", "smtp", "imap", "pop")
+MQTT_CHECKS = ("keyword", "json", "any")
 DB_TLS_TYPES = ("mysql", "mongodb", "postgres", "redis")
 SECRET_CONFIG_KEYS = ("password",)        # jamais renvoyés au navigateur
 
@@ -63,6 +66,28 @@ def clean_config(mtype: str, cfg: dict | None) -> dict:
     if not all(encodable(v) for v in cfg.values()):
         raise ValueError("Caractères invalides dans la configuration")
     return cfg
+
+
+def _clean_mqtt(cfg: dict):
+    for k in ("topic", "keyword", "json_path", "expected"):
+        cfg[k] = "" if cfg[k] is None else str(cfg[k])
+        if k != "keyword":
+            cfg[k] = cfg[k].strip()
+        if len(cfg[k]) > 500:
+            raise ValueError("Sujet, mot-clé et valeur : 500 caractères au plus")
+    cfg["keyword_absent"] = bool(cfg["keyword_absent"])
+    if cfg["check"] not in MQTT_CHECKS:
+        raise ValueError("Type de vérification MQTT inconnu")
+    if not cfg["topic"]:                                  # connexion seule : un résultat attendu serait ignoré en silence
+        if cfg["keyword"] if cfg["check"] == "keyword" else cfg["check"] == "json" and (cfg["json_path"] or cfg["expected"]):
+            raise ValueError("Indiquez le sujet MQTT à lire, ou effacez le résultat attendu")
+        return
+    if "+" in cfg["topic"] or "#" in cfg["topic"]:        # plusieurs sujets : le premier message lu serait au hasard
+        raise ValueError("Indiquez un seul sujet MQTT, sans + ni #")
+    if cfg["check"] == "keyword" and not cfg["keyword"].strip():
+        raise ValueError("Indiquez le mot-clé attendu dans le message MQTT")
+    if cfg["check"] == "json" and not (cfg["json_path"] and cfg["expected"]):
+        raise ValueError("Indiquez le champ JSON à lire et sa valeur attendue")
 
 
 def _clean_config(mtype: str, cfg: dict | None) -> dict:
@@ -98,6 +123,8 @@ def _clean_config(mtype: str, cfg: dict | None) -> dict:
                 cfg["max_offset_ms"] = max(0, int(cfg["max_offset_ms"] or 0))
             except (TypeError, ValueError):
                 raise ValueError("Décalage maximal invalide")
+        if mtype == "mqtt":
+            _clean_mqtt(cfg)
         return cfg
     if mtype == "http":
         cfg["method"] = str(cfg["method"]).upper()

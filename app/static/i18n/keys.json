@@ -37,6 +37,9 @@
  "(maintenance)": [
   "status-common.js"
  ],
+ "(message vide)": [
+  "extra"
+ ],
  "(obligatoires en ligne ; un obligatoire hors ligne = en défaut)": [
   "monitors.js"
  ],
@@ -203,6 +206,9 @@
  ],
  "Abandonner les modifications non enregistrées ?": [
   "monitors.js"
+ ],
+ "Abonnement à « {0} » refusé par le broker : vérifiez les droits du compte": [
+  "probes.py"
  ],
  "Absent du Wi-Fi": [
   "omada.py"
@@ -562,6 +568,9 @@
  "Aucun membre.": [
   "monitors.js"
  ],
+ "Aucun message reçu sur « {0} » en {1} s": [
+  "probes.py"
+ ],
  "Aucun moniteur.": [
   "dashboard.js",
   "maintenances.js",
@@ -877,6 +886,9 @@
  "Cette page de statut n'existe pas ou n'est plus accessible.": [
   "status.js"
  ],
+ "Champ JSON": [
+  "monitors.js"
+ ],
  "Changement d'adresse IP": [
   "store.js"
  ],
@@ -1185,6 +1197,9 @@
   "influx.py",
   "omada.py",
   "store.js"
+ ],
+ "Contient un mot-clé": [
+  "monitors.js"
  ],
  "Contrôleur Omada": [
   "devices.js",
@@ -2186,14 +2201,26 @@
  "Indiquez la clé API reçue de CallMeBot": [
   "notify.py"
  ],
+ "Indiquez le champ JSON à lire et sa valeur attendue": [
+  "checks.py"
+ ],
  "Indiquez le jeton de l'application Gotify": [
   "notify.py"
+ ],
+ "Indiquez le mot-clé attendu dans le message MQTT": [
+  "checks.py"
  ],
  "Indiquez le nom de l'en-tête HTTP (ex. Authorization)": [
   "notify.py"
  ],
+ "Indiquez le sujet MQTT à lire, ou effacez le résultat attendu": [
+  "checks.py"
+ ],
  "Indiquez un début et une fin (la fin après le début)": [
   "api.py"
+ ],
+ "Indiquez un seul sujet MQTT, sans + ni #": [
+  "checks.py"
  ],
  "Indiquez un sujet (topic) ntfy, sans « / »": [
   "notify.py"
@@ -2497,6 +2524,9 @@
  "Le port doit être entre 1 et 65535": [
   "checks.py"
  ],
+ "Le premier message lu décide de l'état. Si le broker en conserve un (option « retain »), il est lu tout de suite, même si l'appareil ne publie plus. Sinon, un message doit arriver pendant le délai d'attente réglé plus bas.": [
+  "monitors.js"
+ ],
  "Le serveur DNS doit être une adresse IP": [
   "checks.py"
  ],
@@ -2735,6 +2765,9 @@
  "Maintenances et pages de statut": [
   "help.js"
  ],
+ "Majuscules et minuscules comptent. Attention : « connected » se trouve aussi dans « disconnected ».": [
+  "monitors.js"
+ ],
  "Mar": [
   "maintenances.js",
   "schedule-editor.js"
@@ -2783,11 +2816,20 @@
   "maintenances.js",
   "schedule-editor.js"
  ],
+ "Message conservé par le broker sur « {0} »": [
+  "probes.py"
+ ],
  "Message de test WakeMyLAN": [
   "logs.py"
  ],
  "Message de test envoyé : vérifiez sa réception sur le serveur.": [
   "settings.js"
+ ],
+ "Message reçu sur « {0} »": [
+  "probes.py"
+ ],
+ "Message reçu, quel que soit son contenu": [
+  "monitors.js"
  ],
  "Messagerie et services": [
   "monitors.js"
@@ -2924,6 +2966,9 @@
   "settings.js"
  ],
  "Mot-clé (facultatif)": [
+  "monitors.js"
+ ],
+ "Mot-clé attendu": [
   "monitors.js"
  ],
  "Moteur ARP inactif": [
@@ -4037,7 +4082,7 @@
  "Schéma": [
   "map.js"
  ],
- "Se connecte au broker MQTT (identifiants et TLS en option).": [
+ "Se connecte au broker MQTT et, si vous indiquez un sujet, contrôle le message reçu.": [
   "monitors.js"
  ],
  "Se connecter": [
@@ -4159,6 +4204,9 @@
  "Sont envoyés : le journal de l'application et l'audit (connexions, échecs, MFA, comptes, paramètres, sauvegardes). Les jetons secrets des liens (Push HTTP, pages de statut) sont toujours masqués.": [
   "settings.js"
  ],
+ "Sous-champ : batterie.niveau ; élément d'une liste : capteurs[0].etat": [
+  "monitors.js"
+ ],
  "Sprawdź aktualizacje.": [
   "opnsense.py"
  ],
@@ -4177,11 +4225,17 @@
  "Sujet (topic)": [
   "notifications.js"
  ],
+ "Sujet MQTT (facultatif)": [
+  "monitors.js"
+ ],
  "Sujet MQTT invalide : lettres, chiffres, - _ et / uniquement": [
   "api.py"
  ],
  "Sujet de base": [
   "settings.js"
+ ],
+ "Sujet, mot-clé et valeur : 500 caractères au plus": [
+  "checks.py"
  ],
  "Suppression automatique activée (hors ligne depuis plus de {0} jours)": [
   "devices.js"
@@ -4535,6 +4589,12 @@
  "Type de vérification": [
   "monitors.js"
  ],
+ "Type de vérification MQTT inconnu": [
+  "checks.py"
+ ],
+ "Type de vérification du message": [
+  "monitors.js"
+ ],
  "Téléchargement impossible :": [
   "settings.js"
  ],
@@ -4582,6 +4642,9 @@
   "help.js"
  ],
  "Un service rendu par plusieurs moniteurs : chaque membre est obligatoire ou facultatif ; le groupe est en ligne, partiel ou en défaut.": [
+  "monitors.js"
+ ],
+ "Un seul sujet, sans + ni #. Vide : seule la connexion au broker est vérifiée.": [
   "monitors.js"
  ],
  "Un tunnel WireGuard n'échange rien tant qu'il ne sert pas : un pair inactif paraît alors déconnecté. Pour un site distant, réglez": [
@@ -4649,6 +4712,12 @@
  "VPN: WireGuard: Status": [
   "opnsense.py",
   "settings.js"
+ ],
+ "Valeur attendue": [
+  "monitors.js"
+ ],
+ "Valeur d'un champ JSON": [
+  "monitors.js"
  ],
  "Valeur de l'en-tête": [
   "notifications.js"
@@ -5890,6 +5959,9 @@
  "{0} : à jour.": [
   "settings.js"
  ],
+ "{0} = {1} (attendu : {2})": [
+  "extra"
+ ],
  "{0} a pris la place de {1}": [
   "map.js"
  ],
@@ -6082,14 +6154,26 @@
  "{0} échec(s) consécutif(s) · {1} tentative(s) en cours": [
   "monitors.js"
  ],
+ "{0} — ce n'est pas du JSON : {1}": [
+  "probes.py"
+ ],
+ "{0} — champ « {1} » absent : {2}": [
+  "extra"
+ ],
  "{0} — déjà utilisée : {1}": [
   "groups.js"
  ],
  "{0} — le mot-clé « {1} » est présent": [
   "checks.py"
  ],
+ "{0} — le mot-clé « {1} » est présent : {2}": [
+  "probes.py"
+ ],
  "{0} — mot-clé « {1} » introuvable": [
   "checks.py"
+ ],
+ "{0} — mot-clé « {1} » introuvable : {2}": [
+  "probes.py"
  ],
  "{0}/{1} en ligne": [
   "extra"
