@@ -355,6 +355,8 @@ input.pick { margin: 0; width: 15px; height: 15px; flex: none; cursor: pointer; 
 .member-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
 .member-row { padding: 3px 8px; border-radius: 8px; }
 .member-row.on { background: var(--panel); }
+.pick-row { margin-left: calc(var(--depth, 0) * 24px); }
+@media (max-width: 700px) { .pick-row { margin-left: calc(var(--depth, 0) * 14px); } }
 .importance .chip { padding: 2px 10px; font-size: .8rem; }
 .preview { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
 .preview-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; margin-top: 6px; }

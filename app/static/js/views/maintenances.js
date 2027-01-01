@@ -1,4 +1,4 @@
-import { api, store, can, dateTime, ago, toast } from '../store.js';
+import { api, store, can, dateTime, ago, toast, pickTree } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
@@ -29,7 +29,7 @@ export default {
   data: () => ({ list: [], f: null, error: '', busy: false, DAYS, q: '', filter: 'all', UI_ICONS }),
   created() { this.load(); },
   computed: {
-    monitors() { return Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name)); },
+    monitors() { return pickTree(); },
     unrestricted() { return store.user?.role === 'admin' || !!store.user?.all_devices; },
     rows() {
       const q = this.q.trim().toLowerCase(), order = { now: 0, planned: 1, off: 2 };
@@ -161,7 +161,7 @@ export default {
             <label v-if="unrestricted" class="check"><input type="checkbox" v-model="f.all_monitors"> Tous les moniteurs</label>
             <template v-if="!f.all_monitors">
               <p class="hint muted small" style="margin:0">Un groupe coché couvre aussi tous ses membres.</p>
-              <label v-for="m in monitors" :key="m.id" class="check"><input type="checkbox" :value="m.id" v-model="f.monitors"> {{ m.name }}
+              <label v-for="{ m, depth } in monitors" :key="m.id" class="check pick-row" :style="{ '--depth': depth }"><span v-if="depth" class="muted">↳</span><input type="checkbox" :value="m.id" v-model="f.monitors"> {{ m.name }}
                 <span v-if="m.type === 'group'" class="badge">groupe</span></label>
               <div v-if="!monitors.length" class="muted small">Aucun moniteur.</div>
             </template>

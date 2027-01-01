@@ -1,4 +1,4 @@
-import { api, store, toast, statusOf } from '../store.js';
+import { api, store, toast, statusOf, pickTree, treeLabel } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 import { PERIODS, WIDTHS, GRID_COLS, MAX_ROWS, svcBodyHtml, uptimeText } from '../status-common.js';
@@ -21,9 +21,16 @@ export default {
   created() { this.load(); },
   beforeUnmount() { clearTimeout(this.previewTimer); this.endPointer?.(); },
   computed: {
+    // moniteurs à ajouter ; un groupe déjà sur la page reste affiché, grisé, tant qu’un de ses membres peut l’être
     available() {
-      const used = new Set(this.f?.monitors.map(m => m.id));
-      return Object.values(store.monitors).filter(m => !used.has(m.id)).sort((a, b) => a.name.localeCompare(b.name));
+      const used = new Set(this.f?.monitors.map(m => m.id)), out = [];
+      let below = 0;                                 // niveau de la dernière ligne gardée, en remontant la liste
+      for (const r of pickTree().reverse()) {
+        if (used.has(r.m.id) && r.depth >= below) continue;
+        below = r.depth;
+        out.unshift({ ...r, used: used.has(r.m.id) });
+      }
+      return out;
     },
     rows() {
       const q = this.q.trim().toLowerCase();
@@ -48,6 +55,7 @@ export default {
     },
   },
   methods: {
+    treeLabel,
     async load() { this.list = await api('/status-pages'); },
     health,
     setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
@@ -219,7 +227,7 @@ export default {
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <h2 style="margin:0;flex:1">Disposition</h2>
           <select v-model="add" style="max-width:320px"><option value="">— Ajouter un moniteur —</option>
-            <option v-for="m in available" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+            <option v-for="x in available" :key="x.m.id" :value="x.m.id" :disabled="x.used">{{ treeLabel(x) }}</option></select>
           <button type="button" class="btn" @click="addMonitor" :disabled="!add">Ajouter</button>
         </div>
         <p class="muted small" style="margin:0">Glissez la poignée ⋮⋮ pour déplacer un bloc, tirez son coin inférieur droit pour

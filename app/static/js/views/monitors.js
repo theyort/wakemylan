@@ -1,4 +1,4 @@
-import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, exactDuration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, hasLatency, isGateway, isPeer, isUpdates, isOmada, misleading, stateWords } from '../store.js';
+import { api, store, can, statusOf, deviceLabel, shortHost, ago, dateTime, pct, ms, duration, exactDuration, ipKey, toast, refreshMonitors, MONITOR_LABELS, monitorTarget, groupRule, monitorTree, pickTree, treeLabel, hasLatency, isGateway, isPeer, isUpdates, isOmada, misleading, stateWords } from '../store.js';
 import { gapLimit } from '../components.js';
 import { t, tn, own } from '../i18n.js';
 import { UI_COMPONENTS, MONITOR_ICONS, loadPrefs, savePrefs, memberRequired } from '../ui.js';
@@ -672,14 +672,10 @@ export const MonitorForm = {
       while (p && !out.has(p)) { out.add(p); p = store.monitors[p]?.parent_id; }
       return out;
     },
-    groupChoices() {
-      return Object.values(store.monitors).filter(m => m.type === 'group' && !this.descendants.has(m.id))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    },
+    groupChoices() { return pickTree(m => m.type === 'group' && !this.descendants.has(m.id)); },
     memberChoices() {
       const self = this.id ? Number(this.id) : null;
-      return Object.values(store.monitors).filter(m => m.id !== self && !this.ancestors.has(m.id))
-        .sort((a, b) => (b.type === 'group') - (a.type === 'group') || a.name.localeCompare(b.name));
+      return pickTree(m => m.id !== self && !this.ancestors.has(m.id));
     },
     memberCount() { return this.f.members.length; },
     optCount() { return this.f.members.filter(x => !x.required).length; },
@@ -762,7 +758,7 @@ export const MonitorForm = {
   },
   setup() { return { store, MONITOR_LABELS }; },
   methods: {
-    deviceLabel, can, statusOf, isUpdates, misleading, own, exactDuration,
+    deviceLabel, can, statusOf, isUpdates, misleading, own, exactDuration, treeLabel,
     async loadOpn() {
       this.opnError = '';
       try { this.opn = { peers: [], updates: null, missing: [], ...await api('/opnsense/targets') }; } catch (e) { this.opnError = e.message; }
@@ -1061,8 +1057,8 @@ export const MonitorForm = {
         <template v-if="isGroup">
           <div class="field"><span>Membres ({{ memberCount }}) — importance dans le groupe</span>
             <div class="gm-list">
-              <div v-for="m in memberChoices" :key="m.id" class="member-row" :class="{ on: member(m.id) }">
-                <label class="check"><input type="checkbox" :checked="!!member(m.id)" @change="toggleMember(m.id, $event.target.checked)">
+              <div v-for="{ m, depth } in memberChoices" :key="m.id" class="member-row pick-row" :class="{ on: member(m.id) }" :style="{ '--depth': depth }">
+                <label class="check"><span v-if="depth" class="muted">↳</span><input type="checkbox" :checked="!!member(m.id)" @change="toggleMember(m.id, $event.target.checked)">
                   <span class="dot" :class="statusOf(m).cls"></span> {{ m.name }}
                   <span class="badge">{{ MONITOR_LABELS[m.type] || m.type }}</span></label>
                 <div v-if="member(m.id)" class="chips importance">
@@ -1071,7 +1067,7 @@ export const MonitorForm = {
                   <button type="button" class="chip" :class="{ active: !member(m.id).required }" @click="setRequired(m.id, false)"
                           title="Compté dans les seuils ci-dessous">Facultatif</button>
                 </div>
-                <span v-else-if="m.parent_id && m.parent_id !== Number(id) && store.monitors[m.parent_id]" class="muted small">
+                <span v-else-if="!depth && m.parent_id && m.parent_id !== Number(id) && store.monitors[m.parent_id]" class="muted small">
                   dans « {{ store.monitors[m.parent_id].name }} »</span>
               </div>
               <div v-if="!memberChoices.length" class="muted small">Aucun autre moniteur : créez d'abord les moniteurs à regrouper.</div>
@@ -1111,7 +1107,7 @@ export const MonitorForm = {
           <label class="field"><span>{{ isGroup ? 'Groupe parent (facultatif)' : 'Fait partie du groupe (facultatif)' }}</span>
             <select v-model="f.parent_id">
               <option :value="null">— aucun —</option>
-              <option v-for="g in groupChoices" :key="g.id" :value="g.id">{{ g.name }}</option>
+              <option v-for="g in groupChoices" :key="g.m.id" :value="g.m.id">{{ treeLabel(g) }}</option>
             </select></label>
           <div v-if="f.parent_id" class="field"><span>Importance dans ce groupe</span>
             <div class="chips">

@@ -1,6 +1,6 @@
 // État global, appels API, WebSocket temps réel et utilitaires d'affichage.
 const { reactive } = Vue;
-import { dtf, t, tn } from './i18n.js';
+import { dtf, own, t, tn } from './i18n.js';
 
 // ---------------------------------------------------------------- API
 export async function api(path, { method = 'GET', body } = {}) {
@@ -347,21 +347,28 @@ export const MONITOR_LABELS = { ping: 'Ping', arp: 'Présence ARP', omada: 'Wi-F
 
 // règle d'un groupe, en clair
 // moniteurs rangés sous leur groupe (récursif), en gardant le tri de la liste reçue : les groupes en
-// premier, puis les moniteurs indépendants ; closed = groupes repliés ; lignes { m, depth, n } (n = membres)
+// premier, puis les moniteurs indépendants ou dont le groupe n’est pas dans la liste ; closed = groupes repliés ;
+// lignes { m, depth, n } (n = membres)
 export function monitorTree(list, closed = {}) {
-  const kids = {};
-  for (const m of list) if (m.parent_id && store.monitors[m.parent_id]) (kids[m.parent_id] ||= []).push(m);
+  const kids = {}, ids = new Set(list.map(m => m.id));
+  for (const m of list) if (ids.has(m.parent_id)) (kids[m.parent_id] ||= []).push(m);
   const out = [], seen = new Set();
   const walk = (m, depth) => {
     if (seen.has(m.id)) return;
     seen.add(m.id); out.push({ m, depth, n: (kids[m.id] || []).length });
     if (!closed[m.id]) for (const c of kids[m.id] || []) walk(c, depth + 1);
   };
-  const roots = list.filter(m => !m.parent_id || !store.monitors[m.parent_id]);
+  const roots = list.filter(m => !ids.has(m.parent_id));
   roots.filter(m => m.type === 'group').forEach(m => walk(m, 0));
   roots.filter(m => m.type !== 'group').forEach(m => walk(m, 0));
   return out;
 }
+
+// même arborescence et même ordre que la liste des moniteurs, pour en choisir dans un formulaire ;
+// treeLabel : texte d’une option de liste déroulante, en retrait sous son groupe
+export const pickTree = (keep = () => true) => monitorTree(Object.values(store.monitors).filter(keep)
+  .sort((a, b) => a.name.localeCompare(b.name)));
+export const treeLabel = ({ m, depth }) => own((depth ? '\u00a0'.repeat(4 * (depth - 1)) + '↳ ' : '') + m.name);
 
 export function groupRule(m) {
   const c = m.config || {};

@@ -4,6 +4,14 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.35.1 — 1er janvier 2027
+**La hiérarchie des groupes est visible partout où l'on choisit un moniteur ou un groupe**, au lieu d'une liste à plat.
+- **Groupe d'un moniteur** : la liste déroulante range chaque groupe sous son parent (« Services réseau », puis « DNS »,
+  puis « DNS Internet »).
+- **Membres d'un groupe**, **moniteurs d'une maintenance** et **ajout à une page de statut** : même présentation, chaque
+  moniteur sous son groupe. Sur une page de statut, un groupe déjà ajouté reste affiché en gris tant qu'un de ses membres
+  peut encore l'être.
+
 ## 0.35.0 — 31 décembre 2026
 **Authentification des sondes HTTP(S)** : une page protégée est vérifiée pour de bon, et plus seulement sa porte d'entrée.
 - Méthodes proposées : **aucune**, **authentification de base HTTP** (Transmission, par exemple), **jeton Bearer**,

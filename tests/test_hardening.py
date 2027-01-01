@@ -141,6 +141,9 @@ def form_tests():
     server = {name: set(fields) for name, fields in CONFIG_DEFAULTS.items()}
     check("un champ oublié d'un côté serait perdu à l'enregistrement", form == server,
           {k: form.get(k, set()) ^ server.get(k, set()) for k in form | server if form.get(k) != server.get(k)})
+    views = {n: (ROOT / f"app/static/js/views/{n}.js").read_text() for n in ("monitors", "maintenances", "statuspages")}
+    used = {n: text.count("pickTree(") for n, text in views.items()}
+    check("choix d'un moniteur ou d'un groupe : rangé selon la hiérarchie", used == {"monitors": 2, "maintenances": 1, "statuspages": 1}, used)
 
 
 def guard_tests():
