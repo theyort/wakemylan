@@ -28,6 +28,7 @@ from app import mfa                                                            #
 from app.api import MonitorIn                                                  # noqa: E402
 from app.auth import LoginGuard                                                # noqa: E402
 from app.checks import CONFIG_DEFAULTS, clean_config                                            # noqa: E402
+from app.notify import TYPES as NOTIFIER_TYPES                                                 # noqa: E402
 from app.config import SETTING_RANGES                                          # noqa: E402
 
 with socket.socket() as _s:
@@ -141,6 +142,12 @@ def form_tests():
     server = {name: set(fields) for name, fields in CONFIG_DEFAULTS.items()}
     check("un champ oublié d'un côté serait perdu à l'enregistrement", form == server,
           {k: form.get(k, set()) ^ server.get(k, set()) for k in form | server if form.get(k) != server.get(k)})
+    page = (ROOT / "app/static/js/views/notifications.js").read_text()
+    block = page[page.index("const DEFAULTS = {"):]
+    form = {name: set(re.findall(r"(\w+): '", fields)) for name, fields in re.findall(r"\n  (\w+): \{(.*?)\}", block[:block.index("\n};")])}
+    server = {name: set(spec["defaults"]) for name, spec in NOTIFIER_TYPES.items()}
+    missing = [f"{name}.{k}" for name, keys in server.items() for k in keys if f"f.config.{k}" not in page[page.index(f"f.type === '{name}'"):]]
+    check("canaux de notification : mêmes champs que le serveur, tous dans le formulaire", form == server and not missing, missing or form)
     views = {n: (ROOT / f"app/static/js/views/{n}.js").read_text() for n in ("monitors", "maintenances", "statuspages")}
     used = {n: text.count("pickTree(") for n, text in views.items()}
     check("choix d'un moniteur ou d'un groupe : rangé selon la hiérarchie", used == {"monitors": 2, "maintenances": 1, "statuspages": 1}, used)

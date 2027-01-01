@@ -43,7 +43,7 @@ TYPES = {
     },
     "pushover": {
         "label": "Pushover", "category": "push",
-        "defaults": {"user_key": "", "token": "", "device": "", "sound": ""},
+        "defaults": {"user_key": "", "token": "", "device": "", "sound": "", "priority": "", "ttl": "", "title": ""},
         "secrets": ("token",), "required": ("token",), "anchors": (),
     },
     "gotify": {
@@ -87,6 +87,10 @@ CATEGORIES = {"push": "Applications de notification", "chat": "Messageries",
 # priorité logique -> valeurs propres à chaque service
 NTFY_PRIORITY = {"low": 2, "normal": 3, "high": 4, "urgent": 5}
 PUSHOVER_PRIORITY = {"low": -1, "normal": 0, "high": 1, "urgent": 1}
+# priorité choisie pour le canal (vide = automatique, selon l'alerte)
+PUSHOVER_LEVELS = {"lowest": -2, "low": -1, "normal": 0, "high": 1, "emergency": 2}
+PUSHOVER_REPEAT = {"retry": 60, "expire": 3600}      # urgence : chaque minute (Pushover s'arrête à 50 envois)
+TTL_MAX = 365 * 86400
 GOTIFY_PRIORITY = {"low": 2, "normal": 5, "high": 8, "urgent": 10}
 NTFY_TAGS = {"monitor_down": ["red_circle"], "monitor_up": ["green_circle"], "wol": ["zap"],
              "new_device": ["new"], "test": ["white_check_mark"]}
@@ -126,6 +130,12 @@ def clean_config(ntype: str, cfg: dict, previous: dict | None = None) -> dict:
     elif ntype == "pushover":
         if len(out["user_key"]) != 30:
             raise ValueError("La clé utilisateur et le jeton d'application Pushover font 30 caractères")
+        if out["priority"] and out["priority"] not in PUSHOVER_LEVELS:
+            raise ValueError("Priorité Pushover inconnue")
+        if out["ttl"] and not (re.fullmatch(r"[0-9]{1,8}", out["ttl"]) and 1 <= int(out["ttl"]) <= TTL_MAX):
+            raise ValueError("Durée de vie Pushover (TTL) invalide : de 1 seconde à 365 jours")
+        if len(out["title"]) > 250:
+            raise ValueError("Le titre Pushover fait 250 caractères au plus")
     elif ntype == "gotify":
         out["server"] = _need_url(out["server"], "L'adresse du serveur Gotify doit commencer par http:// ou https://")
     elif ntype == "telegram":
@@ -237,8 +247,17 @@ async def _send(ntype, cfg, title, message, priority, event, link):
                 auth = (cfg["username"], cfg.get("password", ""))
             r = await c.post(cfg["server"] + "/", json=payload, headers=headers, auth=auth)
         elif ntype == "pushover":
-            data = {"token": cfg["token"], "user": cfg["user_key"], "title": title, "message": message,
-                    "priority": PUSHOVER_PRIORITY.get(priority, 0)}
+            if cfg.get("title"):                     # titre choisi : l'automatique, qui nomme la machine, passe dans le message
+                title, message = cfg["title"], f"{title}\n{message}"
+            level = PUSHOVER_LEVELS.get(cfg.get("priority"), PUSHOVER_PRIORITY.get(priority, 0))
+            if level == 2 and priority not in ("high", "urgent") and event != "test":
+                level = PUSHOVER_PRIORITY.get(priority, 0)       # un retour en ligne n'a pas à être acquitté
+            data = {"token": cfg["token"], "user": cfg["user_key"], "title": title, "message": message[:1024],
+                    "priority": level}
+            if level == 2:
+                data.update(PUSHOVER_REPEAT)
+            elif cfg.get("ttl"):                     # (ignorée par Pushover pour une urgence)
+                data["ttl"] = int(cfg["ttl"])
             if cfg.get("device"):
                 data["device"] = cfg["device"]
             if cfg.get("sound"):

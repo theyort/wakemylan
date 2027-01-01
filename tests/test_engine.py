@@ -1114,6 +1114,50 @@ async def text_tests():
           and "&amp; b" in posted[1]["text"] and posted[1]["message"] == evil, posted[1])
 
 
+async def pushover_tests():
+    print("Pushover : priorité, durée de vie et titre")
+    posted, real = [], httpx.AsyncClient.post
+
+    async def post(self, url, **kw):
+        posted.append(kw["data"])
+        return httpx.Response(200, json={"status": 1}, request=httpx.Request("POST", url))
+    base = {"user_key": "u" * 30, "token": "t" * 30, "device": "", "sound": ""}
+
+    async def out(cfg, priority="high", event="monitor_down", message="délai dépassé"):
+        await notify.send("pushover", {**base, **cfg}, "🔴 NAS est hors ligne", message, priority, event, None)
+        return posted[-1]
+    httpx.AsyncClient.post = post
+    try:
+        d = await out({})
+        check("canal déjà enregistré : rien ne change", d["title"] == "🔴 NAS est hors ligne" and d["message"] == "délai dépassé"
+              and d["priority"] == 1 and not {"ttl", "retry", "expire"} & set(d), d)
+        got = {k: (await out({"priority": k}))["priority"] for k in notify.PUSHOVER_LEVELS}
+        check("priorité choisie, à la place de l'automatique", got == {"lowest": -2, "low": -1, "normal": 0, "high": 1, "emergency": 2}, got)
+        d = await out({"priority": "emergency", "ttl": "3600"})
+        check("urgence : répétition demandée (obligatoire), sans durée de vie", d["retry"] >= 30 and 0 < d["expire"] <= 10800 and "ttl" not in d, d)
+        d = await out({"priority": "emergency", "ttl": "3600"}, "normal", "monitor_up")
+        check("urgence : un retour en ligne n'est pas à acquitter", d["priority"] == 0 and "retry" not in d and d["ttl"] == 3600, d)
+        check("urgence : essayable avec le bouton de test", (await out({"priority": "emergency"}, "normal", "test"))["priority"] == 2)
+        d = await out({"title": "Maison"})
+        check("titre choisi : la machine reste nommée dans le message", d["title"] == "Maison" and d["message"] == "🔴 NAS est hors ligne\ndélai dépassé", d)
+        check("message limité à 1024 caractères", len((await out({"title": "Maison"}, message="x" * 2000))["message"]) == 1024)
+    finally:
+        httpx.AsyncClient.post = real
+    clean = lambda **kw: notify.clean_config("pushover", {**base, **kw})
+    c = clean(priority="low", ttl=7200, title=" Maison ")
+    check("réglages enregistrés", (c["priority"], c["ttl"], c["title"]) == ("low", "7200", "Maison"), c)
+    check("champs vides : automatique", [clean(priority=None, ttl=v, title="")[k] for v in ("", None, 0) for k in ("priority", "ttl", "title")] == [""] * 9)
+    bad = [{"priority": "2"}, {"ttl": "-5"}, {"ttl": "1h"}, {"ttl": 1.5}, {"ttl": 366 * 86400}, {"title": "x" * 251}]
+    taken = []
+    for kw in bad:
+        try:
+            clean(**kw)
+            taken.append(kw)
+        except ValueError:
+            pass
+    check("valeurs impossibles refusées", not taken, taken)
+
+
 async def network_tests():
     print("Intervalle de scan plus long que le délai hors ligne")
     await db.save_settings({"scan_interval": 600, "offline_after": 360})
@@ -1224,7 +1268,8 @@ async def network_tests():
 async def main():
     await db.connect()
     for test in (alert_tests, group_tests, database_tests, address_tests, http_tests, http_auth_tests, probe_tests, mqtt_tests, firewall_tests,
-                 api_tests, maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, network_tests):
+                 api_tests, maintenance_tests, push_tests, wake_tests, alert_loss_tests, text_tests, pushover_tests,
+                 network_tests):
         try:
             await test()
         except Exception as e:

@@ -25,7 +25,8 @@ export const Beats = {
 const UNITS = [[1, 'seconde', 'secondes'], [60, 'minute', 'minutes'], [3600, 'heure', 'heures'], [86400, 'jour', 'jours']];
 
 export const DurationInput = {
-  props: { modelValue: {}, min: { type: Number, required: true }, max: { type: Number, required: true }, base: { type: Number, default: 1 } },
+  props: { modelValue: {}, min: { type: Number, required: true }, max: { type: Number, required: true }, base: { type: Number, default: 1 },
+           optional: { type: String, default: '' } },       // texte affiché dans le champ vide, alors autorisé (valeur '')
   emits: ['update:modelValue'],
   data: () => ({ n: '', unit: 60 }),
   computed: {
@@ -57,7 +58,7 @@ export const DurationInput = {
     },
   },
   template: `<div class="duration">
-    <input ref="n" type="number" v-model.number="n" min="0" :step="unit === base ? 1 : 'any'" inputmode="decimal" required @input="write">
+    <input ref="n" type="number" v-model.number="n" min="0" :step="unit === base ? 1 : 'any'" inputmode="decimal" :required="!optional" :placeholder="optional" @input="write">
     <select v-model="unit" aria-label="Unité de durée" @change="write">
       <option v-for="u in units" :key="u[0]" :value="u[0]">{{ $t(one ? u[1] : u[2]) }}</option>
     </select></div>`,

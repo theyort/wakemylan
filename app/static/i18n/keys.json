@@ -707,6 +707,9 @@
   "devices.js",
   "diagram.js"
  ],
+ "Automatique : haute pour une panne, normale sinon": [
+  "notifications.js"
+ ],
  "Autre": [
   "diagram.js"
  ],
@@ -762,6 +765,9 @@
  ],
  "Basic": [
   "httpauth.py"
+ ],
+ "Basse : sans son ni vibration": [
+  "notifications.js"
  ],
  "Battement reçu": [
   "api.py"
@@ -1536,6 +1542,12 @@
  "Durée d'observation": [
   "statuspages.js"
  ],
+ "Durée de vie Pushover (TTL) invalide : de 1 seconde à 365 jours": [
+  "notify.py"
+ ],
+ "Durée de vie, TTL (facultatif)": [
+  "notifications.js"
+ ],
  "Durée des sessions (jours)": [
   "settings.js"
  ],
@@ -2108,6 +2120,9 @@
  "HTTPX": [
   "about.js"
  ],
+ "Haute : même pendant les heures calmes": [
+  "notifications.js"
+ ],
  "Heure attendue au format HH:MM": [
   "api.py"
  ],
@@ -2585,6 +2600,9 @@
  "La plage horaire WoL doit avoir un début et une fin": [
   "api.py"
  ],
+ "La plus basse : sans notification": [
+  "notifications.js"
+ ],
  "La vue vivante de la carte place les appareils toute seule autour de la box, des switchs et des bornes Wi-Fi, et suit les états en direct (onde verte ou rouge à chaque changement, pulsation rouge pour un appareil surveillé en panne). Les liens Wi-Fi viennent du contrôleur Omada : leur couleur et leur épaisseur suivent le signal. Un appareil glissé à la souris y reste épinglé ; « Libérer » le rend à la disposition automatique.": [
   "help.js"
  ],
@@ -2719,6 +2737,9 @@
   "checks.py"
  ],
  "Le sujet Telegram (thread) est un nombre": [
+  "notify.py"
+ ],
+ "Le titre Pushover fait 250 caractères au plus": [
   "notify.py"
  ],
  "Le type Présence Wi-Fi (Omada) lit la liste des clients d'un contrôleur TP-Link Omada, réglé dans les Paramètres : rien n'est envoyé à l'appareil. C'est le bon choix pour les caméras et objets sur batterie, qu'un ping réveille.": [
@@ -3293,6 +3314,7 @@
   "wol.js"
  ],
  "Normale": [
+  "notifications.js",
   "status-common.js"
  ],
  "Notes": [
@@ -3677,6 +3699,9 @@
  "Passif et regroupement": [
   "monitors.js"
  ],
+ "Passé ce délai, Pushover efface le message de vos appareils. Sans effet sur une urgence.": [
+  "notifications.js"
+ ],
  "Pause": [
   "logs.js",
   "monitors.js"
@@ -3845,6 +3870,12 @@
  ],
  "Première utilisation : créez le compte administrateur.": [
   "auth.js"
+ ],
+ "Priorité": [
+  "notifications.js"
+ ],
+ "Priorité Pushover inconnue": [
+  "notify.py"
  ],
  "Problème signalé par la machine": [
   "api.py"
@@ -4664,6 +4695,9 @@
   "maintenances.js",
   "statuspages.js"
  ],
+ "Titre du message (facultatif)": [
+  "notifications.js"
+ ],
  "Token avec droit d'écriture": [
   "settings.js"
  ],
@@ -4922,6 +4956,12 @@
  "Unité de durée": [
   "components.js"
  ],
+ "Urgence : répétée chaque minute, 50 fois au plus, et seulement pour une panne ou un réveil sans effet. Les autres messages gardent la priorité automatique.": [
+  "notifications.js"
+ ],
+ "Urgence : répétée jusqu'à l'acquittement": [
+  "notifications.js"
+ ],
  "User-Agent": [
   "checks.py",
   "notify.py"
@@ -5004,6 +5044,9 @@
  ],
  "Versions": [
   "about.js"
+ ],
+ "Vide : WakeMyLAN écrit le titre, par exemple « NAS est hors ligne ». Si vous en choisissez un, le titre automatique passe en première ligne du message.": [
+  "notifications.js"
  ],
  "Vieux appareils à MAC aléatoire": [
   "devices.js"
@@ -5693,6 +5736,9 @@
   "extra",
   "store.js"
  ],
+ "illimitée": [
+  "notifications.js"
+ ],
  "image/svg+xml": [
   "diagram.js"
  ],
@@ -6048,6 +6094,9 @@
  ],
  "theyort": [
   "about.js"
+ ],
+ "titre automatique": [
+  "notifications.js"
  ],
  "tk_…": [
   "notifications.js"

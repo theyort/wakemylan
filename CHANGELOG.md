@@ -4,6 +4,16 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.37.0 — 1er janvier 2027
+**Notifications Pushover : priorité, durée de vie et titre**, à régler dans chaque canal.
+- **Priorité** : automatique comme avant (haute pour une panne, normale sinon), ou fixe, de la plus basse à l'urgence. Une
+  urgence est répétée chaque minute jusqu'à ce que vous l'acquittiez (50 fois au plus) ; elle ne concerne que les pannes
+  et les réveils sans effet, pas les retours en ligne.
+- **Durée de vie (TTL)** : passé ce délai, Pushover efface le message de vos appareils.
+- **Titre du message** : le vôtre à la place du titre automatique, qui passe alors en première ligne du message pour que
+  l'alerte dise toujours quelle machine est concernée.
+- Les canaux existants ne changent pas tant que ces champs restent vides.
+
 ## 0.36.0 — 1er janvier 2027
 - **Page Wake-on-LAN : machines réveillées par les moniteurs.** Juste avant le journal des réveils, la liste des machines
   dont un moniteur a le réveil automatique activé : adresse MAC, moniteur et son état, nombre d'échecs avant le réveil,

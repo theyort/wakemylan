@@ -17,7 +17,7 @@ const LABELS = { ntfy: 'ntfy', pushover: 'Pushover', gotify: 'Gotify', telegram:
                  whatsapp: 'WhatsApp', signal: 'Signal', webhook: 'Webhook' };
 const DEFAULTS = {
   ntfy: { server: 'https://ntfy.sh', topic: '', token: '', username: '', password: '' },
-  pushover: { user_key: '', token: '', device: '', sound: '' },
+  pushover: { user_key: '', token: '', device: '', sound: '', priority: '', ttl: '', title: '' },
   gotify: { server: '', token: '' },
   telegram: { bot_token: '', chat_id: '', thread_id: '' },
   discord: { webhook_url: '', username: '' },
@@ -69,6 +69,7 @@ export default {
       this.error = ''; this.opened++;            // nouvelle grille horaire à chaque ouverture
       if (!n) { this.f = blank(); return; }
       const { secrets_set, ...config } = n.config;
+      if (config.ttl) config.ttl = Number(config.ttl);
       this.f = { ...n, enabled: !!n.enabled, all_monitors: !!n.all_monitors, on_monitor: !!n.on_monitor,
                  on_wol: !!n.on_wol, on_new_device: !!n.on_new_device, config: { ...DEFAULTS[n.type], ...config },
                  secrets_set: secrets_set || {} };
@@ -179,7 +180,25 @@ export default {
               <span class="hint">Créez une application sur pushover.net/apps/build.</span></label>
             <label class="field"><span>Appareil (facultatif)</span><input type="text" v-model="f.config.device" placeholder="tous les appareils"></label>
             <label class="field"><span>Son (facultatif)</span><input type="text" v-model="f.config.sound" placeholder="pushover, siren…"></label>
+            <label class="field"><span>Priorité</span>
+              <select v-model="f.config.priority">
+                <option value="">Automatique : haute pour une panne, normale sinon</option>
+                <option value="lowest">La plus basse : sans notification</option>
+                <option value="low">Basse : sans son ni vibration</option>
+                <option value="normal">Normale</option>
+                <option value="high">Haute : même pendant les heures calmes</option>
+                <option value="emergency">Urgence : répétée jusqu'à l'acquittement</option>
+              </select>
+              <span class="hint">Urgence : répétée chaque minute, 50 fois au plus, et seulement pour une panne ou un réveil sans effet.
+                Les autres messages gardent la priorité automatique.</span></label>
+            <label class="field"><span>Durée de vie, TTL (facultatif)</span>
+              <duration-input v-model="f.config.ttl" :min="1" :max="31536000" :optional="$t('illimitée')"></duration-input>
+              <span class="hint">Passé ce délai, Pushover efface le message de vos appareils. Sans effet sur une urgence.</span></label>
           </div>
+          <label class="field"><span>Titre du message (facultatif)</span>
+            <input type="text" v-model="f.config.title" maxlength="250" placeholder="titre automatique">
+            <span class="hint">Vide : WakeMyLAN écrit le titre, par exemple « NAS est hors ligne ». Si vous en choisissez un,
+              le titre automatique passe en première ligne du message.</span></label>
         </template>
         <template v-else-if="f.type === 'gotify'">
           <div class="form-grid">
