@@ -1,5 +1,5 @@
-import { api, store, can, deviceLabel, dateTime, ago, duration, ipKey, toast } from '../store.js';
-import { t } from '../i18n.js';
+import { api, store, can, deviceLabel, dateTime, ago, duration, ipKey, statusOf, toast } from '../store.js';
+import { own, t } from '../i18n.js';
 import { UI_COMPONENTS, UI_ICONS } from '../ui.js';
 
 const kindOf = w => (w.result === 1 ? 'ok' : w.result === 0 ? 'fail' : 'pending');
@@ -11,6 +11,19 @@ export default {
     devices() { return Object.values(store.devices).filter(d => !d.is_self).sort((a, b) => ipKey(a.ip) - ipKey(b.ip)); },
     // machines hors ligne mises en favori : réveil en un clic
     quick() { return this.devices.filter(d => d.favorite && !d.online); },
+    // machines qu’un moniteur réveille quand elles ne répondent plus : une ligne par adresse MAC (absente si elle est
+    // masquée au compte), même si plusieurs moniteurs surveillent la machine ou s’ils sont en pause
+    watched() {
+      const owner = {}, rows = {};
+      for (const d of Object.values(store.devices)) for (const mac of [d.mac, ...(d.macs_alt || '').split(' ')]) owner[mac] = d;
+      for (const m of Object.values(store.monitors).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (m.wol_enabled) (rows[m.wol_mac || m.id] ||= { mac: m.wol_mac, monitors: [] }).monitors.push(m);
+      }
+      return Object.entries(rows).map(([key, { mac, monitors }]) => {
+        const main = monitors.find(m => m.enabled) || monitors[0], device = mac ? owner[mac] : null;
+        return { key, mac, monitors, main, device, name: device ? deviceLabel(device) : main.name, last: mac && this.log.find(w => w.mac === mac) };
+      }).sort((a, b) => a.name.localeCompare(b.name));
+    },
     rows() {
       const q = this.q.trim().toLowerCase();
       return this.log.filter(w => (this.filter === 'all' || kindOf(w) === this.filter)
@@ -33,7 +46,7 @@ export default {
   mounted() { this.load(); this.timer = setInterval(() => { if (!document.hidden) this.load(); }, 15000); },
   beforeUnmount() { clearInterval(this.timer); },
   methods: {
-    deviceLabel, dateTime, ago, duration, can,
+    deviceLabel, dateTime, ago, duration, can, statusOf, own,
     async load() { this.log = await api('/wol/log'); },
     async send() {
       this.error = ''; this.busy = true;
@@ -44,10 +57,10 @@ export default {
       } catch (e) { this.error = e.message; }
       this.busy = false;
     },
-    wakeTitle(d) { return t('Envoyer un Wake-on-LAN à {0}', deviceLabel(d)); },
+    wakeTitle(name) { return t('Envoyer un Wake-on-LAN à {0}', name); },
     setFilter(k) { this.filter = this.filter === k && k !== 'all' ? 'all' : k; },
-    async wakeDev(d) {
-      try { await api(`/devices/${d.id}/wake`, { method: 'POST' }); toast(`Paquet magique envoyé à ${d.mac}`, 'up'); this.load(); }
+    async wake(path, mac) {
+      try { await api(path + '/wake', { method: 'POST' }); toast(`Paquet magique envoyé à ${mac}`, 'up'); this.load(); }
       catch (e) { toast(e.message, 'down'); }
     },
     stCls: w => (w.result === 1 ? 'up' : w.result === 0 ? 'down' : ''),
@@ -60,7 +73,7 @@ export default {
     <div v-if="quick.length && can('operator')" class="card list-card fav-card">
       <div class="card-head"><h2>Réveil rapide</h2><span class="muted small">favoris hors ligne</span></div>
       <div class="fav-grid">
-        <button v-for="d in quick" :key="d.id" type="button" class="fav" @click="wakeDev(d)" :title="wakeTitle(d)">
+        <button v-for="d in quick" :key="d.id" type="button" class="fav" @click="wake('/devices/' + d.id, d.mac)" :title="wakeTitle(deviceLabel(d))">
           <state-icon sm :path="UI_ICONS.power" cls="down"></state-icon>
           <div class="fav-name"><div class="t">{{ deviceLabel(d) }}</div><div class="s">vu {{ ago(d.last_seen) }}</div></div>
           <i class="i-power"></i>
@@ -68,6 +81,31 @@ export default {
       </div>
     </div>
     <div class="grid" :class="{ 'two-col': can('operator') }">
+      <div>
+      <div class="card list-card fav-card">
+        <div class="card-head"><h2>Machines réveillées par les moniteurs</h2></div>
+        <div v-if="!watched.length" class="empty">Aucun moniteur ne réveille de machine. L'option se trouve dans les réglages de chaque moniteur.</div>
+        <div class="table-wrap" v-else>
+          <table>
+            <thead><tr><th>Machine</th><th>Moniteur</th><th>Dernier réveil</th></tr></thead>
+            <tbody><tr v-for="x in watched" :key="x.key">
+              <td><div class="name-cell" style="min-width:0">
+                <button v-if="x.mac && can('operator')" type="button" class="btn sm" @click="wake('/monitors/' + x.main.id, x.mac)"
+                  :title="wakeTitle(x.name)" :aria-label="wakeTitle(x.name)"><i class="i-power"></i></button>
+                <state-icon v-else sm :path="UI_ICONS.power" :cls="statusOf(x.main).cls"></state-icon>
+                <div><router-link v-if="x.device" :to="'/devices/' + x.device.id" style="color:var(--accent)">{{ own(x.name) }}</router-link>
+                  <span v-else>{{ own(x.name) }}</span>
+                  <div class="mono muted small">{{ x.mac }}</div></div></div></td>
+              <td><div v-for="m in x.monitors" :key="m.id"><router-link :to="'/monitors/' + m.id" style="color:var(--accent)">{{ own(m.name) }}</router-link>&#32;<span class="badge" :class="statusOf(m).cls">{{ statusOf(m).label }}</span>
+                <div class="muted small">après {{ m.wol_after }} échec(s) consécutif(s)</div>
+                <div v-if="m.wol_window_start" class="muted small">{{ m.wol_window_start }} – {{ m.wol_window_end }}</div></div></td>
+              <td><template v-if="x.last"><div :title="dateTime(x.last.ts)">{{ ago(x.last.ts) }}</div>
+                <span class="badge" :class="result(x.last)[0]">{{ result(x.last)[1] }}</span></template>
+                <span v-else class="muted">—</span></td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
       <div class="card list-card">
         <div class="card-head"><h2>Journal des réveils</h2>
           <input v-if="log.length" type="search" v-model="q" placeholder="Rechercher…" style="margin-left:auto;max-width:220px"></div>
@@ -88,6 +126,7 @@ export default {
             </tr></tbody>
           </table>
         </div>
+      </div>
       </div>
       <form v-if="can('operator')" class="card card-pad form" @submit.prevent="send">
         <h2>Réveil manuel</h2>

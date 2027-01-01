@@ -15,7 +15,7 @@ Pensé pour tourner sur un Raspberry Pi, mais pas que.
 
 | Wake-on-LAN | Watchdog Wake-on-LAN |
 |---|---|
-| ![Page Wake-on-LAN : journal des réveils et leur résultat, réveil rapide des favoris hors ligne, réveil manuel](docs/screenshots/wake-on-lan.png) | ![Réglages d'un moniteur : réveil automatique après N échecs, délai, tentatives maximales et plage horaire](docs/screenshots/wol-watchdog.png) |
+| ![Page Wake-on-LAN : machines réveillées par les moniteurs, journal des réveils et leur résultat, réveil rapide des favoris hors ligne, réveil manuel](docs/screenshots/wake-on-lan.png) | ![Réglages d'un moniteur : réveil automatique après N échecs, délai, tentatives maximales et plage horaire](docs/screenshots/wol-watchdog.png) |
 
 *Interface en anglais, réseau fictif. Autres captures : [README en anglais](README.md#screenshots).*
 

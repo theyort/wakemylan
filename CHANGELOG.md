@@ -4,6 +4,12 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.36.0 — 1er janvier 2027
+- **Page Wake-on-LAN : machines réveillées par les moniteurs.** Juste avant le journal des réveils, la liste des machines
+  dont un moniteur a le réveil automatique activé : adresse MAC, moniteur et son état, nombre d'échecs avant le réveil,
+  plage horaire, dernier réveil et son résultat. Un bouton permet de réveiller la machine tout de suite. Une machine
+  suivie par plusieurs moniteurs n'a qu'une ligne, et les moniteurs en pause restent affichés.
+
 ## 0.35.2 — 1er janvier 2027
 - **Listes déroulantes de groupes et de moniteurs** : le retrait est visible dès le premier niveau. Un groupe rangé sous
   un autre n'avait qu'une flèche, presque alignée sur son parent. Concerne le choix du groupe d'un moniteur et l'ajout à

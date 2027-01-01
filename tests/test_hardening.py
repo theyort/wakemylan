@@ -146,6 +146,10 @@ def form_tests():
     check("choix d'un moniteur ou d'un groupe : rangé selon la hiérarchie", used == {"monitors": 2, "maintenances": 1, "statuspages": 1}, used)
     label = re.search(r"treeLabel = .*", (ROOT / "app/static/js/store.js").read_text()).group()
     check("liste déroulante : retrait visible dès le premier niveau", re.search(r"repeat\([4-9] \* depth\)", label), label)
+    page = (ROOT / "app/static/js/views/wol.js").read_text()
+    watched = page[page.index("    watched() {"):page.index("    rows() {")]
+    check("page Wake-on-LAN : machines réveillées par les moniteurs, avant le journal", "if (m.wol_enabled)" in watched
+          and 0 < page.find('x in watched"') < page.index("<h2>Journal des réveils</h2>"))
 
 
 def guard_tests():

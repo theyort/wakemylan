@@ -75,6 +75,7 @@ export default {
         carte réseau de la machine.</p>
       <p>Sur un moniteur, l'option Wake-on-LAN active le watchdog : après le nombre d'échecs choisi, un paquet de réveil
         est envoyé automatiquement, éventuellement seulement dans une plage horaire, avec un nombre limité de tentatives.</p>
+      <p>La page Wake-on-LAN liste les machines concernées, avec leur moniteur et leur dernier réveil.</p>
       <div class="help-links"><router-link to="/wol">→ Wake-on-LAN</router-link></div>
     </div>
 

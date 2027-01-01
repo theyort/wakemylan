@@ -574,6 +574,9 @@
  "Aucun message reçu sur « {0} » en {1} s": [
   "probes.py"
  ],
+ "Aucun moniteur ne réveille de machine. L'option se trouve dans les réglages de chaque moniteur.": [
+  "wol.js"
+ ],
  "Aucun moniteur.": [
   "dashboard.js",
   "maintenances.js",
@@ -1412,6 +1415,9 @@
  ],
  "Dernier battement": [
   "monitors.js"
+ ],
+ "Dernier réveil": [
+  "wol.js"
  ],
  "Dernier scan": [
   "settings.js"
@@ -2573,6 +2579,9 @@
  "La machine surveillée envoie elle-même un battement de cœur en appelant un lien secret (curl, PowerShell…).": [
   "monitors.js"
  ],
+ "La page Wake-on-LAN liste les machines concernées, avec leur moniteur et leur dernier réveil.": [
+  "help.js"
+ ],
  "La plage horaire WoL doit avoir un début et une fin": [
   "api.py"
  ],
@@ -2897,6 +2906,9 @@
  "Machines du réseau exposées": [
   "settings.js"
  ],
+ "Machines réveillées par les moniteurs": [
+  "wol.js"
+ ],
  "Maintenance": [
   "components.js",
   "monitors.js",
@@ -3072,7 +3084,8 @@
   "probes.py"
  ],
  "Moniteur": [
-  "mqtt.py"
+  "mqtt.py",
+  "wol.js"
  ],
  "Moniteur actif": [
   "monitors.js"
@@ -5250,7 +5263,8 @@
   "monitors.py"
  ],
  "après {0} échec(s) consécutif(s)": [
-  "monitors.js"
+  "monitors.js",
+  "wol.js"
  ],
  "arrêté": [
   "monitors.js",
