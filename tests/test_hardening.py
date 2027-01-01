@@ -144,6 +144,8 @@ def form_tests():
     views = {n: (ROOT / f"app/static/js/views/{n}.js").read_text() for n in ("monitors", "maintenances", "statuspages")}
     used = {n: text.count("pickTree(") for n, text in views.items()}
     check("choix d'un moniteur ou d'un groupe : rangé selon la hiérarchie", used == {"monitors": 2, "maintenances": 1, "statuspages": 1}, used)
+    label = re.search(r"treeLabel = .*", (ROOT / "app/static/js/store.js").read_text()).group()
+    check("liste déroulante : retrait visible dès le premier niveau", re.search(r"repeat\([4-9] \* depth\)", label), label)
 
 
 def guard_tests():

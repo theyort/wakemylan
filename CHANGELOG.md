@@ -4,6 +4,11 @@ Numérotation `0.<étape>.<correctif>` pendant le développement : chaque étape
 incrémente le numéro du milieu, chaque correctif livré entre deux étapes le dernier.
 La version est définie dans `app/__init__.py` et affichée en bas du menu de l'interface.
 
+## 0.35.2 — 1er janvier 2027
+- **Listes déroulantes de groupes et de moniteurs** : le retrait est visible dès le premier niveau. Un groupe rangé sous
+  un autre n'avait qu'une flèche, presque alignée sur son parent. Concerne le choix du groupe d'un moniteur et l'ajout à
+  une page de statut.
+
 ## 0.35.1 — 1er janvier 2027
 **La hiérarchie des groupes est visible partout où l'on choisit un moniteur ou un groupe**, au lieu d'une liste à plat.
 - **Groupe d'un moniteur** : la liste déroulante range chaque groupe sous son parent (« Services réseau », puis « DNS »,

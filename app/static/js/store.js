@@ -365,10 +365,10 @@ export function monitorTree(list, closed = {}) {
 }
 
 // même arborescence et même ordre que la liste des moniteurs, pour en choisir dans un formulaire ;
-// treeLabel : texte d’une option de liste déroulante, en retrait sous son groupe
+// treeLabel : texte d’une option de liste déroulante, en retrait sous son groupe dès le premier niveau
 export const pickTree = (keep = () => true) => monitorTree(Object.values(store.monitors).filter(keep)
   .sort((a, b) => a.name.localeCompare(b.name)));
-export const treeLabel = ({ m, depth }) => own((depth ? '\u00a0'.repeat(4 * (depth - 1)) + '↳ ' : '') + m.name);
+export const treeLabel = ({ m, depth }) => own((depth ? '\u00a0'.repeat(6 * depth) + '↳ ' : '') + m.name);
 
 export function groupRule(m) {
   const c = m.config || {};
